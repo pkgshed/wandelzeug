@@ -61,6 +61,19 @@ The hash in the data block shows whether someone edited the notes of a release b
 
 Releases without a data block keep their notes, and [`wlz import`](#import-existing-releases) can give them one. While any release lacks a data block, `wlz render` also keeps the link definitions as they are, because a link can use the date of its release. It keeps them as well while `repositoryUrl` is empty, so links that are off by accident don't wipe out the definitions.
 
+### Data blocks instead of the git history
+
+The change files of a release are in the git history too, in the commit that deleted them, so `wlz render` could read them from there and leave the changelog without data blocks. wandelzeug keeps the data blocks instead, for the following reasons:
+
+- **The history doesn't say which files belong to a release.** `wlz release` deletes the change files of a release in one commit, but `wlz batch` commits nothing, so the deletion can land in any commit: together with other work, in a squashed merge, or ahead of the tag. Finding it means searching between tags, which fails for a hotfix such as 1.4.3 after 1.5.0, for projects without tags, and for monorepos with tag prefixes.
+- **The history isn't always there.** CI often clones with a depth of 1, and source archives and vendored copies have no history at all. Rewriting the history, importing the repository into another one, or squashing its commits breaks the link between a release and its files.
+- **Edits by hand would go unnoticed.** The hash in the data block records the notes as wandelzeug rendered them last. Without it, `wlz render` can't tell an edit by hand from a changed template, so the markers would need the hash anyway.
+- **Imported releases have no change files.** `wlz import` gives data blocks to releases from before wandelzeug, which never had change files in the history.
+- **The history can't be corrected.** A typo in a past release gets fixed in its data block. A change file in the history stays as it was committed.
+- **The history doesn't record the date of a release.** The date of a tag or a commit can differ from the date of the release, such as across time zones or with `--date`.
+
+To keep the changelog free of data blocks, set `releaseData` to `false`. wandelzeug then can't render those releases again.
+
 ## Show the notes of a release
 
 To print the notes of one release, for example for the description of a release on GitHub, run the following command:
