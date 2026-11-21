@@ -87,7 +87,7 @@ To keep wandelzeug inside another repository instead, download the single execut
 wandelzeug builds on ideas from other changelog tools:
 
 - [changie](https://changie.dev) inspired wandelzeug in the first place, with a file per change in an unreleased directory, kinds, and custom choices, which a release turns into a section of the changelog.
-- [git-cliff](https://git-cliff.org) generates a changelog from the commit history, through conventional commits and templates. wandelzeug takes the other road and records changes in files that people write.
+- [git-cliff](https://git-cliff.org) generates a changelog from the commit history, through conventional commits and templates. wandelzeug takes the other road and records changes in files that people write, for the reasons in [Change files instead of commit messages](docs/changes.md#change-files-instead-of-commit-messages).
 - [towncrier](https://towncrier.readthedocs.io) collects news fragments in a directory and assembles them into the changelog at release time.
 - [Changesets](https://github.com/changesets/changesets) keeps a Markdown file with front matter for each change and turns these files into version bumps and changelogs, with a focus on monorepos.
 

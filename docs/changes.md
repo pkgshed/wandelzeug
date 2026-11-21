@@ -1,6 +1,6 @@
 # Change files
 
-This guide covers the format of change files, how `wlz new` records them, breaking changes, extra fields, links to issues and pull requests, how `wlz check` validates them in CI, and empty changes for branches without anything notable.
+This guide covers the format of change files, how `wlz new` records them, breaking changes, extra fields, links to issues and pull requests, how `wlz check` validates them in CI, empty changes for branches without anything notable, and why wandelzeug records changes in files instead of commit messages.
 
 ## The file format
 
@@ -155,3 +155,21 @@ Refactoring only
 Reviewers see the empty change in the pull request, so the decision gets a review like any other change. The reason never shows in the changelog. An empty change takes no kind, body, or extra fields, and `check` reports a file that holds `empty: true` together with anything else.
 
 `batch` and `release` delete the empty changes along with the changes that they release. Empty changes alone are nothing to release, so they wait for the next release with a notable change. `offboard` deletes them without asking for `--force`, because they hold no recorded work.
+
+## Change files instead of commit messages
+
+Tools such as [git-cliff](https://git-cliff.org), semantic-release, and release-please build the changelog from commit messages that follow [Conventional Commits](https://www.conventionalcommits.org). They work well for small projects with a linear history, whose maintainers already write their commits for users. wandelzeug records changes in files instead, for the following reasons:
+
+- **Commits and changelogs have different readers.** A commit message tells maintainers how and why the code changed. A changelog entry tells users what they notice. A message written for both either loses its technical detail or fills the changelog with internals.
+- **Commits and changes rarely line up.** A commit yields one entry at most, while one change that users notice often spans several commits. Follow-up commits such as `fix: crash in the new --json option` turn into entries for bugs that no release ever shipped.
+- **The merge decides what remains.** Squashing a pull request drops the messages of its commits, and whether a merge squashes depends on the settings of the git host and on whoever merges.
+- **Commit messages can't be corrected.** A typo or a misleading message stays unless you rewrite published history. A change file stays editable until the release, and its data block afterwards.
+- **Nobody reviews commit messages as text for users.** Reviews look at the code, and messages are often written before the work is done. A change file is part of the diff, so it gets reviewed like the code.
+- **Every commit must follow the format.** That includes the commits of outside contributors, merge commits, reverts, and the commits of bots that update dependencies. The format needs hooks such as commitlint, and gaps and noise still get through. With change files, commits stay free-form, and `wlz check --since` asks for one change file in each pull request.
+- **Commit types don't match the kinds of a changelog.** `feat` and `fix` cover internal work as well, and Conventional Commits defines no type for deprecations, removals, or security fixes. Only a breaking change has a marker, `!`.
+- **The commit type decides the version, not what users notice.** An internal `feat` bumps the minor version, and a commit with the wrong type releases the wrong version, which nobody can fix after the push.
+- **A subject line is too small for some entries.** It holds one short line of plain text, while an entry may need Markdown, several items, migration steps, or links. Putting those into the commit body makes the body serve two readers again.
+- **A changelog trailer brings the duplication back.** Some setups keep the entry apart from the commit message, in a trailer such as `Changelog: …`. Then each commit carries two texts for two readers, which is the duplication that building the changelog from commits set out to avoid. The entry in the trailer still can't be corrected after the push, and it gets no review as a file in the diff.
+- **Cherry-picks and reverts repeat entries.** A backport lists the same change in 1.4.3 and in 1.5.0. A `revert:` commit needs logic that pairs it with the commit it reverts, or both show up.
+- **A commit in a monorepo can touch several projects.** Assigning its entry takes scopes or guesses from the changed paths. Change files live in the `.changes` directory of each project.
+- **The history isn't always there.** Commit-based tools need the full history and reliable tags to find where releases begin, which fails in shallow clones and source archives. See [Data blocks instead of the git history](changelog.md#data-blocks-instead-of-the-git-history).
