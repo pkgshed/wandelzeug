@@ -1,0 +1,113 @@
+/**
+ * What every scene shares: the look of the clips, and a fictional project
+ * called aurora that a scene sets up off camera before it records.
+ */
+
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import type { defineVideo } from "termcut";
+
+type Script = Parameters<typeof defineVideo>[1];
+type Terminal = Parameters<Script>[0];
+
+const demoDirectory = join(import.meta.dir, "..");
+
+/** The path of the clip that a scene renders, which the Remotion composition plays. */
+export const clip = (name: string): string =>
+  join(demoDirectory, "public", "clips", `${name}.mp4`);
+
+/**
+ * The look of every clip. It fits the 1920×1080 composition without
+ * scaling up, at the frame rate of the composition. Remotion draws the
+ * rounded card and its shadow, so the clip has neither margin nor radius.
+ */
+export const look = {
+  fps: 30,
+  cols: 112,
+  rows: 22,
+  font: { family: "JetBrains Mono", size: 24 },
+  theme: "catppuccin-mocha",
+  windowBar: "colorful",
+  margin: 0,
+  borderRadius: 0,
+  prompt: "$ ",
+  maxPause: "3s",
+  typingSpeed: "40ms",
+  endPause: "1.5s",
+  requires: ["git"],
+} as const;
+
+/** The release date of every recording, so the notes look the same on every render. */
+const RELEASE_DATE = "2026-11-22";
+
+/** The changelog that aurora kept by hand before it used wandelzeug. */
+const HISTORY = `# Changelog
+
+## [1.4.2] - 2025-03-02
+
+### Fixed
+
+- A crash when the output directory is missing
+
+[1.4.2]: https://github.com/acme/aurora/compare/v1.4.1...v1.4.2
+`;
+
+/**
+ * The environment of the recorded shell: wlz from .bin, git without the
+ * configuration of the machine, fixed authors and dates, and no pager. The
+ * wlz function adds the release date to batch and release, which the clips
+ * never show.
+ */
+const environment = (bin: string): string[] => [
+  `export PATH="${bin}:$PATH" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_PAGER=cat`,
+  `export GIT_AUTHOR_NAME="Ada Lovelace" GIT_AUTHOR_EMAIL=ada@example.com GIT_COMMITTER_NAME="Ada Lovelace" GIT_COMMITTER_EMAIL=ada@example.com`,
+  `export GIT_AUTHOR_DATE=${RELEASE_DATE}T09:00:00Z GIT_COMMITTER_DATE=${RELEASE_DATE}T09:00:00Z`,
+  `wlz() { case "$1" in batch|release) command wlz "$@" --date ${RELEASE_DATE} ;; *) command wlz "$@" ;; esac; }`,
+];
+
+/** The commands that set up wandelzeug in aurora and commit it. */
+export const SET_UP = [
+  "wlz init >/dev/null",
+  "git add --all",
+  `git commit --quiet --message "set up wandelzeug"`,
+];
+
+/** The commands that record two changes on main and commit them. */
+export const RECORD_TWO_CHANGES = [
+  `wlz new --kind Added --body "* Support for TOML config files" >/dev/null`,
+  `wlz new --kind Fixed --no-breaking --body "* A crash on an empty config file" --meta pr=42 >/dev/null`,
+  "git add --all",
+  `git commit --quiet --message "support TOML"`,
+];
+
+/**
+ * Creates aurora in a fresh directory for the scene, with its hand-kept
+ * changelog in a git repository whose origin is on GitHub. It then runs
+ * the given commands off camera and clears the screen.
+ */
+export async function stage(
+  t: Terminal,
+  scene: string,
+  commands: readonly string[] = [],
+): Promise<void> {
+  const project = join("/tmp", "wandelzeug-demo", scene, "aurora");
+  await rm(project, { recursive: true, force: true });
+  await mkdir(project, { recursive: true });
+  await writeFile(join(project, "CHANGELOG.md"), HISTORY);
+  await writeFile(join(project, "README.md"), "# aurora\n");
+
+  await t.hide(async () => {
+    for (const command of environment(join(demoDirectory, ".bin"))) {
+      await t.run(command);
+    }
+    await t.run(`cd ${project}`);
+    await t.run("git init --quiet --initial-branch=main");
+    await t.run("git remote add origin git@github.com:acme/aurora.git");
+    await t.run("git add --all");
+    await t.run(`git commit --quiet --message "start aurora"`);
+    for (const command of commands) {
+      await t.run(command);
+    }
+    await t.run("clear");
+  });
+}
