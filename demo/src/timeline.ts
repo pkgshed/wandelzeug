@@ -59,15 +59,9 @@ export const OVERVIEW_FRAMES = Math.round(7 * FPS);
 export const FEATURES_FRAMES = Math.round(8 * FPS);
 export const END_FRAMES = Math.round(6 * FPS);
 
-/** The frames of a clip scene before its clip starts, while the headline comes in. */
-export const CLIP_LEAD_FRAMES = Math.round(1 * FPS);
-
-export const clipSceneFrames = (clip: ClipInfo): number =>
-  CLIP_LEAD_FRAMES + clip.frames;
-
 export const totalFrames = (clips: readonly ClipInfo[]): number =>
   TITLE_FRAMES +
   OVERVIEW_FRAMES +
-  clips.reduce((sum, clip) => sum + clipSceneFrames(clip), 0) +
+  clips.reduce((sum, clip) => sum + clip.frames, 0) +
   FEATURES_FRAMES +
   END_FRAMES;

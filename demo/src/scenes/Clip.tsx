@@ -1,9 +1,9 @@
 // A terminal clip in a card under its headline.
 import type React from "react";
-import { OffthreadVideo, Sequence, staticFile } from "remotion";
+import { OffthreadVideo, staticFile } from "remotion";
 import { Frame, Heading, useEntrance } from "../parts";
 import { colors, GUTTER, HEIGHT, WIDTH } from "../theme";
-import { CLIP_LEAD_FRAMES, type ClipInfo, type ClipScene } from "../timeline";
+import type { ClipInfo, ClipScene } from "../timeline";
 
 /** The top of the card, below the heading. */
 const CARD_TOP = 270;
@@ -34,9 +34,7 @@ export const Clip: React.FC<{ scene: ClipScene; info: ClipInfo; position: string
           transform: `scale(${0.96 + 0.04 * enter})`,
         }}
       >
-        <Sequence from={CLIP_LEAD_FRAMES} layout="none">
-          <OffthreadVideo src={staticFile(`clips/${scene.clip}.mp4`)} muted style={{ width, height }} />
-        </Sequence>
+        <OffthreadVideo src={staticFile(`clips/${scene.clip}.mp4`)} muted style={{ width, height }} />
       </div>
     </Frame>
   );

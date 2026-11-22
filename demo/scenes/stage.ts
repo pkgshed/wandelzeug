@@ -89,6 +89,12 @@ const shellPrompt = (home: string): string[] => [
  */
 const CLEAR_SCREEN = `PROMPT_COMMAND='PROMPT_COMMAND=echo'; clear`;
 
+/**
+ * How long a fresh terminal shows only its prompt before the first
+ * command, so that the viewer settles into the shell first.
+ */
+const FRESH_PROMPT_PAUSE = "2.5s";
+
 /** The commands that set up wandelzeug in aurora and commit it. */
 export const SET_UP = [
   "wlz init >/dev/null",
@@ -107,7 +113,8 @@ export const RECORD_TWO_CHANGES = [
 /**
  * Creates aurora in a fresh directory for the scene, with its hand-kept
  * changelog in a git repository whose origin is on GitHub. It then runs
- * the given commands off camera and clears the screen.
+ * the given commands off camera, clears the screen, and lets the fresh
+ * prompt sit for a moment.
  */
 export async function stage(
   t: Terminal,
@@ -135,4 +142,5 @@ export async function stage(
     }
     await t.run(CLEAR_SCREEN);
   });
+  await t.sleep(FRESH_PROMPT_PAUSE);
 }

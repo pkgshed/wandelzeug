@@ -11,7 +11,6 @@ import { Title } from "./scenes/Title";
 import {
   CLIP_SCENES,
   type ClipInfo,
-  clipSceneFrames,
   END_FRAMES,
   FEATURES_FRAMES,
   OVERVIEW_FRAMES,
@@ -48,7 +47,7 @@ export const Demo: React.FC<DemoProps> = ({ clips }) => {
         const info = clips[index];
         if (info === undefined) return null;
         return (
-          <Series.Sequence key={scene.clip} durationInFrames={clipSceneFrames(info)}>
+          <Series.Sequence key={scene.clip} durationInFrames={info.frames}>
             <Clip scene={scene} info={info} position={`${index + 1}/${CLIP_SCENES.length}`} />
           </Series.Sequence>
         );
