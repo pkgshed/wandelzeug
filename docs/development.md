@@ -4,45 +4,47 @@ This guide is for working on wandelzeug itself.
 
 ## Set up and check
 
-The development tools are pinned in `package.json`, and [just](https://just.systems) runs the same recipes locally and in CI. To install the tools and run every check, run the following commands:
+wandelzeug is written in [Go](https://go.dev), and [just](https://just.systems) runs the same recipes locally and in CI. To run every check, run the following command:
 
 ```sh
-bun install
 just ci
 ```
 
-`just ci` checks the formatting with Prettier, checks the types with TypeScript, runs the tests, and builds `dist/wlz.js`. It then runs the bundle as `wlz check` on the change files of wandelzeug. To format the code, run `just format`.
+`just ci` checks the formatting with `gofmt`, runs `go vet` and the tests, and builds `dist/wlz`, which git ignores. It then runs `dist/wlz check` on the change files of wandelzeug. To format the code, run `just format`.
 
-To run `wlz` from a checkout, run `bun link` in it. `wlz` then runs the code of the checkout until you run `bun unlink`.
+To run `wlz` from a checkout, run `go run ./cmd/wlz` in it, or `go install ./cmd/wlz`, which puts the build of the checkout on your `PATH`.
 
 ## Record your changes
 
-wandelzeug keeps its own changelog with wandelzeug. To record a change that users notice, run `bun src/cli.ts new` in the checkout, and commit the change file together with the change.
+wandelzeug keeps its own changelog with wandelzeug. To record a change that users notice, run `go run ./cmd/wlz new` in the checkout, and commit the change file together with the change.
 
 ## Source layout
 
-The source lives in TypeScript modules below `src/`, grouped by concern, with each module's tests next to it:
+The entry point lives in `cmd/wlz`, and the packages below `internal/` hold the rest, each with its tests next to it:
 
-- `src/cli.ts` is the entry point and runs the commands.
-- `src/cli/` holds the command line grammar, its help text and colour theme, and the value parsers for options and arguments, built with [Optique](https://optique.dev).
-- `src/shared/` holds helpers, templates, slugs, and versions.
-- `src/project/` holds the configuration, project roots, `init`, `check`, `release`, and the replacements.
-- `src/changes/` holds change files, extra fields, and the input of `new`, including its questions and drafts.
-- `src/changelog/` holds the changelog markers and releases.
+- `cmd/wlz` holds the command line grammar with [kong](https://github.com/alecthomas/kong), the help through [kong-help](https://github.com/0x5a17ed/kong-help), the shell completion, and one file for each group of commands. Its tests run the commands in temporary projects, and the questions of `new` in a pseudo-terminal.
+- `internal/config` reads the configuration and reports every problem with the path of its setting.
+- `internal/project` finds the project root and compiles the templates, the replacements, and the link fields.
+- `internal/changes` reads, writes, and records change files, checks extra fields, and holds the questions and drafts of `new`. `internal/prompts` asks the questions with [huh](https://github.com/charmbracelet/huh).
+- `internal/changelog` holds the changelog markers, data blocks, releases, `render`, and `import`.
+- `internal/checks`, `internal/offboard`, `internal/release`, and `internal/setup` hold `check`, `offboard`, `release`, and `init`.
+- `internal/templates`, `internal/markdown`, `internal/yamlvalue`, `internal/slugs`, and `internal/versions` hold Mustache templates, Markdown with [goldmark](https://github.com/yuin/goldmark), YAML, slugs, and versions.
 
-`just build` bundles the modules with `bun build` into the single file `dist/wlz.js`, which git ignores.
+The TypeScript versions up to 0.4.0 wrote the changelogs and change files that projects hold, so some packages keep their output byte for byte. `internal/templates` follows mustache.js, and `internal/yamlvalue` writes scalars as `Bun.YAML.stringify` did. Their tests compare with fixtures in `testdata` that those libraries produced.
+
+`just build` builds `wlz` for this machine into `dist/wlz`. `scripts/build.sh` takes a version, which becomes the output of `wlz --version`, and the platform from `GOOS` and `GOARCH`.
 
 ## Release wandelzeug
 
 wandelzeug tags its own releases with [semverkzeug](https://github.com/0x5a17ed/semverkzeug) 0.8.0 or later, as `tagHelper` in `.changes/config.yaml` says. To release, run the following commands on a clean checkout of `main`:
 
 ```sh
-bun src/cli.ts release auto
+go run ./cmd/wlz release auto
 git push --follow-tags
 ```
 
-The release also sets the version of the Claude Code plugin in `plugins/wandelzeug/.claude-plugin/plugin.json`, through the replacements in `.changes/config.yaml`. aska resolves the versions of the skill from the release tags, so don't tag the skill on its own, as in `plugins/wandelzeug/skills/wandelzeug/v1.0.0`, which would hide the release tags from aska.
+The release also sets the version of the Claude Code plugin in `plugins/wandelzeug/.claude-plugin/plugin.json`, through the replacements in `.changes/config.yaml`. A test checks that the plugin carries the version of the latest release. aska resolves the versions of the skill from the release tags, so don't tag the skill on its own, as in `plugins/wandelzeug/skills/wandelzeug/v1.0.0`, which would hide the release tags from aska.
 
-Pushing the tag starts the release workflow in `.github/workflows/release.yaml`. It runs every check, builds `wlz.js`, and creates the GitHub release with the notes of the release from the changelog. The release carries `wlz.js`, its checksum in `SHA256SUMS`, and an attestation of the build provenance of `wlz.js`. A version such as `1.0.0-rc.1` becomes a prerelease.
+Pushing the tag starts the release workflow in `.github/workflows/release.yaml`. It runs every check, builds an archive of `wlz` for Linux, macOS, and Windows on amd64 and arm64, and creates the GitHub release with the notes of the release from the changelog. The release carries the archives, their checksums in `SHA256SUMS`, and attestations of their build provenance. A version such as `1.0.0-rc.1` becomes a prerelease.
 
 The CI workflow rehearses this process on every push and pull request. In a copy of the checkout, it releases the pending changes with semverkzeug, or a change of its own when none is pending. It then prepares the release assets and prints the command that would create the GitHub release. The job summary shows the release notes and the checksums. To rehearse locally, run `just rehearse-release`, which needs semverkzeug and a clean checkout and leaves the repository as it is.

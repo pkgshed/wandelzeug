@@ -84,7 +84,7 @@ extraFields:
     enumOptions: [cli, docs, tests]
 ```
 
-A `pattern` is a JavaScript regular expression that the whole value must match, such as `'FOO-\d{1,9}'` for a ticket of a Jira project. Write it in single quotes, because YAML reads a backslash in double quotes as an escape.
+A `pattern` is a regular expression in the [syntax of Go](https://pkg.go.dev/regexp/syntax) that the whole value must match, such as `'FOO-\d{1,9}'` for a ticket of a Jira project. The syntax has no lookaround and no backreferences. Write it in single quotes, because YAML reads a backslash in double quotes as an escape.
 
 `new` checks the values after the questions or after the editor closes, and `check` checks them again. Without a terminal, `new` fails when a required field is missing. To leave an optional field empty without a question, pass the key with an empty value, such as `--meta area=`.
 

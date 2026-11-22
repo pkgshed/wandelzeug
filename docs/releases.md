@@ -123,7 +123,7 @@ replacements:
 Each replacement has these settings:
 
 - `path`: the file, relative to the project root.
-- `find`: a JavaScript regular expression. `^` and `$` match at line breaks, so a pattern can anchor to a line.
+- `find`: a regular expression in the [syntax of Go](https://pkg.go.dev/regexp/syntax), which has no lookaround and no backreferences. `^` and `$` match at line breaks, so a pattern can anchor to a line.
 - `replace`: a Mustache template with the values of `versionFormat`, such as `version` and `tag`. The `version` value carries the `versionPrefix`. The rendered text replaces every match as it is, so a `$` in it stays a `$`.
 
 When a pattern matches nothing, `batch` and `release` stop before they change anything, so no file keeps an old version unnoticed. `release` commits these files together with the changelog.
