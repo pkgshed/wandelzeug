@@ -33,3 +33,7 @@ release-assets tag:
 # Rehearse a release in a copy of this checkout, which leaves the repository as it is.
 rehearse-release:
     scripts/rehearse-release.sh
+
+# Record and render the demo video in a podman container, into demo/out.
+demo:
+    demo/render.sh
