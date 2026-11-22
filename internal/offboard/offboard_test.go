@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/pkgshed/wandelzeug/internal/files"
+	"github.com/pkgshed/wandelzeug/internal/plural"
 	"github.com/pkgshed/wandelzeug/internal/project"
 )
 
@@ -64,7 +65,7 @@ func TestPendingWorkCountsChangesButNotEmptyChanges(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := DescribePendingWork(plan.Pending); got != "2 unreleased changes and a draft" {
+	if got := DescribePendingWork(plan.Pending, plural.Count); got != "2 unreleased changes and a draft" {
 		t.Errorf("pending = %q", got)
 	}
 	err = RefusePendingWork(plan)

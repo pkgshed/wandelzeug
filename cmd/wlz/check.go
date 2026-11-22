@@ -54,10 +54,11 @@ func (c *checkCmd) Run(rt *runtime) error {
 		return fmt.Errorf("check: %s", plural.Count(len(failures), "problem"))
 	}
 
+	paint := rt.palette()
 	empty := ""
 	if report.EmptyChanges > 0 {
-		empty = " and " + plural.Count(report.EmptyChanges, "empty change")
+		empty = " and " + paint.count(report.EmptyChanges, "empty change")
 	}
-	rt.println("checked " + plural.Count(report.Changes, "change") + empty)
+	rt.println(paint.success("checked") + " " + paint.count(report.Changes, "change") + empty)
 	return nil
 }

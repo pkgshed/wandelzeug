@@ -179,11 +179,13 @@ func PlanOffboarding(p *project.Project, options Options) (Plan, error) {
 }
 
 // DescribePendingWork describes pending work, such as "2 unreleased
-// changes and a draft". It returns "" without pending work.
-func DescribePendingWork(pending PendingWork) string {
+// changes and a draft". It returns "" without pending work. count words
+// the number of changes, as plural.Count does, so that the command line
+// can paint the number.
+func DescribePendingWork(pending PendingWork, count func(count int, noun string) string) string {
 	var parts []string
 	if len(pending.Changes) > 0 {
-		parts = append(parts, plural.Count(len(pending.Changes), "unreleased change"))
+		parts = append(parts, count(len(pending.Changes), "unreleased change"))
 	}
 	if pending.Draft != "" {
 		parts = append(parts, "a draft")
@@ -195,7 +197,7 @@ func DescribePendingWork(pending PendingWork) string {
 // lost by accident. The message says how to keep the work, and how to
 // delete it anyway.
 func RefusePendingWork(plan Plan) error {
-	pending := DescribePendingWork(plan.Pending)
+	pending := DescribePendingWork(plan.Pending, plural.Count)
 	if pending == "" {
 		return nil
 	}

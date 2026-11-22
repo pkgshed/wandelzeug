@@ -1,4 +1,4 @@
 ---
 kind: Changed
 ---
-* `wlz init` lists what it found below each file, one fact per line. On a terminal, it colours what it did to each file and makes the values it found stand out, such as the repository URL and the baseline. Set `NO_COLOR` to turn colours off.
+* On a terminal, the commands colour their reports: the verb shows what happened, paths and commits are cyan, and numbers, versions, and web addresses stand out. Set `NO_COLOR` to turn colours off. `wlz init` also lists what it found below each file, one fact per line.

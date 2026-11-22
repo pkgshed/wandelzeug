@@ -7,7 +7,6 @@ import (
 
 	"github.com/pkgshed/wandelzeug/internal/changelog"
 	"github.com/pkgshed/wandelzeug/internal/files"
-	"github.com/pkgshed/wandelzeug/internal/plural"
 	"github.com/pkgshed/wandelzeug/internal/release"
 )
 
@@ -54,12 +53,13 @@ func (c *batchCmd) Run(rt *runtime) error {
 			return err
 		}
 	}
-	rt.println(fmt.Sprintf("updated %s from %s", display(plan.Path), plural.Count(len(plan.Fragments), "change")))
+	paint := rt.palette()
+	rt.println(fmt.Sprintf("%s %s from %s", paint.change("updated"), paint.path(plan.Path), paint.count(len(plan.Fragments), "change")))
 	if !c.Keep && len(plan.EmptyChanges) > 0 {
-		rt.println("removed " + plural.Count(len(plan.EmptyChanges), "empty change"))
+		rt.println(paint.removal("removed") + " " + paint.count(len(plan.EmptyChanges), "empty change"))
 	}
 	for _, update := range plan.Updates {
-		rt.println("updated " + display(update.Path))
+		rt.println(paint.change("updated") + " " + paint.path(update.Path))
 	}
 	return nil
 }
@@ -96,7 +96,8 @@ func (c *releaseCmd) Run(rt *runtime) error {
 	if err != nil {
 		return err
 	}
-	rt.println(fmt.Sprintf("released %s in commit %s", result.Name, result.Commit))
+	paint := rt.palette()
+	rt.println(fmt.Sprintf("%s %s in commit %s", paint.success("released"), paint.number(result.Name), paint.literal(result.Commit)))
 	return nil
 }
 
@@ -110,12 +111,12 @@ func (renderCmd) Help() string {
 }
 
 // keptDescription describes what render left as it was, if anything.
-func keptDescription(plan changelog.RenderPlan) string {
+func keptDescription(paint palette, plan changelog.RenderPlan) string {
 	switch plan.KeptLinks {
 	case changelog.KeptForReleaseWithoutData:
-		return fmt.Sprintf("kept %s without a data block and the link definitions as they are", plural.Count(plan.WithoutData, "release"))
+		return fmt.Sprintf("%s %s without a data block and the link definitions as they are", paint.muted("kept"), paint.count(plan.WithoutData, "release"))
 	case changelog.KeptForEmptyRepositoryURL:
-		return "kept the link definitions as they are, because repositoryUrl is empty"
+		return paint.muted("kept") + " the link definitions as they are, because repositoryUrl is empty"
 	}
 	return ""
 }
@@ -137,8 +138,9 @@ func (c *renderCmd) Run(rt *runtime) error {
 	if err := files.Write(plan.Path, plan.Content); err != nil {
 		return err
 	}
-	rt.println(fmt.Sprintf("rendered %s in %s", plural.Count(plan.Rendered, "release"), display(plan.Path)))
-	if kept := keptDescription(plan); kept != "" {
+	paint := rt.palette()
+	rt.println(fmt.Sprintf("%s %s in %s", paint.change("rendered"), paint.count(plan.Rendered, "release"), paint.path(plan.Path)))
+	if kept := keptDescription(paint, plan); kept != "" {
 		rt.println(kept)
 	}
 	return nil
