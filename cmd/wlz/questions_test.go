@@ -33,6 +33,13 @@ const (
 // the screen so far.
 const patience = 10 * time.Second
 
+// bodyPlaceholder is the placeholder of the question for the body of a
+// change. A test waits for it, not for the title "Change": the list of
+// kinds holds "Changed" and draws itself again after each key, so a wait
+// for the title can return while the list still reads the keys, which then
+// get lost.
+const bodyPlaceholder = "Support for TOML config"
+
 // terminalRun is a run of wlz in a pseudo-terminal, which waits for each
 // question before it answers.
 type terminalRun struct {
@@ -213,7 +220,7 @@ func TestABareNewAsksForTheKindTheBodyAndWhetherAFixBreaks(t *testing.T) {
 	session.waitFor("Kind")
 	session.waitFor("No notable change")
 	session.typeKeys(strings.Repeat(keyDown, 4) + keyEnter)
-	session.waitFor("Change")
+	session.waitFor(bodyPlaceholder)
 	session.typeKeys("Crash on start" + keyEnter)
 	session.waitFor("Breaking change?")
 	session.typeKeys("y")
@@ -250,7 +257,7 @@ func TestAKindThatNeverBreaksAsksNoBreakingQuestionInATerminal(t *testing.T) {
 	session := runInTerminal(t, w.root, "new")
 	session.waitFor("No notable change")
 	session.typeKeys(keyEnter)
-	session.waitFor("Change")
+	session.waitFor(bodyPlaceholder)
 	session.typeKeys("Support for TOML config" + keyEnter)
 
 	if status := session.exitStatus(); status != 0 {
