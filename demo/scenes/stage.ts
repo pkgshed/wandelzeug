@@ -30,6 +30,7 @@ export const look = {
   windowBar: "colorful",
   margin: 0,
   borderRadius: 0,
+  // tcut waits for the end of this prompt, which shellPrompt keeps.
   prompt: "$ ",
   maxPause: "3s",
   typingSpeed: "40ms",
@@ -65,6 +66,21 @@ const environment = (bin: string): string[] => [
   `wlz() { case "$1" in batch|release) command wlz "$@" --date ${RELEASE_DATE} ;; *) command wlz "$@" ;; esac; }`,
 ];
 
+/** The branch symbol of Powerline, which Nerd Fonts and JetBrains Mono draw. */
+const BRANCH_SYMBOL = "\ue0a0";
+
+/**
+ * The prompt of the recorded shell, such as "~/aurora (branch symbol) main $ ". It shows
+ * the directory in blue and the git branch in magenta, so the clips show
+ * that wlz works in a git repository. HOME is the directory above the
+ * project, so the project shows as ~/aurora.
+ */
+const shellPrompt = (home: string): string[] => [
+  `export HOME=${home}`,
+  `git_branch() { local name; name=$(git branch --show-current 2>/dev/null) && [ -n "$name" ] && printf ' ${BRANCH_SYMBOL} %s' "$name"; }`,
+  `PS1='\\[\\e[1;34m\\]\\w\\[\\e[0;35m\\]$(git_branch)\\[\\e[0m\\] $ '`,
+];
+
 /**
  * Clears the screen for the first visible command. Every later prompt gets
  * a blank line before it, so that each command stands apart from the
@@ -98,14 +114,15 @@ export async function stage(
   scene: string,
   commands: readonly string[] = [],
 ): Promise<void> {
-  const project = join("/tmp", "wandelzeug-demo", scene, "aurora");
+  const home = join("/tmp", "wandelzeug-demo", scene);
+  const project = join(home, "aurora");
   await rm(project, { recursive: true, force: true });
   await mkdir(project, { recursive: true });
   await writeFile(join(project, "CHANGELOG.md"), HISTORY);
   await writeFile(join(project, "README.md"), "# aurora\n");
 
   await t.hide(async () => {
-    for (const command of environment(join(demoDirectory, ".bin"))) {
+    for (const command of [...environment(join(demoDirectory, ".bin")), ...shellPrompt(home)]) {
       await t.run(command);
     }
     await t.run(`cd ${project}`);
