@@ -22,11 +22,14 @@ func IsTerminal(file *os.File) bool {
 type Attribute string
 
 const (
-	Bold   Attribute = "1"
-	Faint  Attribute = "2"
-	Green  Attribute = "32"
-	Yellow Attribute = "33"
-	Cyan   Attribute = "36"
+	Bold      Attribute = "1"
+	Faint     Attribute = "2"
+	Underline Attribute = "4"
+	Red       Attribute = "31"
+	Green     Attribute = "32"
+	Yellow    Attribute = "33"
+	Blue      Attribute = "34"
+	Cyan      Attribute = "36"
 )
 
 // Painter paints text for a terminal. Its zero value paints nothing and

@@ -118,12 +118,13 @@ func TestInitPaintsItsReportForATerminal(t *testing.T) {
 	created := paint("created", terminal.Bold, terminal.Green)
 	updated := paint("updated", terminal.Bold, terminal.Yellow)
 	path := func(path string) string { return paint(path, terminal.Cyan) }
-	value := func(value string) string { return paint(value, terminal.Bold) }
+	number := func(number string) string { return paint(number, terminal.Red) }
+	url := func(url string) string { return paint(url, terminal.Blue, terminal.Underline) }
 	want := strings.Join([]string{
-		created + " " + path(".changes/config.yaml") + " (repositoryUrl " + value("https://codeberg.org/o/r") + " from the origin remote)",
+		created + " " + path(".changes/config.yaml") + " (repositoryUrl " + url("https://codeberg.org/o/r") + " from the origin remote)",
 		created + " " + path(".changes/unreleased/.gitkeep"),
 		created + " " + path(".changes/.gitignore"),
-		updated + " " + path("CHANGELOG.md") + " (added the release anchor on line " + value("3") + " with baseline " + value("1.2.3") + ", and the link markers on line " + value("7") + ")",
+		updated + " " + path("CHANGELOG.md") + " (added the release anchor on line " + number("3") + " with baseline " + number("1.2.3") + ", and the link markers on line " + number("7") + ")",
 	}, "\n") + "\n"
 	assertResult(t, w.run("init"), 0, want)
 }

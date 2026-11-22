@@ -58,16 +58,32 @@ type Detail []Part
 
 // Part is a run of words, or a value, in a detail.
 type Part struct {
-	Text  string
-	Value bool
+	Text string
+	Kind PartKind
 }
+
+// PartKind tells what a part of a detail holds.
+type PartKind int
+
+const (
+	// Words are the plain words around the values.
+	Words PartKind = iota
+	// Number is a line number or a version.
+	Number
+	// URL is a web address.
+	URL
+)
 
 func words(text string) Part {
-	return Part{Text: text}
+	return Part{Text: text, Kind: Words}
 }
 
-func value(text string) Part {
-	return Part{Text: text, Value: true}
+func number(text string) Part {
+	return Part{Text: text, Kind: Number}
+}
+
+func webAddress(text string) Part {
+	return Part{Text: text, Kind: URL}
 }
 
 // String is the detail as plain text.
@@ -212,11 +228,11 @@ type changelogSetup struct {
 func describeOnboarding(onboarding Onboarding) Detail {
 	baseline := Detail{words(" without a baseline")}
 	if onboarding.Baseline != "" {
-		baseline = Detail{words(" with baseline "), value(onboarding.Baseline)}
+		baseline = Detail{words(" with baseline "), number(onboarding.Baseline)}
 	}
-	detail := Detail{words("added the release anchor on line "), value(strconv.Itoa(onboarding.AnchorLine))}
+	detail := Detail{words("added the release anchor on line "), number(strconv.Itoa(onboarding.AnchorLine))}
 	detail = append(detail, baseline...)
-	return append(detail, words(", and the link markers on line "), value(strconv.Itoa(onboarding.LinksLine)))
+	return append(detail, words(", and the link markers on line "), number(strconv.Itoa(onboarding.LinksLine)))
 }
 
 func planChangelogSetup(path, baseline string) (changelogSetup, error) {
@@ -269,11 +285,11 @@ type repositorySource struct {
 // may hold credentials.
 func findRepositoryURL(directory, given string) repositorySource {
 	if given != "" {
-		return repositorySource{url: given, note: Detail{words("repositoryUrl "), value(given), words(" from --repository")}}
+		return repositorySource{url: given, note: Detail{words("repositoryUrl "), webAddress(given), words(" from --repository")}}
 	}
 	remote, hasRemote := git.OriginURL(directory)
 	if url, ok := git.WebURLOfRemote(remote); hasRemote && ok {
-		return repositorySource{url: url, note: Detail{words("repositoryUrl "), value(url), words(" from the origin remote")}}
+		return repositorySource{url: url, note: Detail{words("repositoryUrl "), webAddress(url), words(" from the origin remote")}}
 	}
 	reason := "no origin remote"
 	if hasRemote {

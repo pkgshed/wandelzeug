@@ -112,11 +112,11 @@ func TestOtherLinesAreNoReleaseHeadings(t *testing.T) {
 	}
 }
 
-func TestOnboardingDetailKeepsTheLinesAndTheBaselineApartAsValues(t *testing.T) {
+func TestOnboardingDetailKeepsTheLinesAndTheBaselineApartAsNumbers(t *testing.T) {
 	tests := []struct {
 		onboarding Onboarding
 		text       string
-		values     []string
+		numbers    []string
 	}{
 		{
 			Onboarding{AnchorLine: 3, LinksLine: 11, Baseline: "1.4.2"},
@@ -131,14 +131,14 @@ func TestOnboardingDetailKeepsTheLinesAndTheBaselineApartAsValues(t *testing.T) 
 	}
 	for _, test := range tests {
 		detail := describeOnboarding(test.onboarding)
-		var values []string
+		var numbers []string
 		for _, part := range detail {
-			if part.Value {
-				values = append(values, part.Text)
+			if part.Kind == Number {
+				numbers = append(numbers, part.Text)
 			}
 		}
-		if detail.String() != test.text || !reflect.DeepEqual(values, test.values) {
-			t.Errorf("describeOnboarding(%+v) = %q with values %q, want %q with values %q", test.onboarding, detail.String(), values, test.text, test.values)
+		if detail.String() != test.text || !reflect.DeepEqual(numbers, test.numbers) {
+			t.Errorf("describeOnboarding(%+v) = %q with numbers %q, want %q with numbers %q", test.onboarding, detail.String(), numbers, test.text, test.numbers)
 		}
 	}
 }
