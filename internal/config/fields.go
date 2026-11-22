@@ -325,7 +325,7 @@ func (d *decoder) extraFields(value any, path settingPath) []ExtraField {
 	}
 
 	clean := d.mark()
-	fields := make([]ExtraField, 0, len(items))
+	var fields []ExtraField
 	for index, item := range items {
 		if field, ok := d.extraField(item, path.index(index)); ok {
 			fields = append(fields, field)

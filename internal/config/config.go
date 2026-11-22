@@ -288,7 +288,7 @@ func (d *decoder) environment(value any, path settingPath) []EnvVar {
 	if !ok {
 		return nil
 	}
-	env := make([]EnvVar, 0, reader.mapping.Len())
+	var env []EnvVar
 	for _, name := range reader.mapping.Keys() {
 		reader.known = append(reader.known, name)
 		if !environmentName.MatchString(name) {
@@ -359,7 +359,7 @@ func (d *decoder) replacements(value any, path settingPath) []Replacement {
 	if !ok {
 		return nil
 	}
-	replacements := make([]Replacement, 0, len(items))
+	var replacements []Replacement
 	for index, item := range items {
 		replacements = append(replacements, d.replacement(item, path.index(index)))
 	}
