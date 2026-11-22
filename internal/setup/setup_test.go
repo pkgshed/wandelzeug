@@ -112,6 +112,37 @@ func TestOtherLinesAreNoReleaseHeadings(t *testing.T) {
 	}
 }
 
+func TestOnboardingDetailKeepsTheLinesAndTheBaselineApartAsValues(t *testing.T) {
+	tests := []struct {
+		onboarding Onboarding
+		text       string
+		values     []string
+	}{
+		{
+			Onboarding{AnchorLine: 3, LinksLine: 11, Baseline: "1.4.2"},
+			"added the release anchor on line 3 with baseline 1.4.2, and the link markers on line 11",
+			[]string{"3", "1.4.2", "11"},
+		},
+		{
+			Onboarding{AnchorLine: 1, LinksLine: 4},
+			"added the release anchor on line 1 without a baseline, and the link markers on line 4",
+			[]string{"1", "4"},
+		},
+	}
+	for _, test := range tests {
+		detail := describeOnboarding(test.onboarding)
+		var values []string
+		for _, part := range detail {
+			if part.Value {
+				values = append(values, part.Text)
+			}
+		}
+		if detail.String() != test.text || !reflect.DeepEqual(values, test.values) {
+			t.Errorf("describeOnboarding(%+v) = %q with values %q, want %q with values %q", test.onboarding, detail.String(), values, test.text, test.values)
+		}
+	}
+}
+
 func TestInitProjectSetsUpAProjectOnce(t *testing.T) {
 	root := t.TempDir()
 	t.Chdir(root)

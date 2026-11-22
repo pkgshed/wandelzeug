@@ -73,7 +73,7 @@ Without Go, download the archive for your system from a [release](https://github
 
 ## Documentation
 
-- `wlz --help` lists the commands, and `wlz COMMAND --help` explains one of them. Set `NO_COLOR` to turn off the colours of the help.
+- `wlz --help` lists the commands, and `wlz COMMAND --help` explains one of them. Set `NO_COLOR` to turn off colours.
 - The `.changes/config.yaml` that `wlz init` writes explains every setting.
 - [Change files](docs/changes.md) covers the file format, recording changes, extra fields, and checks in CI.
 - [The changelog](docs/changelog.md) covers the markers, links, templates, adopting an existing changelog, and removing wandelzeug again.

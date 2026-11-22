@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/pkgshed/wandelzeug/internal/files"
+	"github.com/pkgshed/wandelzeug/internal/terminal"
 )
 
 // result is what a run of wlz printed, and its exit status.
@@ -46,6 +47,9 @@ type workspace struct {
 	env map[string]string
 	// stdin is what the next run reads from stdin.
 	stdin string
+	// painter paints the output of runs, as on a terminal, or leaves it
+	// plain, which is its zero value.
+	painter terminal.Painter
 }
 
 // testNow is the moment that runs of wlz take as now.
@@ -76,12 +80,13 @@ func (w *workspace) run(args ...string) result {
 	w.t.Helper()
 	var stdout, stderr bytes.Buffer
 	rt := &runtime{
-		stdout: &stdout,
-		stderr: &stderr,
-		stdin:  strings.NewReader(w.stdin),
-		asker:  noTerminal{},
-		now:    func() time.Time { return testNow },
-		getenv: func(name string) string { return w.env[name] },
+		stdout:  &stdout,
+		stderr:  &stderr,
+		stdin:   strings.NewReader(w.stdin),
+		painter: w.painter,
+		asker:   noTerminal{},
+		now:     func() time.Time { return testNow },
+		getenv:  func(name string) string { return w.env[name] },
 	}
 	w.stdin = ""
 	status := run(args, rt)

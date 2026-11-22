@@ -9,7 +9,8 @@ import (
 	"os"
 
 	"github.com/charmbracelet/huh"
-	"golang.org/x/term"
+
+	"github.com/pkgshed/wandelzeug/internal/terminal"
 )
 
 // ErrCancelled reports a question that the user cancelled.
@@ -20,7 +21,7 @@ type Terminal struct{}
 
 // Interactive reports whether stdin is a terminal to ask questions on.
 func (Terminal) Interactive() bool {
-	return term.IsTerminal(int(os.Stdin.Fd()))
+	return terminal.IsTerminal(os.Stdin)
 }
 
 // answered turns huh's error for an aborted question into ErrCancelled.

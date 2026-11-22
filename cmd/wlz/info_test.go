@@ -4,6 +4,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/pkgshed/wandelzeug/internal/terminal"
 )
 
 func TestVersionPrintsTheVersion(t *testing.T) {
@@ -103,6 +105,27 @@ func TestInitTakesTheRepositoryURLFromTheOriginRemote(t *testing.T) {
 	if got := w.mustRun("init"); !strings.Contains(got.stdout, "created .changes/config.yaml (repositoryUrl https://codeberg.org/o/r from the origin remote)") {
 		t.Errorf("init = %q", got.stdout)
 	}
+}
+
+func TestInitPaintsItsReportForATerminal(t *testing.T) {
+	w := newWorkspace(t)
+	w.painter = terminal.ActivePainter()
+	w.git("init", "--quiet")
+	w.git("remote", "add", "origin", "git@codeberg.org:o/r.git")
+	w.write("CHANGELOG.md", "# History\n\n## [1.2.3]\n")
+
+	paint := terminal.ActivePainter().Paint
+	created := paint("created", terminal.Bold, terminal.Green)
+	updated := paint("updated", terminal.Bold, terminal.Yellow)
+	path := func(path string) string { return paint(path, terminal.Cyan) }
+	value := func(value string) string { return paint(value, terminal.Bold) }
+	want := strings.Join([]string{
+		created + " " + path(".changes/config.yaml") + " (repositoryUrl " + value("https://codeberg.org/o/r") + " from the origin remote)",
+		created + " " + path(".changes/unreleased/.gitkeep"),
+		created + " " + path(".changes/.gitignore"),
+		updated + " " + path("CHANGELOG.md") + " (added the release anchor on line " + value("3") + " with baseline " + value("1.2.3") + ", and the link markers on line " + value("7") + ")",
+	}, "\n") + "\n"
+	assertResult(t, w.run("init"), 0, want)
 }
 
 func TestInitWithoutAnOriginRemoteLeavesLinksOff(t *testing.T) {

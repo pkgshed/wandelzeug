@@ -13,6 +13,7 @@ import (
 	"github.com/pkgshed/wandelzeug/internal/changes"
 	"github.com/pkgshed/wandelzeug/internal/files"
 	"github.com/pkgshed/wandelzeug/internal/project"
+	"github.com/pkgshed/wandelzeug/internal/terminal"
 	"github.com/pkgshed/wandelzeug/internal/versions"
 )
 
@@ -22,9 +23,12 @@ type runtime struct {
 	stdout io.Writer
 	stderr io.Writer
 	stdin  io.Reader
-	asker  changes.Asker
-	now    func() time.Time
-	getenv func(string) string
+	// painter paints the text for stdout, or leaves it plain when stdout
+	// is no terminal.
+	painter terminal.Painter
+	asker   changes.Asker
+	now     func() time.Time
+	getenv  func(string) string
 	// directory is the directory that -C names, or empty.
 	directory string
 }
@@ -93,10 +97,11 @@ func programVersion() string {
 
 func defaultRuntime() *runtime {
 	return &runtime{
-		stdout: os.Stdout,
-		stderr: os.Stderr,
-		stdin:  os.Stdin,
-		now:    time.Now,
-		getenv: os.Getenv,
+		stdout:  os.Stdout,
+		stderr:  os.Stderr,
+		stdin:   os.Stdin,
+		painter: terminal.PainterFor(os.Stdout, os.Getenv),
+		now:     time.Now,
+		getenv:  os.Getenv,
 	}
 }

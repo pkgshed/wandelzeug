@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/pkgshed/wandelzeug/internal/changelog"
@@ -47,7 +48,35 @@ type Result struct {
 	Action Action
 	// Detail says what happened beyond the action, such as where the
 	// anchor went, or is empty.
-	Detail string
+	Detail Detail
+}
+
+// Detail is a phrase that keeps its values, such as a version or a URL,
+// apart from the words around them, so that the command line can make
+// the values stand out.
+type Detail []Part
+
+// Part is a run of words, or a value, in a detail.
+type Part struct {
+	Text  string
+	Value bool
+}
+
+func words(text string) Part {
+	return Part{Text: text}
+}
+
+func value(text string) Part {
+	return Part{Text: text, Value: true}
+}
+
+// String is the detail as plain text.
+func (d Detail) String() string {
+	var text strings.Builder
+	for _, part := range d {
+		text.WriteString(part.Text)
+	}
+	return text.String()
 }
 
 var (
@@ -180,12 +209,14 @@ type changelogSetup struct {
 	content string
 }
 
-func describeOnboarding(onboarding Onboarding) string {
-	baseline := "without a baseline"
+func describeOnboarding(onboarding Onboarding) Detail {
+	baseline := Detail{words(" without a baseline")}
 	if onboarding.Baseline != "" {
-		baseline = "with baseline " + onboarding.Baseline
+		baseline = Detail{words(" with baseline "), value(onboarding.Baseline)}
 	}
-	return fmt.Sprintf("added the release anchor on line %d %s, and the link markers on line %d", onboarding.AnchorLine, baseline, onboarding.LinksLine)
+	detail := Detail{words("added the release anchor on line "), value(strconv.Itoa(onboarding.AnchorLine))}
+	detail = append(detail, baseline...)
+	return append(detail, words(", and the link markers on line "), value(strconv.Itoa(onboarding.LinksLine)))
 }
 
 func planChangelogSetup(path, baseline string) (changelogSetup, error) {
@@ -202,10 +233,10 @@ func planChangelogSetup(path, baseline string) (changelogSetup, error) {
 		if baseline != "" {
 			return changelogSetup{}, usage.Errorf("init: %s has wlz markers already, change its baseline there", files.Display(path))
 		}
-		return changelogSetup{Result: Result{Path: path, Action: Kept, Detail: "it has wlz markers already"}}, nil
+		return changelogSetup{Result: Result{Path: path, Action: Kept, Detail: Detail{words("it has wlz markers already")}}}, nil
 	}
 	if strings.TrimSpace(existing) == "" {
-		return changelogSetup{Result: Result{Path: path, Action: Updated, Detail: "filled the empty file"}, content: newChangelog(baseline)}, nil
+		return changelogSetup{Result: Result{Path: path, Action: Updated, Detail: Detail{words("filled the empty file")}}, content: newChangelog(baseline)}, nil
 	}
 
 	onboarding := OnboardChangelog(existing, baseline)
@@ -230,7 +261,7 @@ func applyChangelogSetup(setup changelogSetup) (Result, error) {
 // init found it.
 type repositorySource struct {
 	url  string
-	note string
+	note Detail
 }
 
 // findRepositoryURL picks the repository URL: the given one, or the web
@@ -238,17 +269,17 @@ type repositorySource struct {
 // may hold credentials.
 func findRepositoryURL(directory, given string) repositorySource {
 	if given != "" {
-		return repositorySource{url: given, note: "repositoryUrl " + given + " from --repository"}
+		return repositorySource{url: given, note: Detail{words("repositoryUrl "), value(given), words(" from --repository")}}
 	}
 	remote, hasRemote := git.OriginURL(directory)
 	if url, ok := git.WebURLOfRemote(remote); hasRemote && ok {
-		return repositorySource{url: url, note: "repositoryUrl " + url + " from the origin remote"}
+		return repositorySource{url: url, note: Detail{words("repositoryUrl "), value(url), words(" from the origin remote")}}
 	}
 	reason := "no origin remote"
 	if hasRemote {
 		reason = "the origin remote has no web address"
 	}
-	return repositorySource{note: reason + ", so links stay off until you set repositoryUrl"}
+	return repositorySource{note: Detail{words(reason + ", so links stay off until you set repositoryUrl")}}
 }
 
 // Options are the choices of "wlz init" that override what it would
@@ -319,7 +350,7 @@ func newProject(directory, text string) (*project.Project, error) {
 
 // writeInitFiles writes the files besides the configuration and reports
 // what init did to each.
-func writeInitFiles(p *project.Project, configPath, note string, changelogPlan changelogSetup) ([]Result, error) {
+func writeInitFiles(p *project.Project, configPath string, note Detail, changelogPlan changelogSetup) ([]Result, error) {
 	results := []Result{{Path: configPath, Action: Created, Detail: note}}
 	initFiles := []struct{ path, content string }{
 		{filepath.Join(p.UnreleasedPath(), ".gitkeep"), ""},

@@ -10,6 +10,7 @@ import (
 	"github.com/pkgshed/wandelzeug/internal/plural"
 	"github.com/pkgshed/wandelzeug/internal/project"
 	"github.com/pkgshed/wandelzeug/internal/setup"
+	"github.com/pkgshed/wandelzeug/internal/terminal"
 	"github.com/pkgshed/wandelzeug/internal/usage"
 )
 
@@ -23,12 +24,36 @@ func (initCmd) Help() string {
 	return "Creates .changes/config.yaml, the unreleased directory, and a changelog with the release anchor. For an existing changelog, it adds the anchor below the header instead. With --import, the import picks the baseline, so --baseline does not go with it."
 }
 
-func formatInitResult(result setup.Result) string {
-	detail := ""
-	if result.Detail != "" {
-		detail = " (" + result.Detail + ")"
+// actionAttributes tell at a glance what init did to a file: green for a
+// new file, yellow for a changed one, and faint where nothing changed.
+var actionAttributes = map[setup.Action][]terminal.Attribute{
+	setup.Created: {terminal.Bold, terminal.Green},
+	setup.Updated: {terminal.Bold, terminal.Yellow},
+	setup.Kept:    {terminal.Faint},
+}
+
+// formatInitResult describes what init did to a file. The path is cyan,
+// as the help paints commands and options that one types, and the values
+// in the detail are bold.
+func formatInitResult(painter terminal.Painter, result setup.Result) string {
+	action := painter.Paint(string(result.Action), actionAttributes[result.Action]...)
+	line := action + " " + painter.Paint(display(result.Path), terminal.Cyan)
+	if len(result.Detail) == 0 {
+		return line
 	}
-	return fmt.Sprintf("%s %s%s", result.Action, display(result.Path), detail)
+	return line + " (" + formatDetail(painter, result.Detail) + ")"
+}
+
+func formatDetail(painter terminal.Painter, detail setup.Detail) string {
+	var text strings.Builder
+	for _, part := range detail {
+		if part.Value {
+			text.WriteString(painter.Paint(part.Text, terminal.Bold))
+			continue
+		}
+		text.WriteString(part.Text)
+	}
+	return text.String()
 }
 
 func (c *initCmd) Run(rt *runtime) error {
@@ -52,7 +77,7 @@ func (c *initCmd) Run(rt *runtime) error {
 		return err
 	}
 	for _, result := range results {
-		rt.println(formatInitResult(result))
+		rt.println(formatInitResult(rt.painter, result))
 	}
 	if !c.Import {
 		return nil
