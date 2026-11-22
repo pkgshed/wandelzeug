@@ -1,0 +1,899 @@
+{
+  "renders": [
+    {
+      "name": "default release",
+      "template": "{{> version}}\n{{#kinds}}\n\n{{> kind}}\n\n{{#changes}}\n{{> change}}\n{{/changes}}\n{{/kinds}}\n",
+      "view": {
+        "version": "1.2.0",
+        "date": "2026-11-17",
+        "tag": "v1.2.0",
+        "previousTag": "v1.1.0",
+        "repositoryUrl": "https://example.com/o/r",
+        "kinds": [
+          {
+            "kind": "Added",
+            "changes": [
+              {
+                "marker": "* ",
+                "text": "Support for TOML",
+                "breaking": false,
+                "kindBreaks": false,
+                "pr": 42
+              },
+              {
+                "marker": "- ",
+                "text": "Two\n  lines",
+                "breaking": true,
+                "kindBreaks": false
+              }
+            ]
+          },
+          {
+            "kind": "Removed",
+            "changes": [
+              {
+                "marker": "* ",
+                "text": "The old flag",
+                "breaking": true,
+                "kindBreaks": true
+              }
+            ]
+          }
+        ],
+        "references": [
+          {
+            "label": "#42",
+            "url": "https://example.com/o/r/pull/42"
+          }
+        ]
+      },
+      "partials": {
+        "version": "## [`{{version}}`] ({{date}})",
+        "kind": "### {{kind}}",
+        "change": "{{marker}}{{#breaking}}{{^kindBreaks}}**Breaking:** {{/kindBreaks}}{{/breaking}}{{text}}"
+      },
+      "output": "## [`1.2.0`] (2026-11-17)\n### Added\n* Support for TOML- **Breaking:** Two\n  lines\n### Removed\n* The old flag"
+    },
+    {
+      "name": "default tag",
+      "template": "release {{tag}}\n{{#kinds}}\n\n{{kind}}:\n{{#changes}}\n{{> change}}\n{{/changes}}\n{{/kinds}}\n\n{{#references}}\n[{{label}}]: <{{url}}>\n{{/references}}\n",
+      "view": {
+        "version": "1.2.0",
+        "date": "2026-11-17",
+        "tag": "v1.2.0",
+        "previousTag": "v1.1.0",
+        "repositoryUrl": "https://example.com/o/r",
+        "kinds": [
+          {
+            "kind": "Added",
+            "changes": [
+              {
+                "marker": "* ",
+                "text": "Support for TOML",
+                "breaking": false,
+                "kindBreaks": false,
+                "pr": 42
+              },
+              {
+                "marker": "- ",
+                "text": "Two\n  lines",
+                "breaking": true,
+                "kindBreaks": false
+              }
+            ]
+          },
+          {
+            "kind": "Removed",
+            "changes": [
+              {
+                "marker": "* ",
+                "text": "The old flag",
+                "breaking": true,
+                "kindBreaks": true
+              }
+            ]
+          }
+        ],
+        "references": [
+          {
+            "label": "#42",
+            "url": "https://example.com/o/r/pull/42"
+          }
+        ]
+      },
+      "partials": {
+        "version": "## [`{{version}}`] ({{date}})",
+        "kind": "### {{kind}}",
+        "change": "{{marker}}{{#breaking}}{{^kindBreaks}}**Breaking:** {{/kindBreaks}}{{/breaking}}{{text}}"
+      },
+      "output": "release v1.2.0\n\nAdded:\n* Support for TOML- **Breaking:** Two\n  lines\nRemoved:\n* The old flag\n[#42]: <https://example.com/o/r/pull/42>\n"
+    },
+    {
+      "name": "default link with previous",
+      "template": "[`{{version}}`]: {{repositoryUrl}}/{{#previousTag}}compare/{{previousTag}}...{{tag}}{{/previousTag}}{{^previousTag}}releases/tag/{{tag}}{{/previousTag}}",
+      "view": {
+        "version": "1.2.0",
+        "date": "2026-11-17",
+        "tag": "v1.2.0",
+        "previousTag": "v1.1.0",
+        "repositoryUrl": "https://example.com/o/r",
+        "kinds": [
+          {
+            "kind": "Added",
+            "changes": [
+              {
+                "marker": "* ",
+                "text": "Support for TOML",
+                "breaking": false,
+                "kindBreaks": false,
+                "pr": 42
+              },
+              {
+                "marker": "- ",
+                "text": "Two\n  lines",
+                "breaking": true,
+                "kindBreaks": false
+              }
+            ]
+          },
+          {
+            "kind": "Removed",
+            "changes": [
+              {
+                "marker": "* ",
+                "text": "The old flag",
+                "breaking": true,
+                "kindBreaks": true
+              }
+            ]
+          }
+        ],
+        "references": [
+          {
+            "label": "#42",
+            "url": "https://example.com/o/r/pull/42"
+          }
+        ]
+      },
+      "output": "[`1.2.0`]: https://example.com/o/r/compare/v1.1.0...v1.2.0"
+    },
+    {
+      "name": "default link first",
+      "template": "[`{{version}}`]: {{repositoryUrl}}/{{#previousTag}}compare/{{previousTag}}...{{tag}}{{/previousTag}}{{^previousTag}}releases/tag/{{tag}}{{/previousTag}}",
+      "view": {
+        "version": "1.2.0",
+        "date": "2026-11-17",
+        "tag": "v1.2.0",
+        "repositoryUrl": "https://example.com/o/r",
+        "kinds": [
+          {
+            "kind": "Added",
+            "changes": [
+              {
+                "marker": "* ",
+                "text": "Support for TOML",
+                "breaking": false,
+                "kindBreaks": false,
+                "pr": 42
+              },
+              {
+                "marker": "- ",
+                "text": "Two\n  lines",
+                "breaking": true,
+                "kindBreaks": false
+              }
+            ]
+          },
+          {
+            "kind": "Removed",
+            "changes": [
+              {
+                "marker": "* ",
+                "text": "The old flag",
+                "breaking": true,
+                "kindBreaks": true
+              }
+            ]
+          }
+        ],
+        "references": [
+          {
+            "label": "#42",
+            "url": "https://example.com/o/r/pull/42"
+          }
+        ]
+      },
+      "output": "[`1.2.0`]: https://example.com/o/r/releases/tag/v1.2.0"
+    },
+    {
+      "name": "change format breaking",
+      "template": "{{marker}}{{#breaking}}{{^kindBreaks}}**Breaking:** {{/kindBreaks}}{{/breaking}}{{text}}",
+      "view": {
+        "marker": "* ",
+        "text": "x",
+        "breaking": true,
+        "kindBreaks": false
+      },
+      "output": "* **Breaking:** x"
+    },
+    {
+      "name": "change format kind breaks",
+      "template": "{{marker}}{{#breaking}}{{^kindBreaks}}**Breaking:** {{/kindBreaks}}{{/breaking}}{{text}}",
+      "view": {
+        "marker": "* ",
+        "text": "x",
+        "breaking": true,
+        "kindBreaks": true
+      },
+      "output": "* x"
+    },
+    {
+      "name": "repo release template",
+      "template": "{{> version}}\n{{#kinds}}\n{{> kind}}\n{{#changes}}\n{{> change}}\n{{/changes}}\n{{/kinds}}\n",
+      "view": {
+        "version": "1.2.0",
+        "date": "2026-11-17",
+        "tag": "v1.2.0",
+        "previousTag": "v1.1.0",
+        "repositoryUrl": "https://example.com/o/r",
+        "kinds": [
+          {
+            "kind": "Added",
+            "changes": [
+              {
+                "marker": "* ",
+                "text": "Support for TOML",
+                "breaking": false,
+                "kindBreaks": false,
+                "pr": 42
+              },
+              {
+                "marker": "- ",
+                "text": "Two\n  lines",
+                "breaking": true,
+                "kindBreaks": false
+              }
+            ]
+          },
+          {
+            "kind": "Removed",
+            "changes": [
+              {
+                "marker": "* ",
+                "text": "The old flag",
+                "breaking": true,
+                "kindBreaks": true
+              }
+            ]
+          }
+        ],
+        "references": [
+          {
+            "label": "#42",
+            "url": "https://example.com/o/r/pull/42"
+          }
+        ]
+      },
+      "partials": {
+        "version": "## [`{{version}}`] ({{date}})",
+        "kind": "### {{kind}}",
+        "change": "{{marker}}{{#breaking}}{{^kindBreaks}}**Breaking:** {{/kindBreaks}}{{/breaking}}{{text}}"
+      },
+      "output": "## [`1.2.0`] (2026-11-17)### Added* Support for TOML- **Breaking:** Two\n  lines### Removed* The old flag"
+    },
+    {
+      "name": "values",
+      "template": "{{kind}}-{{title}}",
+      "view": {
+        "kind": "added",
+        "title": "foo"
+      },
+      "output": "added-foo"
+    },
+    {
+      "name": "number section",
+      "template": "{{#pr}}{{pr}}-{{/pr}}{{kind}}",
+      "view": {
+        "kind": "added",
+        "pr": 42
+      },
+      "output": "42-added"
+    },
+    {
+      "name": "zero is falsy",
+      "template": "{{#pr}}{{pr}}-{{/pr}}{{^pr}}none{{/pr}}",
+      "view": {
+        "pr": 0
+      },
+      "output": "none"
+    },
+    {
+      "name": "empty text falsy",
+      "template": "{{#pr}}{{pr}}-{{/pr}}{{kind}}",
+      "view": {
+        "kind": "added",
+        "pr": ""
+      },
+      "output": "added"
+    },
+    {
+      "name": "missing",
+      "template": "{{missing}}|",
+      "view": {},
+      "output": "|"
+    },
+    {
+      "name": "no escaping",
+      "template": "{{body}} {{{body}}} {{&body}}",
+      "view": {
+        "body": "* Use `--dry-run` & <b> \"q\""
+      },
+      "output": "* Use `--dry-run` & <b> \"q\" * Use `--dry-run` & <b> \"q\" * Use `--dry-run` & <b> \"q\""
+    },
+    {
+      "name": "implicit iterator",
+      "template": "{{#items}}[{{.}}]{{/items}}",
+      "view": {
+        "items": ["a", "b"]
+      },
+      "output": "[a][b]"
+    },
+    {
+      "name": "array to text",
+      "template": "{{items}}|{{nested}}",
+      "view": {
+        "items": ["a", 1, true, null],
+        "nested": [[1, 2], [3]]
+      },
+      "output": "a,1,true,|1,2,3"
+    },
+    {
+      "name": "object to text",
+      "template": "{{obj}}",
+      "view": {
+        "obj": {
+          "a": 1
+        }
+      },
+      "output": "[object Object]"
+    },
+    {
+      "name": "numbers",
+      "template": "{{a}} {{b}} {{c}} {{d}} {{e}}",
+      "view": {
+        "a": 1.5,
+        "b": 1e21,
+        "c": 1e-7,
+        "d": 0,
+        "e": 100
+      },
+      "output": "1.5 1e+21 1e-7 0 100"
+    },
+    {
+      "name": "booleans",
+      "template": "{{t}} {{f}} {{#t}}yes{{/t}}{{^f}}no{{/f}}",
+      "view": {
+        "t": true,
+        "f": false
+      },
+      "output": "true false yesno"
+    },
+    {
+      "name": "empty list inverted",
+      "template": "{{#items}}x{{/items}}{{^items}}empty{{/items}}",
+      "view": {
+        "items": []
+      },
+      "output": "empty"
+    },
+    {
+      "name": "nested views",
+      "template": "{{#a}}{{b}}{{#c}}{{b}}{{d}}{{/c}}{{/a}}",
+      "view": {
+        "b": "outer",
+        "a": {
+          "b": "inner",
+          "c": {
+            "d": "deep"
+          }
+        }
+      },
+      "output": "innerinnerdeep"
+    },
+    {
+      "name": "parent lookup",
+      "template": "{{#items}}{{name}}:{{suffix}} {{/items}}",
+      "view": {
+        "suffix": "!",
+        "items": [
+          {
+            "name": "a"
+          },
+          {
+            "name": "b",
+            "suffix": "?"
+          }
+        ]
+      },
+      "output": "a:! b:? "
+    },
+    {
+      "name": "null stops lookup",
+      "template": "{{#items}}[{{name}}]{{/items}}",
+      "view": {
+        "name": "outer",
+        "items": [
+          {
+            "name": null
+          },
+          {}
+        ]
+      },
+      "output": "[][outer]"
+    },
+    {
+      "name": "dotted",
+      "template": "{{a.b.c}} {{a.x.c}} {{#a}}{{b.c}}{{/a}} {{items.length}} {{s.length}}",
+      "view": {
+        "a": {
+          "b": {
+            "c": "deep"
+          }
+        },
+        "items": [1, 2, 3],
+        "s": "héllo"
+      },
+      "output": "deep  deep 3 5"
+    },
+    {
+      "name": "dotted parent",
+      "template": "{{#a}}{{b.c}}{{/a}}",
+      "view": {
+        "b": {
+          "c": "from root"
+        },
+        "a": {
+          "x": 1
+        }
+      },
+      "output": "from root"
+    },
+    {
+      "name": "text section pushes",
+      "template": "{{#name}}<{{.}}>{{/name}}",
+      "view": {
+        "name": "Ada"
+      },
+      "output": "<Ada>"
+    },
+    {
+      "name": "standalone section",
+      "template": "Begin\n  {{#a}}\n  Inside\n  {{/a}}\nEnd\n",
+      "view": {
+        "a": true
+      },
+      "output": "Begin\n  Inside\nEnd\n"
+    },
+    {
+      "name": "standalone inverted",
+      "template": "Begin\n{{^a}}\nInside\n{{/a}}\nEnd",
+      "view": {
+        "a": false
+      },
+      "output": "Begin\nInside\nEnd"
+    },
+    {
+      "name": "standalone comment",
+      "template": "Begin\n  {{! comment }}\nEnd\n",
+      "view": {},
+      "output": "Begin\nEnd\n"
+    },
+    {
+      "name": "inline comment",
+      "template": "Begin {{! c }} End",
+      "view": {},
+      "output": "Begin  End"
+    },
+    {
+      "name": "standalone at end",
+      "template": "a\n{{^x}}\nb\n  {{/x}}",
+      "view": {
+        "x": false
+      },
+      "output": "a\nb\n"
+    },
+    {
+      "name": "variable not standalone",
+      "template": "  {{a}}\n{{#b}}\nx\n{{/b}}\n",
+      "view": {
+        "a": "A",
+        "b": true
+      },
+      "output": "  A\nx\n"
+    },
+    {
+      "name": "crlf standalone",
+      "template": "a\r\n{{#b}}\r\nx\r\n{{/b}}\r\nz",
+      "view": {
+        "b": true
+      },
+      "output": "a\r\nx\r\nz"
+    },
+    {
+      "name": "partial indentation",
+      "template": "  {{> p}}\n>\n",
+      "view": {
+        "v": "V"
+      },
+      "partials": {
+        "p": "|\n{{v}}\n|\n"
+      },
+      "output": "  |\n  V\n  |\n>\n"
+    },
+    {
+      "name": "partial inline",
+      "template": "x {{> p}} y",
+      "view": {
+        "v": "V"
+      },
+      "partials": {
+        "p": "a\nb"
+      },
+      "output": "x a\n  b y"
+    },
+    {
+      "name": "partial second on line",
+      "template": "{{a}} {{> p}}\n",
+      "view": {
+        "a": "A"
+      },
+      "partials": {
+        "p": "1\n2"
+      },
+      "output": "A 1\n2\n"
+    },
+    {
+      "name": "missing partial",
+      "template": "[{{> nope}}]",
+      "view": {},
+      "partials": {},
+      "output": "[]"
+    },
+    {
+      "name": "partial context",
+      "template": "{{#items}}{{> p}}{{/items}}",
+      "view": {
+        "items": [
+          {
+            "n": 1
+          },
+          {
+            "n": 2
+          }
+        ]
+      },
+      "partials": {
+        "p": "<{{n}}>"
+      },
+      "output": "<1><2>"
+    },
+    {
+      "name": "set delimiters",
+      "template": "{{=<% %>=}}<% a %> {{a}} <%={{ }}=%>{{a}}",
+      "view": {
+        "a": "A"
+      },
+      "output": "A {{a}} A"
+    },
+    {
+      "name": "spaces in tags",
+      "template": "{{ a }} {{# b }}x{{/ b }} {{{ c }}} {{& c}}",
+      "view": {
+        "a": "A",
+        "b": true,
+        "c": "C"
+      },
+      "output": "A x C C"
+    },
+    {
+      "name": "unicode text",
+      "template": "Größe {{x}} 日本",
+      "view": {
+        "x": "ü"
+      },
+      "output": "Größe ü 日本"
+    },
+    {
+      "name": "lone braces",
+      "template": "a } b { c }} d",
+      "view": {},
+      "output": "a } b { c }} d"
+    }
+  ],
+  "parses": [
+    {
+      "template": "{{> version}}\n{{#kinds}}\n\n{{> kind}}\n\n{{#changes}}\n{{> change}}\n{{/changes}}\n{{/kinds}}\n",
+      "names": ["kinds", "changes"],
+      "partials": ["version", "kind", "change"],
+      "literalText": "\n\n"
+    },
+    {
+      "template": "release {{tag}}\n{{#kinds}}\n\n{{kind}}:\n{{#changes}}\n{{> change}}\n{{/changes}}\n{{/kinds}}\n\n{{#references}}\n[{{label}}]: <{{url}}>\n{{/references}}\n",
+      "names": [
+        "tag",
+        "kinds",
+        "kind",
+        "changes",
+        "references",
+        "label",
+        "url"
+      ],
+      "partials": ["change"],
+      "literalText": "release \n\n:\n\n[]: <>\n"
+    },
+    {
+      "template": "[`{{version}}`]: {{repositoryUrl}}/{{#previousTag}}compare/{{previousTag}}...{{tag}}{{/previousTag}}{{^previousTag}}releases/tag/{{tag}}{{/previousTag}}",
+      "names": ["version", "repositoryUrl", "previousTag", "tag"],
+      "partials": [],
+      "literalText": "[``]: /compare/...releases/tag/"
+    },
+    {
+      "template": "[`{{version}}`]: {{repositoryUrl}}/{{#previousTag}}compare/{{previousTag}}...{{tag}}{{/previousTag}}{{^previousTag}}releases/tag/{{tag}}{{/previousTag}}",
+      "names": ["version", "repositoryUrl", "previousTag", "tag"],
+      "partials": [],
+      "literalText": "[``]: /compare/...releases/tag/"
+    },
+    {
+      "template": "{{marker}}{{#breaking}}{{^kindBreaks}}**Breaking:** {{/kindBreaks}}{{/breaking}}{{text}}",
+      "names": ["marker", "breaking", "kindBreaks", "text"],
+      "partials": [],
+      "literalText": "**Breaking:** "
+    },
+    {
+      "template": "{{marker}}{{#breaking}}{{^kindBreaks}}**Breaking:** {{/kindBreaks}}{{/breaking}}{{text}}",
+      "names": ["marker", "breaking", "kindBreaks", "text"],
+      "partials": [],
+      "literalText": "**Breaking:** "
+    },
+    {
+      "template": "{{> version}}\n{{#kinds}}\n{{> kind}}\n{{#changes}}\n{{> change}}\n{{/changes}}\n{{/kinds}}\n",
+      "names": ["kinds", "changes"],
+      "partials": ["version", "kind", "change"],
+      "literalText": ""
+    },
+    {
+      "template": "{{kind}}-{{title}}",
+      "names": ["kind", "title"],
+      "partials": [],
+      "literalText": "-"
+    },
+    {
+      "template": "{{#pr}}{{pr}}-{{/pr}}{{kind}}",
+      "names": ["pr", "kind"],
+      "partials": [],
+      "literalText": "-"
+    },
+    {
+      "template": "{{#pr}}{{pr}}-{{/pr}}{{^pr}}none{{/pr}}",
+      "names": ["pr"],
+      "partials": [],
+      "literalText": "-none"
+    },
+    {
+      "template": "{{#pr}}{{pr}}-{{/pr}}{{kind}}",
+      "names": ["pr", "kind"],
+      "partials": [],
+      "literalText": "-"
+    },
+    {
+      "template": "{{missing}}|",
+      "names": ["missing"],
+      "partials": [],
+      "literalText": "|"
+    },
+    {
+      "template": "{{body}} {{{body}}} {{&body}}",
+      "names": ["body"],
+      "partials": [],
+      "literalText": "  "
+    },
+    {
+      "template": "{{#items}}[{{.}}]{{/items}}",
+      "names": ["items", "."],
+      "partials": [],
+      "literalText": "[]"
+    },
+    {
+      "template": "{{items}}|{{nested}}",
+      "names": ["items", "nested"],
+      "partials": [],
+      "literalText": "|"
+    },
+    {
+      "template": "{{obj}}",
+      "names": ["obj"],
+      "partials": [],
+      "literalText": ""
+    },
+    {
+      "template": "{{a}} {{b}} {{c}} {{d}} {{e}}",
+      "names": ["a", "b", "c", "d", "e"],
+      "partials": [],
+      "literalText": "    "
+    },
+    {
+      "template": "{{t}} {{f}} {{#t}}yes{{/t}}{{^f}}no{{/f}}",
+      "names": ["t", "f"],
+      "partials": [],
+      "literalText": "  yesno"
+    },
+    {
+      "template": "{{#items}}x{{/items}}{{^items}}empty{{/items}}",
+      "names": ["items"],
+      "partials": [],
+      "literalText": "xempty"
+    },
+    {
+      "template": "{{#a}}{{b}}{{#c}}{{b}}{{d}}{{/c}}{{/a}}",
+      "names": ["a", "b", "c", "d"],
+      "partials": [],
+      "literalText": ""
+    },
+    {
+      "template": "{{#items}}{{name}}:{{suffix}} {{/items}}",
+      "names": ["items", "name", "suffix"],
+      "partials": [],
+      "literalText": ": "
+    },
+    {
+      "template": "{{#items}}[{{name}}]{{/items}}",
+      "names": ["items", "name"],
+      "partials": [],
+      "literalText": "[]"
+    },
+    {
+      "template": "{{a.b.c}} {{a.x.c}} {{#a}}{{b.c}}{{/a}} {{items.length}} {{s.length}}",
+      "names": ["a.b.c", "a.x.c", "a", "b.c", "items.length", "s.length"],
+      "partials": [],
+      "literalText": "    "
+    },
+    {
+      "template": "{{#a}}{{b.c}}{{/a}}",
+      "names": ["a", "b.c"],
+      "partials": [],
+      "literalText": ""
+    },
+    {
+      "template": "{{#name}}<{{.}}>{{/name}}",
+      "names": ["name", "."],
+      "partials": [],
+      "literalText": "<>"
+    },
+    {
+      "template": "Begin\n  {{#a}}\n  Inside\n  {{/a}}\nEnd\n",
+      "names": ["a"],
+      "partials": [],
+      "literalText": "Begin\n  Inside\nEnd\n"
+    },
+    {
+      "template": "Begin\n{{^a}}\nInside\n{{/a}}\nEnd",
+      "names": ["a"],
+      "partials": [],
+      "literalText": "Begin\nInside\nEnd"
+    },
+    {
+      "template": "Begin\n  {{! comment }}\nEnd\n",
+      "names": [],
+      "partials": [],
+      "literalText": "Begin\nEnd\n"
+    },
+    {
+      "template": "Begin {{! c }} End",
+      "names": [],
+      "partials": [],
+      "literalText": "Begin  End"
+    },
+    {
+      "template": "a\n{{^x}}\nb\n  {{/x}}",
+      "names": ["x"],
+      "partials": [],
+      "literalText": "a\nb\n"
+    },
+    {
+      "template": "  {{a}}\n{{#b}}\nx\n{{/b}}\n",
+      "names": ["a", "b"],
+      "partials": [],
+      "literalText": "  \nx\n"
+    },
+    {
+      "template": "a\r\n{{#b}}\r\nx\r\n{{/b}}\r\nz",
+      "names": ["b"],
+      "partials": [],
+      "literalText": "a\r\nx\r\nz"
+    },
+    {
+      "template": "  {{> p}}\n>\n",
+      "names": [],
+      "partials": ["p"],
+      "literalText": ">\n"
+    },
+    {
+      "template": "x {{> p}} y",
+      "names": [],
+      "partials": ["p"],
+      "literalText": "x  y"
+    },
+    {
+      "template": "{{a}} {{> p}}\n",
+      "names": ["a"],
+      "partials": ["p"],
+      "literalText": " \n"
+    },
+    {
+      "template": "[{{> nope}}]",
+      "names": [],
+      "partials": ["nope"],
+      "literalText": "[]"
+    },
+    {
+      "template": "{{#items}}{{> p}}{{/items}}",
+      "names": ["items"],
+      "partials": ["p"],
+      "literalText": ""
+    },
+    {
+      "template": "{{=<% %>=}}<% a %> {{a}} <%={{ }}=%>{{a}}",
+      "names": ["a"],
+      "partials": [],
+      "literalText": " {{a}} "
+    },
+    {
+      "template": "{{ a }} {{# b }}x{{/ b }} {{{ c }}} {{& c}}",
+      "names": ["a", "b", "c"],
+      "partials": [],
+      "literalText": " x  "
+    },
+    {
+      "template": "Größe {{x}} 日本",
+      "names": ["x"],
+      "partials": [],
+      "literalText": "Größe  日本"
+    },
+    {
+      "template": "a } b { c }} d",
+      "names": [],
+      "partials": [],
+      "literalText": "a } b { c }} d"
+    }
+  ],
+  "errors": [
+    {
+      "source": "### {{kind",
+      "error": "template \"### {{kind\": Unclosed tag at 10"
+    },
+    {
+      "source": "{{#open}} never closed",
+      "error": "template \"{{#open}} never closed\": Unclosed section \"open\" at 22"
+    },
+    {
+      "source": "{{#a}}{{/b}}",
+      "error": "template \"{{#a}}{{/b}}\": Unclosed section \"a\" at 6"
+    },
+    {
+      "source": "{{/a}}",
+      "error": "template \"{{/a}}\": Unopened section \"a\" at 0"
+    },
+    {
+      "source": "{{=a=}}",
+      "error": "template \"{{=a=}}\": Invalid tags: a"
+    },
+    {
+      "source": "{{{a}}",
+      "error": "template \"{{{a}}\": Unclosed tag at 6"
+    },
+    {
+      "source": "x {{#a}}{{#b}}{{/b}}",
+      "error": "template \"x {{#a}}{{#b}}{{/b}}\": Unclosed section \"a\" at 20"
+    }
+  ]
+}

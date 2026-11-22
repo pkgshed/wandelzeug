@@ -1,0 +1,88 @@
+package main
+
+import (
+	"reflect"
+	"testing"
+)
+
+func TestCheckAcceptsValidChanges(t *testing.T) {
+	w := newWorkspace(t)
+	w.mustRun("init")
+	w.mustRun("new", "-k", "Added", "-b", "* Feature")
+	assertResult(t, w.run("check"), 0, "checked 1 change\n")
+}
+
+func TestCheckListsTheProblemsOfEveryChange(t *testing.T) {
+	w := newWorkspace(t)
+	w.mustRun("init")
+	w.write(".changes/unreleased/001-broken.md", "* no front matter\n")
+	w.write(".changes/unreleased/002-odd.md", "---\nkind: Odd\n---\n* Odd\n")
+	w.write(".changes/unreleased/003-added.md", "---\nkind: Added\nbreaking: true\n---\n* Option\n")
+	w.write(".changes/unreleased/004-empty.md", "---\nempty: true\nkind: Added\n---\n")
+
+	got := w.run("check")
+	for _, message := range []string{
+		".changes/unreleased/001-broken.md: missing front matter",
+		`.changes/unreleased/002-odd.md: unknown kind "Odd"`,
+		`.changes/unreleased/003-added.md: breaking: true contradicts kind "Added", which never breaks`,
+		`.changes/unreleased/004-empty.md: an empty change holds nothing besides its reason, found "kind"`,
+		"wlz: check: 4 problems",
+	} {
+		assertFails(t, got, 1, message)
+	}
+}
+
+func TestCheckSinceRequiresACommittedChangeOnTheBranch(t *testing.T) {
+	w := newWorkspace(t)
+	w.mustRun("init")
+	w.startRepository()
+	w.git("switch", "--quiet", "--create", "feature")
+	assertFails(t, w.run("check", "--since", "main"), 1, ".changes/unreleased: no change file added or modified since main")
+
+	w.mustRun("new", "-k", "Fixed", "--no-breaking", "-b", "* Crash")
+	w.commitAll("record a change")
+	assertResult(t, w.run("check", "--since", "main"), 0, "checked 1 change\n")
+}
+
+func TestNewEmptyRecordsAnEmptyChangeWithAnOptionalReason(t *testing.T) {
+	w := newWorkspace(t)
+	w.mustRun("init")
+	bare := w.mustRun("new", "--empty")
+	reasoned := w.mustRun("new", "--empty", "--reason", " Refactoring only ")
+
+	if masked(bare.stdout) != "created .changes/unreleased/001-<id>-empty.md\n" || w.read(w.createdPath(bare.stdout)) != "---\nempty: true\n---\n" {
+		t.Errorf("bare = %q", bare.stdout)
+	}
+	if masked(reasoned.stdout) != "created .changes/unreleased/002-<id>-empty.md\n" || w.read(w.createdPath(reasoned.stdout)) != "---\nempty: true\n---\nRefactoring only\n" {
+		t.Errorf("reasoned = %q", reasoned.stdout)
+	}
+}
+
+func TestAnEmptyChangeSatisfiesCheckSinceAndCountsOnItsOwn(t *testing.T) {
+	w := newWorkspace(t)
+	w.mustRun("init")
+	w.write(".changes/config.yaml", prFieldConfig)
+	w.startRepository()
+	w.git("switch", "--quiet", "--create", "feature")
+	w.mustRun("new", "--empty", "--reason", "CI only")
+	w.commitAll("skip the changelog")
+	assertResult(t, w.run("check", "--since", "main"), 0, "checked 0 changes and 1 empty change\n")
+}
+
+func TestBatchDropsEmptyChangesAndRefusesToReleaseOnlyThem(t *testing.T) {
+	w := newWorkspace(t)
+	w.mustRun("init")
+	w.mustRun("new", "--empty")
+
+	assertFails(t, w.run("batch", "minor"), 1, "batch: no notable changes in .changes/unreleased, only 1 empty change")
+	if files := w.unreleasedFiles(); !reflect.DeepEqual(files, []string{".gitkeep", "001-<id>-empty.md"}) {
+		t.Errorf("files = %q", files)
+	}
+	assertFails(t, w.run("next", "auto"), 1, "auto bump: no unreleased changes")
+
+	w.mustRun("new", "-k", "Added", "-b", "* Feature")
+	assertResult(t, w.run("batch", "minor", "--date", "2026-11-19"), 0, "updated CHANGELOG.md from 1 change\nremoved 1 empty change\n")
+	if files := w.unreleasedFiles(); !reflect.DeepEqual(files, []string{".gitkeep"}) {
+		t.Errorf("files = %q", files)
+	}
+}

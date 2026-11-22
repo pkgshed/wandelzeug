@@ -4,13 +4,13 @@
 
 **Changelog entries without merge conflicts.**
 
-[![CI](https://img.shields.io/github/actions/workflow/status/pkgshed/wandelzeug/ci.yaml?branch=main&label=CI)](https://github.com/pkgshed/wandelzeug/actions/workflows/ci.yaml) [![Version](https://img.shields.io/github/v/tag/pkgshed/wandelzeug?sort=semver&label=version)](CHANGELOG.md) [![Licence: 0BSD](https://img.shields.io/badge/licence-0BSD-blue)](LICENSE) [![Runtime: Bun](https://img.shields.io/badge/runtime-Bun-black?logo=bun)](https://bun.sh)
+[![CI](https://img.shields.io/github/actions/workflow/status/pkgshed/wandelzeug/ci.yaml?branch=main&label=CI)](https://github.com/pkgshed/wandelzeug/actions/workflows/ci.yaml) [![Version](https://img.shields.io/github/v/tag/pkgshed/wandelzeug?sort=semver&label=version)](CHANGELOG.md) [![Licence: 0BSD](https://img.shields.io/badge/licence-0BSD-blue)](LICENSE) [![Go](https://img.shields.io/github/go-mod/go-version/pkgshed/wandelzeug?logo=go)](go.mod)
 
 [Features](#features) · [Install](#install) · [Get started](#get-started) · [Documentation](#documentation)
 
 </div>
 
-wandelzeug records each change as its own small Markdown file and turns the collected files into a release in your `CHANGELOG.md` when you ship. It runs on Bun and installs as the `wlz` command.
+wandelzeug records each change as its own small Markdown file and turns the collected files into a release in your `CHANGELOG.md` when you ship. It is a single executable without dependencies, and installs as the `wlz` command.
 
 ## Features
 
@@ -29,22 +29,21 @@ wandelzeug records each change as its own small Markdown file and turns the coll
 
 ## Install
 
-wandelzeug needs Bun 1.3 or later. To install the `wlz` command globally, run the following command:
+To install the `wlz` command with [Go](https://go.dev) 1.26 or later, run the following command:
 
 ```sh
-bun add -g git+https://github.com/pkgshed/wandelzeug.git
+go install github.com/pkgshed/wandelzeug/cmd/wlz@latest
 ```
 
-Bun links `wlz` into `~/.bun/bin`, which must be on your `PATH`.
+Go puts `wlz` into the `bin` directory of `go env GOPATH`, which must be on your `PATH`.
 
 - To see the installed version, run `wlz --version`.
-- To update to the newest commit, run `bun update -g wandelzeug`.
-- To uninstall, run `bun remove -g wandelzeug`.
+- To update to the newest release, run the command again.
+- To install a specific release, put its tag in place of `latest`. The releases up to 0.4.0 ran on Bun and don't install this way.
+- To uninstall, delete `wlz` from that `bin` directory.
 - To complete commands and options with Tab, install the completion script for your shell, see [Shell completion](docs/completion.md).
 
-To install a specific release, add its tag, as in `bun add -g git+https://github.com/pkgshed/wandelzeug.git#v0.1.0`.
-
-To keep wandelzeug inside another repository instead, download the single executable file `wlz.js` from a [release](https://github.com/pkgshed/wandelzeug/releases). To check that the release workflow built it from the tagged commit, run `gh attestation verify wlz.js --repo pkgshed/wandelzeug`.
+Without Go, download the archive for your system from a [release](https://github.com/pkgshed/wandelzeug/releases), such as `wlz-VERSION-linux-amd64.tar.gz`, and put the `wlz` from it on your `PATH`. To check that the release workflow built the archive from the tagged commit, run `gh attestation verify ARCHIVE --repo pkgshed/wandelzeug`, where `ARCHIVE` is the file that you downloaded.
 
 ## Get started
 
@@ -93,14 +92,13 @@ wandelzeug builds on ideas from other changelog tools:
 
 ## Contributing
 
-To install the development tools and run every check, run the following commands:
+To run every check, install [Go](https://go.dev) and [just](https://just.systems), and run the following command:
 
 ```sh
-bun install
 just ci
 ```
 
-wandelzeug keeps its own changelog with wandelzeug, so record each change that users notice with `bun src/cli.ts new`. For the layout of the source, see [Development](docs/development.md).
+wandelzeug keeps its own changelog with wandelzeug, so record each change that users notice with `go run ./cmd/wlz new`. For the layout of the source, see [Development](docs/development.md).
 
 ## Licence
 

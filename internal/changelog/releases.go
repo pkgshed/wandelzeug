@@ -1,0 +1,506 @@
+package changelog
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/pkgshed/wandelzeug/internal/changes"
+	"github.com/pkgshed/wandelzeug/internal/config"
+	"github.com/pkgshed/wandelzeug/internal/files"
+	"github.com/pkgshed/wandelzeug/internal/markdown"
+	"github.com/pkgshed/wandelzeug/internal/plural"
+	"github.com/pkgshed/wandelzeug/internal/project"
+	"github.com/pkgshed/wandelzeug/internal/templates"
+	"github.com/pkgshed/wandelzeug/internal/versions"
+)
+
+// BumpArgument names a bump instead of a version: major, minor, patch, or
+// auto, which picks the bump from the unreleased changes.
+type BumpArgument string
+
+// Auto picks the bump from the kinds of the unreleased changes.
+const Auto BumpArgument = "auto"
+
+// BumpArguments lists the arguments that name a bump.
+var BumpArguments = []string{"major", "minor", "patch", string(Auto)}
+
+// Target is what a release gets as its version: the version it names, or
+// a bump of the latest release when Bump is set.
+type Target struct {
+	Version versions.Version
+	Bump    BumpArgument
+}
+
+// ParseTarget parses a release target, such as "1.4.0" or "auto".
+func ParseTarget(text string) (Target, bool) {
+	if slices.Contains(BumpArguments, text) {
+		return Target{Bump: BumpArgument(text)}, true
+	}
+	version, ok := versions.Parse(text)
+	return Target{Version: version}, ok
+}
+
+// changeBump is the bump of one change: major when it breaks, and the bump
+// of its kind otherwise, which may be none.
+func changeBump(change changes.Change, kinds []config.Kind) versions.Bump {
+	if change.Breaking {
+		return versions.Major
+	}
+	kind, _ := config.FindKind(kinds, change.Kind)
+	return kind.Bump
+}
+
+// AutoBump picks the most significant bump among the changes.
+func AutoBump(all []changes.Change, kinds []config.Kind) (versions.Bump, error) {
+	if len(all) == 0 {
+		return "", errors.New("auto bump: no unreleased changes")
+	}
+	bumps := make([]versions.Bump, len(all))
+	for index, change := range all {
+		bumps[index] = changeBump(change, kinds)
+	}
+	for _, candidate := range versions.Bumps {
+		if slices.Contains(bumps, candidate) {
+			return candidate, nil
+		}
+	}
+	return "", errors.New("auto bump: no unreleased change has a kind with a bump")
+}
+
+// bumpBase is the version that bumps start from: the latest stable
+// release, or 0.0.0 when nothing is released yet. The releases come
+// newest first. Prereleases are skipped because a patch bump of 2.0.0-rc.1
+// would otherwise yield 2.0.1 instead of a successor to the stable line.
+func bumpBase(releases []Release) versions.Version {
+	for _, release := range releases {
+		if release.Version.IsStable() {
+			return release.Version
+		}
+	}
+	return versions.Zero
+}
+
+// NextVersion bumps the latest stable release, or 0.0.0 when nothing is
+// released yet.
+func NextVersion(releases []Release, bump versions.Bump) versions.Version {
+	return bumpBase(releases).Raise(bump)
+}
+
+// AutoReleaseBump is the bump of "auto": the most significant bump among
+// the changes, adjusted to the bump strategy for the version that it
+// raises. While the latest stable release is 0.y.z, "auto" leaves it only
+// when the strategy is literal.
+func AutoReleaseBump(releases []Release, all []changes.Change, settings config.Config) (versions.Bump, error) {
+	bump, err := AutoBump(all, settings.Kinds)
+	if err != nil {
+		return "", err
+	}
+	return versions.ApplyBumpStrategy(bump, bumpBase(releases), settings.BumpStrategy), nil
+}
+
+var trailingLineBreaks = regexp.MustCompile(`\n+$`)
+
+// asLines ends a format with exactly one line break, so its partial fills
+// whole lines.
+func asLines(template *templates.Template) string {
+	return trailingLineBreaks.ReplaceAllString(template.Source, "") + "\n"
+}
+
+// releasePartials are the formats, as the partials that releaseTemplate
+// places.
+func releasePartials(compiled project.Templates) map[string]string {
+	return map[string]string{
+		"version": asLines(compiled.Version),
+		"kind":    asLines(compiled.Kind),
+		"change":  asLines(compiled.Change),
+	}
+}
+
+// changeEntries returns the entries of one change of a kind, each with the
+// front matter, the kind, whether the change breaks, and whether its kind
+// always breaks. A body that holds only list items yields one entry per
+// item, with the item as body, its marker, and its text. Any other body
+// yields one entry, whose text is the whole body and whose marker is empty.
+func changeEntries(change changes.Change, kind config.Kind) []templates.View {
+	entry := func(body, marker, text string) templates.View {
+		view := change.Metadata.View()
+		view["kind"] = change.Kind
+		view["breaking"] = change.Breaking
+		view["kindBreaks"] = kind.Breaking == config.AlwaysBreaks
+		view["body"] = body
+		view["marker"] = marker
+		view["text"] = text
+		return view
+	}
+
+	items, onlyItems := markdown.ListItems(change.Body)
+	if !onlyItems {
+		return []templates.View{entry(change.Body, "", change.Body)}
+	}
+	entries := make([]templates.View, len(items))
+	for index, item := range items {
+		entries[index] = entry(item.Body, item.Marker, item.Text)
+	}
+	return entries
+}
+
+// kindViews groups the changes by kind in the configured order and leaves
+// out kinds without changes.
+func kindViews(kinds []config.Kind, all []changes.Change) []templates.View {
+	var views []templates.View
+	for _, kind := range kinds {
+		var entries []templates.View
+		for _, change := range all {
+			if change.Kind == kind.Label {
+				entries = append(entries, changeEntries(change, kind)...)
+			}
+		}
+		if len(entries) > 0 {
+			views = append(views, templates.View{"kind": kind.Label, "changes": entries})
+		}
+	}
+	return views
+}
+
+// ReleaseValues is what templates know about a release besides its changes.
+type ReleaseValues struct {
+	// Version is the release name with the version prefix, such as "1.1.2".
+	Version string
+	Date    versions.IsoDate
+	// Tag is the git tag with the tag prefix, such as "v1.1.2".
+	Tag string
+	// PreviousVersion and PreviousTag name the release that this one
+	// follows, and are empty for a first release.
+	PreviousVersion string
+	PreviousTag     string
+}
+
+// View returns the values for a template. A first release has no previous
+// version or tag, which sections in templates test for.
+func (v ReleaseValues) View() templates.View {
+	view := templates.View{
+		"version":         v.Version,
+		"date":            string(v.Date),
+		"tag":             v.Tag,
+		"previousVersion": nil,
+		"previousTag":     nil,
+	}
+	if v.PreviousTag != "" {
+		view["previousVersion"] = v.PreviousVersion
+		view["previousTag"] = v.PreviousTag
+	}
+	return view
+}
+
+// PreviousRelease picks the release that a new version follows: the
+// highest known release below it. A hotfix such as 1.4.3 thus follows
+// 1.4.2, even after 1.5.0.
+func PreviousRelease(releases []Release, version versions.Version) (Release, bool) {
+	var previous Release
+	found := false
+	for _, release := range releases {
+		isBelow := versions.Compare(release.Version, version) < 0
+		isHigher := !found || versions.Compare(release.Version, previous.Version) > 0
+		if isBelow && isHigher {
+			previous, found = release, true
+		}
+	}
+	return previous, found
+}
+
+// NewReleaseValues describes a new release for the templates, with names
+// in the configured prefixes.
+func NewReleaseValues(settings config.Config, version versions.Version, date versions.IsoDate, releases []Release) ReleaseValues {
+	values := ReleaseValues{
+		Version: version.Format(settings.VersionPrefix),
+		Date:    date,
+		Tag:     version.Format(settings.TagPrefix),
+	}
+	if previous, found := PreviousRelease(releases, version); found {
+		values.PreviousVersion = previous.Version.Format(settings.VersionPrefix)
+		values.PreviousTag = previous.Version.Format(settings.TagPrefix)
+	}
+	return values
+}
+
+// RenderRelease renders a release through releaseTemplate. The template
+// sees the release values and kinds, where each kind has a kind and its
+// changes.
+func RenderRelease(p *project.Project, values ReleaseValues, all []changes.Change) (string, error) {
+	view := values.View()
+	view["kinds"] = kindViews(p.Config.Kinds, all)
+	rendered, err := p.Templates.Release.RenderWithPartials(view, releasePartials(p.Templates))
+	if err != nil {
+		return "", fmt.Errorf("render releaseTemplate: %w", err)
+	}
+	return strings.TrimSpace(rendered), nil
+}
+
+// RenderTagMessage renders the tag message of a release through
+// tagTemplate. The template sees what releaseTemplate sees, and the
+// references of the notes, each with its label and its url. Blank lines
+// around the message do not count.
+func RenderTagMessage(p *project.Project, values ReleaseValues, all []changes.Change, references []project.Reference) (string, error) {
+	view := values.View()
+	view["kinds"] = kindViews(p.Config.Kinds, all)
+	referenceViews := make([]templates.View, len(references))
+	for index, reference := range references {
+		referenceViews[index] = templates.View{"label": reference.Label, "url": reference.URL}
+	}
+	view["references"] = referenceViews
+
+	rendered, err := p.Templates.Tag.RenderWithPartials(view, releasePartials(p.Templates))
+	if err != nil {
+		return "", fmt.Errorf("render tagTemplate: %w", err)
+	}
+	return strings.TrimSpace(rendered), nil
+}
+
+func repositoryURLOf(p *project.Project) string {
+	return strings.TrimRight(p.Config.RepositoryURL, "/")
+}
+
+// LinksLackRepository reports whether links are off because linkFormat
+// needs repositoryUrl, which is empty.
+func LinksLackRepository(p *project.Project) bool {
+	return slices.Contains(p.Templates.Link.Names, "repositoryUrl") && repositoryURLOf(p) == ""
+}
+
+// RenderLink renders the link definition of a release. It reports false
+// when links are off: with an empty linkFormat, and with a linkFormat that
+// needs repositoryUrl while repositoryUrl is empty.
+func RenderLink(p *project.Project, values ReleaseValues) (string, bool) {
+	link := p.Templates.Link
+	if strings.TrimSpace(link.Source) == "" || LinksLackRepository(p) {
+		return "", false
+	}
+	view := values.View()
+	view["repositoryUrl"] = repositoryURLOf(p)
+	return strings.TrimSpace(link.Render(view)), true
+}
+
+// resolveTarget resolves a release target into a version, and the bump
+// that yields it when the target is a bump. An explicit bump applies as
+// given, whatever the bump strategy.
+func resolveTarget(target Target, releases []Release, all []changes.Change, settings config.Config) (versions.Version, versions.Bump, error) {
+	switch target.Bump {
+	case "":
+		return target.Version, "", nil
+	case Auto:
+		bump, err := AutoReleaseBump(releases, all, settings)
+		if err != nil {
+			return versions.Version{}, "", err
+		}
+		return NextVersion(releases, bump), bump, nil
+	}
+	bump := versions.Bump(target.Bump)
+	return NextVersion(releases, bump), bump, nil
+}
+
+func rejectExistingRelease(releases []Release, version versions.Version) error {
+	for _, release := range releases {
+		if versions.Compare(release.Version, version) == 0 {
+			return fmt.Errorf("release %s exists already in the changelog", release.Name)
+		}
+	}
+	return nil
+}
+
+// InKindOrder orders changes by the configured order of their kinds, and
+// keeps the order within each kind, as the notes have them. Kinds that the
+// configuration lacks come last.
+func InKindOrder(all []changes.Change, kinds []config.Kind) []changes.Change {
+	rank := func(change changes.Change) int {
+		index := slices.IndexFunc(kinds, func(kind config.Kind) bool {
+			return strings.EqualFold(kind.Label, strings.TrimSpace(change.Kind))
+		})
+		if index < 0 {
+			return len(kinds)
+		}
+		return index
+	}
+	ordered := slices.Clone(all)
+	slices.SortStableFunc(ordered, func(a, b changes.Change) int { return rank(a) - rank(b) })
+	return ordered
+}
+
+// newReleaseData is the data block of a new release: its date, its changes
+// in kind order, and the hash of its notes.
+func newReleaseData(date versions.IsoDate, all []changes.Change, kinds []config.Kind, notes string) ReleaseData {
+	return ReleaseData{Date: date, Hash: HashNotes(notes), Changes: InKindOrder(all, kinds)}
+}
+
+// newLinks lists the link definitions that a new release adds: its own
+// link, and the definitions of its references that the changelog lacks.
+func newLinks(p *project.Project, document Document, values ReleaseValues, references []project.Reference) []string {
+	var defined []string
+	for _, definition := range document.LinkDefinitions() {
+		defined = append(defined, project.NormalizeLabel(definition.Label))
+	}
+
+	var links []string
+	if link, on := RenderLink(p, values); on {
+		links = append(links, link)
+	}
+	for _, reference := range references {
+		if !slices.Contains(defined, project.NormalizeLabel(reference.Label)) {
+			links = append(links, reference.DefinitionLine())
+		}
+	}
+	return links
+}
+
+// ReleasePlan is the changelog with a new release, and the change files
+// that the release consumes.
+type ReleasePlan struct {
+	Path    string
+	Version versions.Version
+	// Bump is the bump from the latest stable release that yields the
+	// version, after the bump strategy for "auto". It is empty when the
+	// target names the version.
+	Bump   versions.Bump
+	Values ReleaseValues
+	// Notes is the release as the template renders it, without markers.
+	Notes string
+	// Section is the release with its markers, and its data block when
+	// releaseData is on, as batch inserts it.
+	Section string
+	// Links are the link definitions that batch inserts below the BEGIN
+	// wlz:links marker.
+	Links []string
+	// References are the references in the notes, which a tag message
+	// needs to define.
+	References []project.Reference
+	// TagMessage is the message of the tag that "wlz release" creates.
+	TagMessage string
+	// Content is the whole changelog after the insertion.
+	Content string
+	// Updates are the files besides the changelog that the replacements
+	// rewrite.
+	Updates   []project.FileUpdate
+	Fragments []changes.Fragment
+	// EmptyChanges are deleted by the release without a trace in the
+	// changelog.
+	EmptyChanges []changes.EmptyFragment
+}
+
+// nothingToRelease explains why there is nothing to release, which empty
+// changes alone do not change.
+func nothingToRelease(p *project.Project, empty int) error {
+	directory := files.Display(p.UnreleasedPath())
+	if empty == 0 {
+		return fmt.Errorf("batch: no unreleased changes in %s", directory)
+	}
+	return fmt.Errorf("batch: no notable changes in %s, only %s", directory, plural.Count(empty, "empty change"))
+}
+
+func fragmentChanges(fragments []changes.Fragment) []changes.Change {
+	all := make([]changes.Change, len(fragments))
+	for index, fragment := range fragments {
+		all[index] = fragment.Change
+	}
+	return all
+}
+
+// PlanRelease plans the release of all unreleased changes without writing
+// anything. The release name always carries the configured version
+// prefix, and its tag the configured tag prefix.
+func PlanRelease(p *project.Project, target Target, date versions.IsoDate) (ReleasePlan, error) {
+	unreleased, err := changes.LoadUnreleased(p)
+	if err != nil {
+		return ReleasePlan{}, err
+	}
+	if len(unreleased.Fragments) == 0 {
+		return ReleasePlan{}, nothingToRelease(p, len(unreleased.Empty))
+	}
+	document, err := Read(p)
+	if err != nil {
+		return ReleasePlan{}, err
+	}
+
+	all := fragmentChanges(unreleased.Fragments)
+	releases := document.KnownReleases()
+	version, bump, err := resolveTarget(target, releases, all, p.Config)
+	if err != nil {
+		return ReleasePlan{}, err
+	}
+	if err := rejectExistingRelease(releases, version); err != nil {
+		return ReleasePlan{}, err
+	}
+
+	plan := ReleasePlan{
+		Path:         p.ChangelogPath(),
+		Version:      version,
+		Bump:         bump,
+		Values:       NewReleaseValues(p.Config, version, date, releases),
+		Fragments:    unreleased.Fragments,
+		EmptyChanges: unreleased.Empty,
+	}
+	return plan, plan.render(p, document, all)
+}
+
+// render fills in what the plan derives from the notes of the release.
+func (plan *ReleasePlan) render(p *project.Project, document Document, all []changes.Change) error {
+	var err error
+	if plan.Notes, err = RenderRelease(p, plan.Values, all); err != nil {
+		return err
+	}
+	var data *ReleaseData
+	if p.Config.ReleaseData {
+		released := newReleaseData(plan.Values.Date, all, p.Config.Kinds, plan.Notes)
+		data = &released
+	}
+	plan.Section = FormatReleaseSection(plan.Values.Version, data, plan.Notes)
+	plan.References = p.FindReferences(plan.Notes)
+	plan.Links = newLinks(p, document, plan.Values, plan.References)
+	if len(plan.Links) > 0 && document.Links == nil {
+		return fmt.Errorf(
+			"%s: no %s marker for the link definitions of %s, add the BEGIN and END wlz:links markers where the link definitions go",
+			files.Display(p.ChangelogPath()), LinksBegin, plan.Values.Version,
+		)
+	}
+	if plan.TagMessage, err = RenderTagMessage(p, plan.Values, all, plan.References); err != nil {
+		return err
+	}
+	if plan.Content, err = document.InsertRelease(plan.Section, plan.Links); err != nil {
+		return err
+	}
+	plan.Updates, err = project.PlanReplacements(p.Replacements, plan.Values.View())
+	return err
+}
+
+// WriteRelease writes the changelog of a plan and the files that its
+// replacements rewrite.
+func WriteRelease(plan ReleasePlan) error {
+	if err := files.Write(plan.Path, plan.Content); err != nil {
+		return err
+	}
+	for _, update := range plan.Updates {
+		if err := files.Write(update.Path, update.Content); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// RemoveChangeFiles deletes the change files that a release consumed,
+// including the empty changes.
+func RemoveChangeFiles(plan ReleasePlan) error {
+	var paths []string
+	for _, fragment := range plan.Fragments {
+		paths = append(paths, fragment.Path)
+	}
+	for _, empty := range plan.EmptyChanges {
+		paths = append(paths, empty.Path)
+	}
+	for _, path := range paths {
+		if err := os.Remove(path); err != nil {
+			return err
+		}
+	}
+	return nil
+}

@@ -15,7 +15,7 @@ wandelzeug keeps each change in its own Markdown file in `.changes/unreleased/` 
    - `extraFields`: front matter entries such as a pull request number. A field with `required: true` needs a value.
    - `changeFormat`: how an entry renders, which shows whether issue or pull request references come from fields.
 3. Read the newest release in the changelog, which `changelogPath` names and which defaults to `CHANGELOG.md`, and match its wording and style.
-4. Run `wlz new --help` for the options of the installed version. If `wlz` isn't on the `PATH`, ask the user how they run it instead of installing it. In the wandelzeug repository itself, the command is `bun src/cli.ts`.
+4. Run `wlz new --help` for the options of the installed version. If `wlz` isn't on the `PATH`, ask the user how they run it instead of installing it. In the wandelzeug repository itself, the command is `go run ./cmd/wlz`.
 
 ## Rules
 

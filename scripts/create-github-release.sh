@@ -21,7 +21,7 @@ command=(
 if [[ "${tag}" == *-* ]]; then
   command+=(--prerelease)
 fi
-command+=(dist/release/wlz.js dist/release/SHA256SUMS)
+command+=(dist/release/*.tar.gz dist/release/SHA256SUMS)
 
 if "${dry_run}"; then
   printf 'would run:'

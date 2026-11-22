@@ -19,14 +19,15 @@ export GIT_COMMITTER_EMAIL="${GIT_AUTHOR_EMAIL}"
 git config commit.gpgSign false
 git config tag.gpgSign false
 
+just build
 if ! compgen -G ".changes/unreleased/*.md" >/dev/null; then
-  bun src/cli.ts new --kind Fixed --no-breaking --body "* Rehearse the release."
+  dist/wlz new --kind Fixed --no-breaking --body "* Rehearse the release."
   git add .changes
   git commit --quiet --message "record a change for the rehearsal"
 fi
 
-bun src/cli.ts release auto
-tag="v$(bun src/cli.ts latest)"
+dist/wlz release auto
+tag="v$(dist/wlz latest)"
 just release-assets "${tag}"
 scripts/create-github-release.sh --dry-run "${tag}"
 
