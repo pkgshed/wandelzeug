@@ -96,7 +96,8 @@ func (c *newCmd) Run(rt *runtime) error {
 	if err != nil {
 		return err
 	}
-	rt.println("created " + display(path))
+	paint := rt.palette()
+	rt.println(paint.success("created") + " " + paint.path(path))
 	return nil
 }
 

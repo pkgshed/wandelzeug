@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/pkgshed/wandelzeug/internal/offboard"
-	"github.com/pkgshed/wandelzeug/internal/plural"
 )
 
 type offboardCmd struct {
@@ -32,31 +31,30 @@ var (
 	offboardPlanned = offboardWording{remove: "would remove", update: "would update", keep: "would keep", removeDetail: "remove"}
 )
 
-func describeChangelogOutcome(outcome offboard.ChangelogOutcome, words offboardWording) []string {
+func describeChangelogOutcome(paint palette, outcome offboard.ChangelogOutcome, words offboardWording) []string {
 	switch outcome.Action {
 	case offboard.KeepMarkers:
-		return []string{fmt.Sprintf("%s the markers in %s, which --strip-markers removes", words.keep, display(outcome.Path))}
+		return []string{fmt.Sprintf("%s the markers in %s, which %s removes", paint.muted(words.keep), paint.path(outcome.Path), paint.literal("--strip-markers"))}
 	case offboard.StripMarkers:
-		markers := plural.Count(outcome.Stripped.Markers, "marker")
-		dataBlocks := plural.Count(outcome.Stripped.DataBlocks, "data block")
-		return []string{fmt.Sprintf("%s %s (%s %s and %s)", words.update, display(outcome.Path), words.removeDetail, markers, dataBlocks)}
+		markers := paint.count(outcome.Stripped.Markers, "marker")
+		dataBlocks := paint.count(outcome.Stripped.DataBlocks, "data block")
+		return []string{fmt.Sprintf("%s %s (%s %s and %s)", paint.change(words.update), paint.path(outcome.Path), words.removeDetail, markers, dataBlocks)}
 	}
 	return nil
 }
 
 // describeOffboarding describes an offboarding, one line for each file or
 // directory.
-func describeOffboarding(plan offboard.Plan, words offboardWording) []string {
-	changesPath := display(plan.ChangesPath)
+func describeOffboarding(paint palette, plan offboard.Plan, words offboardWording) []string {
 	withPending := ""
-	if pending := offboard.DescribePendingWork(plan.Pending); pending != "" {
+	if pending := offboard.DescribePendingWork(plan.Pending, paint.count); pending != "" {
 		withPending = " with " + pending
 	}
 
-	lines := describeChangelogOutcome(plan.Changelog, words)
-	lines = append(lines, words.remove+" "+changesPath+withPending)
+	lines := describeChangelogOutcome(paint, plan.Changelog, words)
+	lines = append(lines, paint.removal(words.remove)+" "+paint.path(plan.ChangesPath)+withPending)
 	if plan.OutsideUnreleased != "" {
-		lines = append(lines, fmt.Sprintf("%s %s, the unreleased directory outside %s", words.keep, display(plan.OutsideUnreleased), changesPath))
+		lines = append(lines, fmt.Sprintf("%s %s, the unreleased directory outside %s", paint.muted(words.keep), paint.path(plan.OutsideUnreleased), paint.path(plan.ChangesPath)))
 	}
 	return lines
 }
@@ -76,13 +74,13 @@ func (c *offboardCmd) Run(rt *runtime) error {
 		}
 	}
 	if c.DryRun {
-		rt.printLines(describeOffboarding(plan, offboardPlanned))
+		rt.printLines(describeOffboarding(rt.palette(), plan, offboardPlanned))
 		return nil
 	}
 
 	if err := offboard.Apply(plan); err != nil {
 		return err
 	}
-	rt.printLines(describeOffboarding(plan, offboardDone))
+	rt.printLines(describeOffboarding(rt.palette(), plan, offboardDone))
 	return nil
 }

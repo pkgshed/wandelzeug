@@ -17,7 +17,12 @@ func (checkCmd) Help() string {
 }
 
 // sinceFailures reports a missing change file when --since asks for one.
-func (c *checkCmd) sinceFailures(p *project.Project) ([]string, error) {
+// recordHelp says how to fix a branch without a change file.
+const recordHelp = `record one with "wlz new", or an empty one with "wlz new --empty"`
+
+// missingChange is the problem of a branch without a change file since the
+// ref of --since, or nil.
+func (c *checkCmd) missingChange(p *project.Project) (*problem, error) {
 	if c.Since == nil {
 		return nil, nil
 	}
@@ -25,7 +30,8 @@ func (c *checkCmd) sinceFailures(p *project.Project) ([]string, error) {
 	if err != nil || len(changed) > 0 {
 		return nil, err
 	}
-	return []string{fmt.Sprintf("%s: no change file added or modified since %s", display(p.UnreleasedPath()), c.Since.ref)}, nil
+	message := fmt.Sprintf("no change file added or modified since %s", c.Since.ref)
+	return &problem{path: p.UnreleasedPath(), message: message}, nil
 }
 
 func (c *checkCmd) Run(rt *runtime) error {
@@ -38,26 +44,29 @@ func (c *checkCmd) Run(rt *runtime) error {
 		return err
 	}
 
-	var failures []string
-	for _, problem := range report.Problems {
-		failures = append(failures, display(problem.Path)+": "+problem.Message)
+	var problems []problem
+	for _, found := range report.Problems {
+		problems = append(problems, problem{path: found.Path, message: found.Message})
 	}
-	since, err := c.sinceFailures(p)
+	missing, err := c.missingChange(p)
 	if err != nil {
 		return err
 	}
-	failures = append(failures, since...)
-	if len(failures) > 0 {
-		for _, failure := range failures {
-			fmt.Fprintln(rt.stderr, failure)
-		}
-		return fmt.Errorf("check: %s", plural.Count(len(failures), "problem"))
+	help := ""
+	if missing != nil {
+		problems = append(problems, *missing)
+		help = recordHelp
+	}
+	if len(problems) > 0 {
+		summary := fmt.Errorf("check: %s", plural.Count(len(problems), "problem"))
+		return &reportedError{err: summary, problems: problems, help: help}
 	}
 
+	paint := rt.palette()
 	empty := ""
 	if report.EmptyChanges > 0 {
-		empty = " and " + plural.Count(report.EmptyChanges, "empty change")
+		empty = " and " + paint.count(report.EmptyChanges, "empty change")
 	}
-	rt.println("checked " + plural.Count(report.Changes, "change") + empty)
+	rt.println(paint.success("checked") + " " + paint.count(report.Changes, "change") + empty)
 	return nil
 }

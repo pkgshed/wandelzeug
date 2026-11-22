@@ -26,6 +26,7 @@ The entry point lives in `cmd/wlz`, and the packages below `internal/` hold the 
 - `internal/config` reads the configuration and reports every problem with the path of its setting.
 - `internal/project` finds the project root and compiles the templates, the replacements, and the link fields.
 - `internal/changes` reads, writes, and records change files, checks extra fields, and holds the questions and drafts of `new`. `internal/prompts` asks the questions with [huh](https://github.com/charmbracelet/huh).
+- `internal/terminal` tells whether a stream is a terminal, and paints text for it when `NO_COLOR` allows.
 - `internal/changelog` holds the changelog markers, data blocks, releases, `render`, and `import`.
 - `internal/checks`, `internal/offboard`, `internal/release`, and `internal/setup` hold `check`, `offboard`, `release`, and `init`.
 - `internal/templates`, `internal/markdown`, `internal/yamlvalue`, `internal/slugs`, and `internal/versions` hold Mustache templates, Markdown with [goldmark](https://github.com/yuin/goldmark), YAML, slugs, and versions.

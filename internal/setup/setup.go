@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/pkgshed/wandelzeug/internal/changelog"
@@ -45,9 +46,53 @@ const (
 type Result struct {
 	Path   string
 	Action Action
-	// Detail says what happened beyond the action, such as where the
-	// anchor went, or is empty.
-	Detail string
+	// Facts say what happened beyond the action, one fact each, such as
+	// where the anchor went. A result may have none.
+	Facts []Fact
+}
+
+// Fact is a phrase that keeps its values, such as a version or a URL,
+// apart from the words around them, so that the command line can make
+// the values stand out.
+type Fact []Part
+
+// Part is a run of words, or a value, in a fact.
+type Part struct {
+	Text string
+	Kind PartKind
+}
+
+// PartKind tells what a part of a fact holds.
+type PartKind int
+
+const (
+	// Words are the plain words around the values.
+	Words PartKind = iota
+	// Number is a line number or a version.
+	Number
+	// URL is a web address.
+	URL
+)
+
+func words(text string) Part {
+	return Part{Text: text, Kind: Words}
+}
+
+func number(text string) Part {
+	return Part{Text: text, Kind: Number}
+}
+
+func webAddress(text string) Part {
+	return Part{Text: text, Kind: URL}
+}
+
+// String is the fact as plain text.
+func (f Fact) String() string {
+	var text strings.Builder
+	for _, part := range f {
+		text.WriteString(part.Text)
+	}
+	return text.String()
 }
 
 var (
@@ -180,12 +225,16 @@ type changelogSetup struct {
 	content string
 }
 
-func describeOnboarding(onboarding Onboarding) string {
-	baseline := "without a baseline"
-	if onboarding.Baseline != "" {
-		baseline = "with baseline " + onboarding.Baseline
+// describeOnboarding tells where the markers went, and the baseline.
+func describeOnboarding(onboarding Onboarding) []Fact {
+	anchor := Fact{words("release anchor on line "), number(strconv.Itoa(onboarding.AnchorLine))}
+	if onboarding.Baseline == "" {
+		anchor = append(anchor, words(", without a baseline"))
+	} else {
+		anchor = append(anchor, words(", with baseline "), number(onboarding.Baseline))
 	}
-	return fmt.Sprintf("added the release anchor on line %d %s, and the link markers on line %d", onboarding.AnchorLine, baseline, onboarding.LinksLine)
+	links := Fact{words("link markers on line "), number(strconv.Itoa(onboarding.LinksLine))}
+	return []Fact{anchor, links}
 }
 
 func planChangelogSetup(path, baseline string) (changelogSetup, error) {
@@ -202,14 +251,14 @@ func planChangelogSetup(path, baseline string) (changelogSetup, error) {
 		if baseline != "" {
 			return changelogSetup{}, usage.Errorf("init: %s has wlz markers already, change its baseline there", files.Display(path))
 		}
-		return changelogSetup{Result: Result{Path: path, Action: Kept, Detail: "it has wlz markers already"}}, nil
+		return changelogSetup{Result: Result{Path: path, Action: Kept, Facts: []Fact{{words("it has wlz markers already")}}}}, nil
 	}
 	if strings.TrimSpace(existing) == "" {
-		return changelogSetup{Result: Result{Path: path, Action: Updated, Detail: "filled the empty file"}, content: newChangelog(baseline)}, nil
+		return changelogSetup{Result: Result{Path: path, Action: Updated, Facts: []Fact{{words("filled the empty file")}}}, content: newChangelog(baseline)}, nil
 	}
 
 	onboarding := OnboardChangelog(existing, baseline)
-	return changelogSetup{Result: Result{Path: path, Action: Updated, Detail: describeOnboarding(onboarding)}, content: onboarding.Text}, nil
+	return changelogSetup{Result: Result{Path: path, Action: Updated, Facts: describeOnboarding(onboarding)}, content: onboarding.Text}, nil
 }
 
 func applyChangelogSetup(setup changelogSetup) (Result, error) {
@@ -229,8 +278,8 @@ func applyChangelogSetup(setup changelogSetup) (Result, error) {
 // repositorySource is the repository URL for the configuration, and how
 // init found it.
 type repositorySource struct {
-	url  string
-	note string
+	url   string
+	facts []Fact
 }
 
 // findRepositoryURL picks the repository URL: the given one, or the web
@@ -238,17 +287,17 @@ type repositorySource struct {
 // may hold credentials.
 func findRepositoryURL(directory, given string) repositorySource {
 	if given != "" {
-		return repositorySource{url: given, note: "repositoryUrl " + given + " from --repository"}
+		return repositorySource{url: given, facts: []Fact{{words("repositoryUrl "), webAddress(given), words(" from --repository")}}}
 	}
 	remote, hasRemote := git.OriginURL(directory)
 	if url, ok := git.WebURLOfRemote(remote); hasRemote && ok {
-		return repositorySource{url: url, note: "repositoryUrl " + url + " from the origin remote"}
+		return repositorySource{url: url, facts: []Fact{{words("repositoryUrl "), webAddress(url), words(" from the origin remote")}}}
 	}
 	reason := "no origin remote"
 	if hasRemote {
 		reason = "the origin remote has no web address"
 	}
-	return repositorySource{note: reason + ", so links stay off until you set repositoryUrl"}
+	return repositorySource{facts: []Fact{{words(reason)}, {words("links stay off until you set repositoryUrl")}}}
 }
 
 // Options are the choices of "wlz init" that override what it would
@@ -306,7 +355,7 @@ func InitProject(directory string, options Options) ([]Result, error) {
 	if err := os.MkdirAll(p.UnreleasedPath(), 0o755); err != nil {
 		return nil, err
 	}
-	return writeInitFiles(p, configPath, repository.note, changelogPlan)
+	return writeInitFiles(p, configPath, repository.facts, changelogPlan)
 }
 
 func newProject(directory, text string) (*project.Project, error) {
@@ -319,8 +368,8 @@ func newProject(directory, text string) (*project.Project, error) {
 
 // writeInitFiles writes the files besides the configuration and reports
 // what init did to each.
-func writeInitFiles(p *project.Project, configPath, note string, changelogPlan changelogSetup) ([]Result, error) {
-	results := []Result{{Path: configPath, Action: Created, Detail: note}}
+func writeInitFiles(p *project.Project, configPath string, repositoryFacts []Fact, changelogPlan changelogSetup) ([]Result, error) {
+	results := []Result{{Path: configPath, Action: Created, Facts: repositoryFacts}}
 	initFiles := []struct{ path, content string }{
 		{filepath.Join(p.UnreleasedPath(), ".gitkeep"), ""},
 		{filepath.Join(p.ChangesPath(), ".gitignore"), initGitignore},
