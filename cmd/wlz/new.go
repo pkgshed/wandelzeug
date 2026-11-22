@@ -1,0 +1,171 @@
+package main
+
+import (
+	"strings"
+
+	"github.com/pkgshed/wandelzeug/internal/changes"
+	"github.com/pkgshed/wandelzeug/internal/project"
+	"github.com/pkgshed/wandelzeug/internal/usage"
+)
+
+type newCmd struct {
+	Kind       *string     `short:"k" placeholder:"KIND" help:"Kind of change, such as Added."`
+	Body       *string     `short:"b" placeholder:"MARKDOWN" help:"Change body, or \"-\" to read it from stdin."`
+	Meta       []metaValue `short:"m" placeholder:"KEY=VALUE" sep:"none" help:"Front matter entry, such as pr=42 (repeatable)."`
+	Breaking   bool        `xor:"breaking" help:"Mark the change as breaking."`
+	NoBreaking bool        `name:"no-breaking" xor:"breaking" help:"Mark the change as not breaking, without a question."`
+	Edit       bool        `short:"e" help:"Write the change in $VISUAL or $EDITOR."`
+	Resume     bool        `short:"r" help:"Continue the draft that an earlier --edit kept."`
+	Empty      bool        `help:"Record that the branch has no notable change, so \"wlz check --since\" passes."`
+	Reason     *string     `placeholder:"TEXT" help:"Why the change is not notable, which the changelog never shows."`
+}
+
+func (newCmd) Help() string {
+	return "When stdin is a terminal, new asks for whatever the options leave out: the kind, or no notable change for an empty change, the body, whether the change breaks when its kind has breaking: ask, and each extra field. Without a terminal, such a kind needs --breaking or --no-breaking. To leave an optional field empty without a question, pass --meta with an empty value, such as pr=. With --edit, the draft stays in .changes/.draft.md until the change is recorded, so --resume can reopen it after a problem."
+}
+
+// contentOptions names the options that give the content of a change and
+// that the command line holds.
+func (c *newCmd) contentOptions() []string {
+	var given []string
+	if c.Kind != nil {
+		given = append(given, "--kind")
+	}
+	if c.Body != nil {
+		given = append(given, "--body")
+	}
+	if len(c.Meta) > 0 {
+		given = append(given, "--meta")
+	}
+	if c.Breaking {
+		given = append(given, "--breaking")
+	}
+	if c.NoBreaking {
+		given = append(given, "--no-breaking")
+	}
+	if c.Edit {
+		given = append(given, "--edit")
+	}
+	return given
+}
+
+// Validate rejects options that do not go together. kong puts the name of
+// the command in front of the message. A kept draft holds the
+// whole change already, and an empty change has no content, so --resume
+// and --empty take no content options.
+func (c *newCmd) Validate() error {
+	content := c.contentOptions()
+	switch {
+	case c.Resume && c.Empty:
+		return usage.Errorf("--resume and --empty do not go together")
+	case c.Resume && c.Reason != nil:
+		return usage.Errorf("--resume takes no --reason")
+	case c.Resume && len(content) > 0:
+		return usage.Errorf("--resume takes no %s", content[0])
+	case c.Empty && len(content) > 0:
+		return usage.Errorf("--empty takes no %s", content[0])
+	case c.Reason != nil && !c.Empty:
+		return usage.Errorf("--reason goes with --empty only")
+	case c.Edit && c.Body != nil && *c.Body == "-":
+		return usage.Errorf("the editor needs the terminal, so --body cannot read stdin")
+	}
+	return nil
+}
+
+// input turns the options into what reading the change options needs.
+func (c *newCmd) input() changes.NewChangeInput {
+	input := changes.NewChangeInput{Kind: c.Kind, Body: c.Body}
+	for _, meta := range c.Meta {
+		input.Meta = append(input.Meta, meta.entry)
+	}
+	switch {
+	case c.Breaking:
+		input.Breaking = changes.Breaks
+	case c.NoBreaking:
+		input.Breaking = changes.DoesNotBreak
+	}
+	return input
+}
+
+func (c *newCmd) Run(rt *runtime) error {
+	p, err := rt.openProject()
+	if err != nil {
+		return err
+	}
+	path, err := c.record(rt, p)
+	if err != nil {
+		return err
+	}
+	rt.println("created " + display(path))
+	return nil
+}
+
+// record records the change that the options describe and returns the
+// path of its file.
+func (c *newCmd) record(rt *runtime, p *project.Project) (string, error) {
+	switch {
+	case c.Resume:
+		return c.resumeDraft(rt, p)
+	case c.Empty:
+		return c.recordEmptyChange(p)
+	case c.Edit:
+		return c.recordWithEditor(rt, p)
+	}
+	return c.recordWithQuestions(rt, p)
+}
+
+func (c *newCmd) editing(rt *runtime) (changes.Editing, error) {
+	editor, err := changes.EditorCommand(rt.getenv)
+	if err != nil {
+		return changes.Editing{}, err
+	}
+	return changes.Editing{Editor: editor, Asker: rt.asker, Problems: rt.stderr}, nil
+}
+
+func (c *newCmd) resumeDraft(rt *runtime, p *project.Project) (string, error) {
+	editing, err := c.editing(rt)
+	if err != nil {
+		return "", err
+	}
+	draft, err := changes.FindKeptDraft(p)
+	if err != nil {
+		return "", err
+	}
+	return changes.RecordFromDraft(p, editing, draft)
+}
+
+func (c *newCmd) recordWithEditor(rt *runtime, p *project.Project) (string, error) {
+	editing, err := c.editing(rt)
+	if err != nil {
+		return "", err
+	}
+	options, err := changes.ReadChangeOptions(p.Config.Kinds, c.input(), rt.stdin)
+	if err != nil {
+		return "", err
+	}
+	draft, err := changes.StartDraft(p, options)
+	if err != nil {
+		return "", err
+	}
+	return changes.RecordFromDraft(p, editing, draft)
+}
+
+func (c *newCmd) recordWithQuestions(rt *runtime, p *project.Project) (string, error) {
+	options, err := changes.ReadChangeOptions(p.Config.Kinds, c.input(), rt.stdin)
+	if err != nil {
+		return "", err
+	}
+	file, err := changes.AskChange(rt.asker, p.Config, options)
+	if err != nil {
+		return "", err
+	}
+	return changes.RecordChangeFile(p, file)
+}
+
+func (c *newCmd) recordEmptyChange(p *project.Project) (string, error) {
+	reason := ""
+	if c.Reason != nil {
+		reason = strings.TrimSpace(*c.Reason)
+	}
+	return changes.RecordChangeFile(p, changes.EmptyChange{Reason: reason})
+}
