@@ -6,8 +6,8 @@ import { colors, GUTTER, HEIGHT, WIDTH } from "../theme";
 import { CLIP_LEAD_FRAMES, type ClipInfo, type ClipScene } from "../timeline";
 
 /** The top of the card, below the heading. */
-const CARD_TOP = 300;
-const CARD_BOTTOM_SPACE = 50;
+const CARD_TOP = 270;
+const CARD_BOTTOM_SPACE = 30;
 
 export const Clip: React.FC<{ scene: ClipScene; info: ClipInfo; position: string }> = ({ scene, info, position }) => {
   const enter = useEntrance(8);

@@ -24,7 +24,7 @@ export const clip = (name: string): string =>
 export const look = {
   fps: 30,
   cols: 112,
-  rows: 22,
+  rows: 24,
   font: { family: "JetBrains Mono", size: 24 },
   theme: "catppuccin-mocha",
   windowBar: "colorful",
@@ -64,6 +64,14 @@ const environment = (bin: string): string[] => [
   `export GIT_AUTHOR_DATE=${RELEASE_DATE}T09:00:00Z GIT_COMMITTER_DATE=${RELEASE_DATE}T09:00:00Z`,
   `wlz() { case "$1" in batch|release) command wlz "$@" --date ${RELEASE_DATE} ;; *) command wlz "$@" ;; esac; }`,
 ];
+
+/**
+ * Clears the screen for the first visible command. Every later prompt gets
+ * a blank line before it, so that each command stands apart from the
+ * output above it. The first prompt after the clear only turns the blank
+ * lines on, so it stays on the top line.
+ */
+const CLEAR_SCREEN = `PROMPT_COMMAND='PROMPT_COMMAND=echo'; clear`;
 
 /** The commands that set up wandelzeug in aurora and commit it. */
 export const SET_UP = [
@@ -108,6 +116,6 @@ export async function stage(
     for (const command of commands) {
       await t.run(command);
     }
-    await t.run("clear");
+    await t.run(CLEAR_SCREEN);
   });
 }
