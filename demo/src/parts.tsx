@@ -44,11 +44,13 @@ export const Heading: React.FC<{
   eyebrow?: string;
   headline: string;
   subtitle?: string;
-}> = ({ eyebrow, headline, subtitle }) => {
+  /** The space to the left and right edges of the frame. */
+  gutter?: number;
+}> = ({ eyebrow, headline, subtitle, gutter = GUTTER }) => {
   const enter = useEntrance();
   const lift = (1 - enter) * 24;
   return (
-    <div style={{ position: "absolute", left: GUTTER, right: GUTTER, top: 64, opacity: enter, transform: `translateY(${lift}px)` }}>
+    <div style={{ position: "absolute", left: gutter, right: gutter, top: 64, opacity: enter, transform: `translateY(${lift}px)` }}>
       {eyebrow === undefined ? null : (
         <div style={{ color: colors.accent, fontSize: 26, letterSpacing: 4, textTransform: "uppercase" }}>
           {eyebrow}

@@ -47,11 +47,28 @@ export const CLIP_SCENES: readonly ClipScene[] = [
   },
 ];
 
-/** What calculateMetadata measures of a clip. */
+/**
+ * The narration of a clip as public/clips/NAME.json holds it: each step
+ * with its start in seconds. scripts/record.ts writes it from the
+ * chapters that the scene marks before its commands.
+ */
+export type RecordedNarration = {
+  readonly steps: readonly { readonly start: number; readonly text: string }[];
+};
+
+/** A step of the narration beside a clip, which starts with its command. */
+export type Step = {
+  readonly startFrame: number;
+  /** The narration, with commands in backticks. */
+  readonly text: string;
+};
+
+/** What calculateMetadata measures and reads of a clip. */
 export type ClipInfo = {
   readonly frames: number;
   readonly width: number;
   readonly height: number;
+  readonly steps: readonly Step[];
 };
 
 export const TITLE_FRAMES = Math.round(4.5 * FPS);

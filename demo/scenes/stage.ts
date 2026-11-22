@@ -18,12 +18,12 @@ export const clip = (name: string): string =>
 
 /**
  * The look of every clip. It fits the 1920×1080 composition without
- * scaling up, at the frame rate of the composition. Remotion draws the
+ * scaling up, beside the narration, at the frame rate of the composition. Remotion draws the
  * rounded card and its shadow, so the clip has neither margin nor radius.
  */
 export const look = {
   fps: 30,
-  cols: 112,
+  cols: 88,
   rows: 24,
   font: { family: "JetBrains Mono", size: 24 },
   theme: "catppuccin-mocha",
@@ -79,6 +79,7 @@ const shellPrompt = (home: string): string[] => [
   `export HOME=${home}`,
   `git_branch() { local name; name=$(git branch --show-current 2>/dev/null) && [ -n "$name" ] && printf ' ${BRANCH_SYMBOL} %s' "$name"; }`,
   `PS1='\\[\\e[1;34m\\]\\w\\[\\e[0;35m\\]$(git_branch)\\[\\e[0m\\] $ '`,
+  "PS2='> '",
 ];
 
 /**
@@ -94,6 +95,14 @@ const CLEAR_SCREEN = `PROMPT_COMMAND='PROMPT_COMMAND=echo'; clear`;
  * command, so that the viewer settles into the shell first.
  */
 const FRESH_PROMPT_PAUSE = "2.5s";
+
+/**
+ * The title of the chapter that covers the fresh prompt before the first
+ * step. The chapters of an MP4 always start at the start of the video, so
+ * without this chapter, the first step would seem to start there.
+ * scripts/record.ts leaves it out of the narration.
+ */
+export const FRESH_PROMPT_CHAPTER = "Fresh prompt";
 
 /** The commands that set up wandelzeug in aurora and commit it. */
 export const SET_UP = [
@@ -142,5 +151,32 @@ export async function stage(
     }
     await t.run(CLEAR_SCREEN);
   });
+  await t.chapter(FRESH_PROMPT_CHAPTER);
   await t.sleep(FRESH_PROMPT_PAUSE);
+}
+
+/**
+ * Marks the start of a step with its narration, which the composition
+ * shows beside the clip. tcut keeps the narration as the title of an MP4
+ * chapter, which loses backslashes, "=", ";" and "#", so a narration with
+ * them fails here.
+ */
+export async function narrate(t: Terminal, text: string): Promise<void> {
+  if (/[\\=;#\n]/.test(text)) {
+    throw new Error(`narrate ${JSON.stringify(text)}: leave out backslashes, "=", ";" and "#"`);
+  }
+  await t.chapter(text);
+}
+
+/**
+ * Types a command that is too long for one line of the terminal on two
+ * lines, joined by a backslash, as people type long commands, and waits
+ * for the prompt.
+ */
+export async function runOnTwoLines(t: Terminal, first: string, second: string): Promise<void> {
+  await t.type(`${first} \\`);
+  await t.enter();
+  await t.type(second);
+  await t.enter();
+  await t.wait();
 }

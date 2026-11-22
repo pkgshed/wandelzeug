@@ -1,13 +1,15 @@
-// wlz new records a change as its own file, by questions or by options.
 import { defineVideo } from "termcut";
-import { clip, look, SET_UP, stage } from "./stage.ts";
+import { clip, look, narrate, runOnTwoLines, SET_UP, stage } from "./stage.ts";
 
 export default defineVideo(
   { ...look, output: [clip("02-new")], keys: true },
   async (t) => {
     await stage(t, "new", SET_UP);
+    await narrate(t, "New work starts on a branch");
     await t.run("git switch --quiet --create toml-config");
+    await t.sleep("1s");
 
+    await narrate(t, "`wlz new` asks for the kind and the text of the change");
     await t.type("wlz new");
     await t.enter();
     await t.wait(/No notable change/, { scope: "screen" });
@@ -21,9 +23,15 @@ export default defineVideo(
     await t.wait();
     await t.sleep("1.5s");
 
-    await t.run(`wlz new -k Fixed --no-breaking -b "* A crash on an empty config file" -m pr=42`);
+    await narrate(t, "Scripts pass the answers as options, with extra data such as a pull request");
+    await runOnTwoLines(t, "wlz new -k Fixed --no-breaking -m pr=42", `-b "* A crash on an empty config file"`);
+    await t.sleep("2s");
+    await narrate(t, "Every change is a file of its own, so branches never conflict");
     await t.run("ls .changes/unreleased");
+    await t.sleep("2s");
+    await narrate(t, "Front matter holds the data, Markdown the text");
     await t.run("cat .changes/unreleased/002-*");
     await t.expect(/pr: 42/);
+    await t.sleep("1s");
   },
 );

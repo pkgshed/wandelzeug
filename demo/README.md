@@ -22,6 +22,6 @@ bun run render
 
 ## How it works
 
-- `scenes/` holds one tcut script for each clip. `scenes/stage.ts` sets up a fictional project called aurora off camera before each recording, with fixed git authors and dates and a fixed release date, so the clips show the same content on every recording.
-- `scripts/record.ts` builds `wlz` into `.bin`, then records the scenes into `public/clips`. tcut renders the clips through the headless Chrome that Remotion downloads, unless `BUN_CHROME_PATH` names another browser.
-- `src/` holds the Remotion composition. `src/timeline.ts` lists the scenes with their headlines, and the composition measures the clips, so its length follows them. To preview it and adjust it, run `bun run studio`.
+- `scenes/` holds one tcut script for each clip. `scenes/stage.ts` sets up a fictional project called aurora off camera before each recording, with fixed git authors and dates and a fixed release date, so the clips show the same content on every recording. Before each command, a scene narrates it with `narrate`, which tcut keeps as a chapter of the clip.
+- `scripts/record.ts` builds `wlz` into `.bin`, then records the scenes into `public/clips`, and writes the narration of each clip next to it as JSON. tcut renders the clips through the headless Chrome that Remotion downloads, unless `BUN_CHROME_PATH` names another browser.
+- `src/` holds the Remotion composition. `src/timeline.ts` lists the scenes with their headlines, and the composition measures the clips and reads their narration, so its length and the narration beside each clip follow them. To preview it and adjust it, run `bun run studio`.
