@@ -77,7 +77,7 @@ func TestNextAndLatestStartFromTheBaselineOfAnOnboardedChangelog(t *testing.T) {
 	w := newWorkspace(t)
 	w.write("CHANGELOG.md", "# History\n\n## [1.2.3]\n")
 	got := w.mustRun("init")
-	if !strings.Contains(got.stdout, "updated CHANGELOG.md (added the release anchor on line 3 with baseline 1.2.3, and the link markers on line 7)") {
+	if !strings.Contains(got.stdout, "updated CHANGELOG.md\n        ├─ release anchor on line 3, with baseline 1.2.3\n        └─ link markers on line 7\n") {
 		t.Errorf("init = %q", got.stdout)
 	}
 	assertResult(t, w.run("latest"), 0, "1.2.3\n")
@@ -102,7 +102,7 @@ func TestInitTakesTheRepositoryURLFromTheOriginRemote(t *testing.T) {
 	w := newWorkspace(t)
 	w.git("init", "--quiet")
 	w.git("remote", "add", "origin", "git@codeberg.org:o/r.git")
-	if got := w.mustRun("init"); !strings.Contains(got.stdout, "created .changes/config.yaml (repositoryUrl https://codeberg.org/o/r from the origin remote)") {
+	if got := w.mustRun("init"); !strings.Contains(got.stdout, "created .changes/config.yaml\n        └─ repositoryUrl https://codeberg.org/o/r from the origin remote\n") {
 		t.Errorf("init = %q", got.stdout)
 	}
 }
@@ -118,20 +118,24 @@ func TestInitPaintsItsReportForATerminal(t *testing.T) {
 	created := paint("created", terminal.Bold, terminal.Green)
 	updated := paint("updated", terminal.Bold, terminal.Yellow)
 	path := func(path string) string { return paint(path, terminal.Cyan) }
+	fact := func(connector string) string { return "        " + paint(connector, terminal.Faint) + " " }
 	number := func(number string) string { return paint(number, terminal.Red) }
 	url := func(url string) string { return paint(url, terminal.Blue, terminal.Underline) }
 	want := strings.Join([]string{
-		created + " " + path(".changes/config.yaml") + " (repositoryUrl " + url("https://codeberg.org/o/r") + " from the origin remote)",
+		created + " " + path(".changes/config.yaml"),
+		fact("└─") + "repositoryUrl " + url("https://codeberg.org/o/r") + " from the origin remote",
 		created + " " + path(".changes/unreleased/.gitkeep"),
 		created + " " + path(".changes/.gitignore"),
-		updated + " " + path("CHANGELOG.md") + " (added the release anchor on line " + number("3") + " with baseline " + number("1.2.3") + ", and the link markers on line " + number("7") + ")",
+		updated + " " + path("CHANGELOG.md"),
+		fact("├─") + "release anchor on line " + number("3") + ", with baseline " + number("1.2.3"),
+		fact("└─") + "link markers on line " + number("7"),
 	}, "\n") + "\n"
 	assertResult(t, w.run("init"), 0, want)
 }
 
 func TestInitWithoutAnOriginRemoteLeavesLinksOff(t *testing.T) {
 	w := newWorkspace(t)
-	if got := w.mustRun("init"); !strings.Contains(got.stdout, "created .changes/config.yaml (no origin remote, so links stay off until you set repositoryUrl)") {
+	if got := w.mustRun("init"); !strings.Contains(got.stdout, "created .changes/config.yaml\n        ├─ no origin remote\n        └─ links stay off until you set repositoryUrl\n") {
 		t.Errorf("init = %q", got.stdout)
 	}
 }

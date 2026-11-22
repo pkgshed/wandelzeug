@@ -32,7 +32,7 @@ var actionAttributes = map[setup.Action][]terminal.Attribute{
 	setup.Kept:    {terminal.Faint},
 }
 
-// partAttributes make the values in a detail stand out. Numbers are red,
+// partAttributes make the values in a fact stand out. Numbers are red,
 // which looks red in every theme, unlike the magenta of default values in
 // the help. Web addresses are blue and underlined, as links look. Words
 // stay plain.
@@ -41,20 +41,34 @@ var partAttributes = map[setup.PartKind][]terminal.Attribute{
 	setup.URL:    {terminal.Blue, terminal.Underline},
 }
 
-// formatInitResult describes what init did to a file. The path is cyan,
-// as the help paints commands and options that one types.
-func formatInitResult(painter terminal.Painter, result setup.Result) string {
+// The tree connectors that hang the facts of a result from its path.
+const (
+	factConnector     = "├─"
+	lastFactConnector = "└─"
+)
+
+// formatInitResult describes what init did to a file: a line with the
+// action and the path, and below it a line for each fact. The path is
+// cyan, as the help paints commands and options that one types. The facts
+// hang from the path on faint tree connectors, so that they recede behind
+// the values they hold.
+func formatInitResult(painter terminal.Painter, result setup.Result) []string {
 	action := painter.Paint(string(result.Action), actionAttributes[result.Action]...)
-	line := action + " " + painter.Paint(display(result.Path), terminal.Cyan)
-	if len(result.Detail) == 0 {
-		return line
+	lines := []string{action + " " + painter.Paint(display(result.Path), terminal.Cyan)}
+	indent := strings.Repeat(" ", len(result.Action)+1)
+	for index, fact := range result.Facts {
+		connector := factConnector
+		if index == len(result.Facts)-1 {
+			connector = lastFactConnector
+		}
+		lines = append(lines, indent+painter.Paint(connector, terminal.Faint)+" "+formatFact(painter, fact))
 	}
-	return line + " (" + formatDetail(painter, result.Detail) + ")"
+	return lines
 }
 
-func formatDetail(painter terminal.Painter, detail setup.Detail) string {
+func formatFact(painter terminal.Painter, fact setup.Fact) string {
 	var text strings.Builder
-	for _, part := range detail {
+	for _, part := range fact {
 		text.WriteString(painter.Paint(part.Text, partAttributes[part.Kind]...))
 	}
 	return text.String()
@@ -81,7 +95,7 @@ func (c *initCmd) Run(rt *runtime) error {
 		return err
 	}
 	for _, result := range results {
-		rt.println(formatInitResult(rt.painter, result))
+		rt.printLines(formatInitResult(rt.painter, result))
 	}
 	if !c.Import {
 		return nil

@@ -112,33 +112,35 @@ func TestOtherLinesAreNoReleaseHeadings(t *testing.T) {
 	}
 }
 
-func TestOnboardingDetailKeepsTheLinesAndTheBaselineApartAsNumbers(t *testing.T) {
+func TestOnboardingFactsKeepTheLinesAndTheBaselineApartAsNumbers(t *testing.T) {
 	tests := []struct {
 		onboarding Onboarding
-		text       string
+		texts      []string
 		numbers    []string
 	}{
 		{
 			Onboarding{AnchorLine: 3, LinksLine: 11, Baseline: "1.4.2"},
-			"added the release anchor on line 3 with baseline 1.4.2, and the link markers on line 11",
+			[]string{"release anchor on line 3, with baseline 1.4.2", "link markers on line 11"},
 			[]string{"3", "1.4.2", "11"},
 		},
 		{
 			Onboarding{AnchorLine: 1, LinksLine: 4},
-			"added the release anchor on line 1 without a baseline, and the link markers on line 4",
+			[]string{"release anchor on line 1, without a baseline", "link markers on line 4"},
 			[]string{"1", "4"},
 		},
 	}
 	for _, test := range tests {
-		detail := describeOnboarding(test.onboarding)
-		var numbers []string
-		for _, part := range detail {
-			if part.Kind == Number {
-				numbers = append(numbers, part.Text)
+		var texts, numbers []string
+		for _, fact := range describeOnboarding(test.onboarding) {
+			texts = append(texts, fact.String())
+			for _, part := range fact {
+				if part.Kind == Number {
+					numbers = append(numbers, part.Text)
+				}
 			}
 		}
-		if detail.String() != test.text || !reflect.DeepEqual(numbers, test.numbers) {
-			t.Errorf("describeOnboarding(%+v) = %q with numbers %q, want %q with numbers %q", test.onboarding, detail.String(), numbers, test.text, test.numbers)
+		if !reflect.DeepEqual(texts, test.texts) || !reflect.DeepEqual(numbers, test.numbers) {
+			t.Errorf("describeOnboarding(%+v) = %q with numbers %q, want %q with numbers %q", test.onboarding, texts, numbers, test.texts, test.numbers)
 		}
 	}
 }
