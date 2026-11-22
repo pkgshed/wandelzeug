@@ -9,6 +9,8 @@ ci: quality checks
 quality:
     bun run prettier --check .
     bun run tsc --project tsconfig.json
+    test -z "$(gofmt -l cmd internal)"
+    go vet ./...
 
 # Run the tests, then build the bundle and check the changes of wandelzeug with it.
 checks: test build
@@ -17,6 +19,7 @@ checks: test build
 # Run the test suite.
 test:
     bun test
+    go test ./...
 
 # Bundle the modules into the single executable file dist/wlz.js.
 build:
