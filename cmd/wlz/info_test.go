@@ -37,7 +37,7 @@ func TestEachWayToAskShowsTheHelpOfNewAlone(t *testing.T) {
 func TestNoCommandIsAUsageError(t *testing.T) {
 	w := newWorkspace(t)
 	got := w.run()
-	if got.status != 2 || got.stderr != "wlz: missing command\nRun \"wlz --help\" for usage.\n" {
+	if got.status != 2 || got.stderr != "error: missing command\n  help: run \"wlz --help\" for usage\n" {
 		t.Errorf("result = %+v", got)
 	}
 }
@@ -64,7 +64,7 @@ func TestMalformedCommandLinesAreUsageErrors(t *testing.T) {
 		w.mustRun("init")
 		got := w.run(test.args...)
 		assertFails(t, got, 2, test.message)
-		assertFails(t, got, 2, `Run "wlz --help" for usage.`)
+		assertFails(t, got, 2, `help: run "wlz --help" for usage`)
 	}
 }
 

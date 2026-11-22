@@ -23,12 +23,13 @@ type runtime struct {
 	stdout io.Writer
 	stderr io.Writer
 	stdin  io.Reader
-	// painter paints the text for stdout, or leaves it plain when stdout
-	// is no terminal.
-	painter terminal.Painter
-	asker   changes.Asker
-	now     func() time.Time
-	getenv  func(string) string
+	// painter paints the text for stdout, and stderrPainter the text for
+	// stderr. Each leaves the text plain when its stream is no terminal.
+	painter       terminal.Painter
+	stderrPainter terminal.Painter
+	asker         changes.Asker
+	now           func() time.Time
+	getenv        func(string) string
 	// directory is the directory that -C names, or empty.
 	directory string
 }
@@ -97,11 +98,12 @@ func programVersion() string {
 
 func defaultRuntime() *runtime {
 	return &runtime{
-		stdout:  os.Stdout,
-		stderr:  os.Stderr,
-		stdin:   os.Stdin,
-		painter: terminal.PainterFor(os.Stdout, os.Getenv),
-		now:     time.Now,
-		getenv:  os.Getenv,
+		stdout:        os.Stdout,
+		stderr:        os.Stderr,
+		stdin:         os.Stdin,
+		painter:       terminal.PainterFor(os.Stdout, os.Getenv),
+		stderrPainter: terminal.PainterFor(os.Stderr, os.Getenv),
+		now:           time.Now,
+		getenv:        os.Getenv,
 	}
 }

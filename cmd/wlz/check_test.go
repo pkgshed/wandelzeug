@@ -26,7 +26,7 @@ func TestCheckListsTheProblemsOfEveryChange(t *testing.T) {
 		`.changes/unreleased/002-odd.md: unknown kind "Odd"`,
 		`.changes/unreleased/003-added.md: breaking: true contradicts kind "Added", which never breaks`,
 		`.changes/unreleased/004-empty.md: an empty change holds nothing besides its reason, found "kind"`,
-		"wlz: check: 4 problems",
+		"error: check: 4 problems",
 	} {
 		assertFails(t, got, 1, message)
 	}
@@ -37,7 +37,13 @@ func TestCheckSinceRequiresACommittedChangeOnTheBranch(t *testing.T) {
 	w.mustRun("init")
 	w.startRepository()
 	w.git("switch", "--quiet", "--create", "feature")
-	assertFails(t, w.run("check", "--since", "main"), 1, ".changes/unreleased: no change file added or modified since main")
+	got := w.run("check", "--since", "main")
+	want := "error: check: 1 problem\n" +
+		"  .changes/unreleased: no change file added or modified since main\n" +
+		"  help: record one with \"wlz new\", or an empty one with \"wlz new --empty\"\n"
+	if got.status != 1 || got.stdout != "" || got.stderr != want {
+		t.Errorf("result = %d, stdout %q, stderr %q, want 1 and stderr %q", got.status, got.stdout, got.stderr, want)
+	}
 
 	w.mustRun("new", "-k", "Fixed", "--no-breaking", "-b", "* Crash")
 	w.commitAll("record a change")

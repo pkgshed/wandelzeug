@@ -80,13 +80,14 @@ func (w *workspace) run(args ...string) result {
 	w.t.Helper()
 	var stdout, stderr bytes.Buffer
 	rt := &runtime{
-		stdout:  &stdout,
-		stderr:  &stderr,
-		stdin:   strings.NewReader(w.stdin),
-		painter: w.painter,
-		asker:   noTerminal{},
-		now:     func() time.Time { return testNow },
-		getenv:  func(name string) string { return w.env[name] },
+		stdout:        &stdout,
+		stderr:        &stderr,
+		stdin:         strings.NewReader(w.stdin),
+		painter:       w.painter,
+		stderrPainter: w.painter,
+		asker:         noTerminal{},
+		now:           func() time.Time { return testNow },
+		getenv:        func(name string) string { return w.env[name] },
 	}
 	w.stdin = ""
 	status := run(args, rt)

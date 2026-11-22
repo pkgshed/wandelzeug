@@ -112,19 +112,26 @@ type usageError struct {
 func (e usageError) Error() string { return e.err.Error() }
 func (e usageError) Unwrap() error { return e.err }
 
-// report prints an error and returns the exit status: 0 without an error,
-// 2 for a usage error, and 1 otherwise.
+// isUsageError reports whether an error is a mistake in how the command
+// line was used.
+func isUsageError(err error) bool {
+	var parseError usageError
+	return usage.Is(err) || errors.As(err, &parseError)
+}
+
+// report prints an error on stderr and returns the exit status: 0 without
+// an error, 2 for a usage error, and 1 otherwise.
 func report(rt *runtime, err error) int {
 	if err == nil {
 		return 0
 	}
-	fmt.Fprintf(rt.stderr, "wlz: %s\n", err)
-	var parseError usageError
-	if !usage.Is(err) && !errors.As(err, &parseError) {
-		return 1
+	for _, line := range describeError(rt.errorPalette(), err) {
+		fmt.Fprintln(rt.stderr, line)
 	}
-	fmt.Fprintln(rt.stderr, `Run "wlz --help" for usage.`)
-	return 2
+	if isUsageError(err) {
+		return 2
+	}
+	return 1
 }
 
 // helpCmd shows the help of a command, as "wlz COMMAND --help" does.

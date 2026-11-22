@@ -62,3 +62,29 @@ func TestReleasePaintsTheVersionAndTheCommit(t *testing.T) {
 	want := painted("released", terminal.Bold, terminal.Green) + " " + painted("0.1.0", terminal.Red) + " in commit " + painted(commit, terminal.Cyan) + "\n"
 	assertResult(t, got, 0, want)
 }
+
+func TestErrorsArePaintedForATerminal(t *testing.T) {
+	w := newWorkspace(t)
+	w.mustRun("init")
+	w.startRepository()
+	w.git("switch", "--quiet", "--create", "feature")
+	w.painter = terminal.ActivePainter()
+
+	errorLabel := painted("error:", terminal.Bold, terminal.Red)
+	helpLabel := "  " + painted("help:", terminal.Bold, terminal.Cyan)
+	command := func(command string) string { return `"` + painted(command, terminal.Cyan) + `"` }
+
+	got := w.run("check", "--since", "main")
+	want := errorLabel + " check: 1 problem\n" +
+		"  " + painted(".changes/unreleased", terminal.Cyan) + ": no change file added or modified since main\n" +
+		helpLabel + " record one with " + command("wlz new") + ", or an empty one with " + command("wlz new --empty") + "\n"
+	if got.status != 1 || got.stderr != want {
+		t.Errorf("check = %d, stderr %q, want 1 and %q", got.status, got.stderr, want)
+	}
+
+	misused := w.run("frobnicate")
+	wantHelp := helpLabel + " run " + command("wlz --help") + " for usage\n"
+	if misused.status != 2 || !strings.HasPrefix(misused.stderr, errorLabel+" ") || !strings.HasSuffix(misused.stderr, wantHelp) {
+		t.Errorf("frobnicate = %d, stderr %q, want 2 with %q and %q", misused.status, misused.stderr, errorLabel, wantHelp)
+	}
+}

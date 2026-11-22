@@ -1,6 +1,7 @@
 package main
 
 import (
+	"regexp"
 	"strconv"
 
 	"github.com/pkgshed/wandelzeug/internal/plural"
@@ -20,6 +21,11 @@ type palette struct {
 
 func (rt *runtime) palette() palette {
 	return palette{painter: rt.painter}
+}
+
+// errorPalette paints errors on stderr.
+func (rt *runtime) errorPalette() palette {
+	return palette{painter: rt.stderrPainter}
 }
 
 // success paints a verb for something new or done, such as created.
@@ -65,6 +71,28 @@ func (p palette) number(text string) string {
 // link paints a web address.
 func (p palette) link(url string) string {
 	return p.painter.Paint(url, terminal.Blue, terminal.Underline)
+}
+
+// errorLabel paints the label in front of an error.
+func (p palette) errorLabel(label string) string {
+	return p.painter.Paint(label, terminal.Bold, terminal.Red)
+}
+
+// helpLabel paints the label in front of help on how to fix an error.
+func (p palette) helpLabel(label string) string {
+	return p.painter.Paint(label, terminal.Bold, terminal.Cyan)
+}
+
+// quotedCommand matches a wlz command in double quotes, as messages quote
+// commands, such as "wlz new --empty".
+var quotedCommand = regexp.MustCompile(`"wlz(?: [^"]*)?"`)
+
+// commands paints the wlz commands that a message quotes, as the help
+// paints commands, and keeps their quotes.
+func (p palette) commands(message string) string {
+	return quotedCommand.ReplaceAllStringFunc(message, func(quoted string) string {
+		return `"` + p.literal(quoted[1:len(quoted)-1]) + `"`
+	})
 }
 
 // count words a count with its noun, such as "3 changes", and paints the
