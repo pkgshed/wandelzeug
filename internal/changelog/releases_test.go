@@ -70,7 +70,7 @@ func TestTheDefaultReleaseLayout(t *testing.T) {
 	values := NewReleaseValues(p.Config, version(t, "1.2.0"), "2026-11-17", []Release{release(t, "1.1.0")})
 	all := []changes.Change{change("Added", "* One\n* Two"), change("Fixed", "A paragraph\nover two lines")}
 	want := strings.Join([]string{
-		"## [`1.2.0`] (2026-11-17)",
+		"## [1.2.0] (2026-11-17)",
 		"",
 		"### Added",
 		"",
@@ -177,13 +177,13 @@ var linkValues = ReleaseValues{Version: "1.1.2", Date: "2024-09-27", Tag: "v1.1.
 
 func TestTheDefaultLinkComparesWithThePreviousTag(t *testing.T) {
 	link, on := RenderLink(projectWith(t, "repositoryUrl: https://codeberg.org/o/r/"), linkValues)
-	if !on || link != "[`1.1.2`]: https://codeberg.org/o/r/compare/v1.1.1...v1.1.2" {
+	if !on || link != "[1.1.2]: https://codeberg.org/o/r/compare/v1.1.1...v1.1.2" {
 		t.Errorf("link = %q, %v", link, on)
 	}
 	first := linkValues
 	first.PreviousVersion, first.PreviousTag = "", ""
 	link, _ = RenderLink(projectWith(t, "repositoryUrl: https://codeberg.org/o/r"), first)
-	if link != "[`1.1.2`]: https://codeberg.org/o/r/releases/tag/v1.1.2" {
+	if link != "[1.1.2]: https://codeberg.org/o/r/releases/tag/v1.1.2" {
 		t.Errorf("first link = %q", link)
 	}
 }

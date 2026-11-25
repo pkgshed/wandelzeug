@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 <!-- wlz:releases -->
 
 <!-- BEGIN wlz:release 0.4.0 -->
-## [`0.4.0`] (2026-11-19)
+## [0.4.0] (2026-11-19)
 
 ### Added
 
@@ -26,7 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 * A bare `wlz new`, and `wlz new -C DIR` without other options, failed with "No matching option found" since wandelzeug 0.2.0. Both ask for the change again.
 
-<!-- wlz:data date=2026-11-19 hash=h1:RzHPCfMLl/jLz/h2N9wOmA
+<!-- wlz:data date=2026-11-19 hash=h1:5l2nwNjTX3E/P2cd5n+L3g
 Added:
   - body: "* Breaking changes: each kind sets `breaking` to `yes`, `no` or `ask`. A breaking change bumps the major version, gets `breaking: true` in its file and in the data block, and the default `changeFormat` labels it as **Breaking:**, unless its kind always breaks. For a kind that asks, `wlz new` asks \"Breaking change?\". `--breaking` and `--no-breaking` answer without a question, and without a terminal, such a kind needs one of them."
   - body: "* `wlz offboard` removes wandelzeug from a project: it deletes the `.changes` directory and keeps the changelog. With `--strip-markers`, it also removes the markers and data blocks from the changelog, and keeps the notes and link definitions. Unreleased changes and a kept draft stop it unless you pass `--force`, and `--dry-run` lists what it would do."
@@ -43,33 +43,33 @@ Fixed:
 <!-- END wlz:release 0.4.0 -->
 
 <!-- BEGIN wlz:release 0.3.0 -->
-## [`0.3.0`] (2026-11-18)
+## [0.3.0] (2026-11-18)
 
 ### Changed
 
 * Data blocks write their hash without the `==` padding, as `hash=h1:` and 22 characters. Hashes with the padding stay valid, and `wlz render` shortens them. wlz 0.2.1 and older cannot read the short form.
 
-<!-- wlz:data date=2026-11-18 hash=h1:ga5Lje/UlWxiVFC9wzlM2g
+<!-- wlz:data date=2026-11-18 hash=h1:jZ1UGuIcwU5TF2HghnENBw
 Changed:
   - body: "* Data blocks write their hash without the `==` padding, as `hash=h1:` and 22 characters. Hashes with the padding stay valid, and `wlz render` shortens them. wlz 0.2.1 and older cannot read the short form."
 -->
 <!-- END wlz:release 0.3.0 -->
 
 <!-- BEGIN wlz:release 0.2.1 -->
-## [`0.2.1`] (2026-11-18)
+## [0.2.1] (2026-11-18)
 
 ### Fixed
 
 * `wlz show` also ends with the link definition of the release itself, so the version in the heading of a GitHub release description links to its comparison.
 
-<!-- wlz:data date=2026-11-18 hash=h1:X7IlqXywNOaCw/OSmJTSoQ
+<!-- wlz:data date=2026-11-18 hash=h1:AL4b+uHwDXD6TzrwtedeNw
 Fixed:
   - body: "* `wlz show` also ends with the link definition of the release itself, so the version in the heading of a GitHub release description links to its comparison."
 -->
 <!-- END wlz:release 0.2.1 -->
 
 <!-- BEGIN wlz:release 0.2.0 -->
-## [`0.2.0`] (2026-11-18)
+## [0.2.0] (2026-11-18)
 
 ### Added
 
@@ -89,7 +89,7 @@ Fixed:
 * The message of the tag that `wlz release` creates comes from the new `tagTemplate` setting. Its default is plain text with a subject line such as `release v1.0.0`, because git hosts show tag messages without rendering Markdown.
 * `tagHelper` holds a `create` command, an optional `check` command, and `env` variables. Each argument is a Mustache template, and the commands run without a shell. `wlz release` tags with `git tag` by default instead of semverkzeug, and checks by itself that the release files hold no uncommitted changes and that the tag is new.
 
-<!-- wlz:data date=2026-11-18 hash=h1:RaXhxDqvHNbgRQZZQ5dv8A
+<!-- wlz:data date=2026-11-18 hash=h1:5ZWZ+xMKqtSbhIk8SvH9OA
 Added:
   - body: "* `wlz COMMAND --help` and `wlz help COMMAND` show the help of one command, with its options and arguments."
   - body: "* The help uses colours on a terminal. `NO_COLOR` turns them off, and `FORCE_COLOR` keeps them in a pipe."
@@ -108,7 +108,7 @@ Changed:
 <!-- END wlz:release 0.2.0 -->
 
 <!-- BEGIN wlz:release 0.1.0 -->
-## [`0.1.0`] (2026-11-17)
+## [0.1.0] (2026-11-17)
 
 ### Added
 
@@ -122,7 +122,7 @@ Changed:
 * Replacements keep version numbers in other files, such as `package.json`, in step with each release.
 * `wlz --version` prints the installed version.
 
-<!-- wlz:data date=2026-11-17 hash=h1:UAxOg0Sxvm8H/rtQ2CMAdA
+<!-- wlz:data date=2026-11-17 hash=h1:7wPvGAvrOm0m8+iMOO2kYQ
 Added:
   - body: "* `wlz init` sets up `.changes/config.yaml` and a changelog in the Keep a Changelog format, and onboards an existing changelog with a baseline version."
   - body: "* `wlz new` records a change as a Markdown file with YAML front matter, from options, from questions in the terminal, or in your editor. `wlz new --resume` recovers a draft that had problems."
@@ -137,9 +137,9 @@ Added:
 <!-- END wlz:release 0.1.0 -->
 
 <!-- BEGIN wlz:links -->
-[`0.4.0`]: https://github.com/pkgshed/wandelzeug/compare/v0.3.0...v0.4.0
-[`0.3.0`]: https://github.com/pkgshed/wandelzeug/compare/v0.2.1...v0.3.0
-[`0.2.1`]: https://github.com/pkgshed/wandelzeug/compare/v0.2.0...v0.2.1
-[`0.2.0`]: https://github.com/pkgshed/wandelzeug/compare/v0.1.0...v0.2.0
-[`0.1.0`]: https://github.com/pkgshed/wandelzeug/releases/tag/v0.1.0
+[0.4.0]: https://github.com/pkgshed/wandelzeug/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/pkgshed/wandelzeug/compare/v0.2.1...v0.3.0
+[0.2.1]: https://github.com/pkgshed/wandelzeug/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/pkgshed/wandelzeug/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/pkgshed/wandelzeug/releases/tag/v0.1.0
 <!-- END wlz:links -->

@@ -20,7 +20,7 @@ func TestBatchLabelsABreakingChangeAndRecordsItInTheDataBlock(t *testing.T) {
 	w.mustRun("batch", "auto", "--date", "2026-11-17")
 
 	text := w.read("CHANGELOG.md")
-	notes := strings.Join([]string{"## [`2.0.0`] (2026-11-17)", "", "### Removed", "", "* Old option", "", "### Fixed", "", "* **Breaking:** Strict parsing", "* Crash", ""}, "\n")
+	notes := strings.Join([]string{"## [2.0.0] (2026-11-17)", "", "### Removed", "", "* Old option", "", "### Fixed", "", "* **Breaking:** Strict parsing", "* Crash", ""}, "\n")
 	data := strings.Join([]string{"Removed:", "  - breaking: true", `    body: "* Old option"`, "Fixed:", "  - breaking: true", `    body: "* Strict parsing"`, `  - body: "* Crash"`}, "\n")
 	if !strings.Contains(text, notes) || !strings.Contains(text, data) {
 		t.Errorf("changelog =\n%s", text)
@@ -36,10 +36,10 @@ func TestBatchDryRunPrintsTheReleaseAndKeepsTheChanges(t *testing.T) {
 	w.mustRun("init", "--repository", "https://codeberg.org/o/r/")
 	w.mustRun("new", "-k", "Added", "-b", "* Feature")
 
-	notes := "## [`0.1.0`] (2026-11-17)\n\n### Added\n\n* Feature"
+	notes := "## [0.1.0] (2026-11-17)\n\n### Added\n\n* Feature"
 	want := strings.Join([]string{
 		"<!-- BEGIN wlz:release 0.1.0 -->",
-		"## [`0.1.0`] (2026-11-17)",
+		"## [0.1.0] (2026-11-17)",
 		"",
 		"### Added",
 		"",
@@ -51,7 +51,7 @@ func TestBatchDryRunPrintsTheReleaseAndKeepsTheChanges(t *testing.T) {
 		"-->",
 		"<!-- END wlz:release 0.1.0 -->",
 		"",
-		"[`0.1.0`]: https://codeberg.org/o/r/releases/tag/v0.1.0",
+		"[0.1.0]: https://codeberg.org/o/r/releases/tag/v0.1.0",
 		"",
 	}, "\n")
 	assertResult(t, w.run("batch", "minor", "--dry-run"), 0, want)
@@ -218,7 +218,7 @@ func TestReleasesWithoutADataBlockAndTheLinksStayAsTheyAre(t *testing.T) {
 
 	assertResult(t, w.run("render"), 0, "rendered 1 release in CHANGELOG.md\nkept 1 release without a data block and the link definitions as they are\n")
 	text = w.read("CHANGELOG.md")
-	for _, part := range []string{legacy + "\n", "\n* Feature (#42)\n", "<!-- BEGIN wlz:links -->\n[`0.2.0`]: https://codeberg.org/o/r/compare/v0.1.0...v0.2.0\n[`0.1.0`]: old\n"} {
+	for _, part := range []string{legacy + "\n", "\n* Feature (#42)\n", "<!-- BEGIN wlz:links -->\n[0.2.0]: https://codeberg.org/o/r/compare/v0.1.0...v0.2.0\n[`0.1.0`]: old\n"} {
 		if !strings.Contains(text, part) {
 			t.Errorf("the changelog lacks %q:\n%s", part, text)
 		}
@@ -254,9 +254,9 @@ func TestBatchAddsTheDefinitionsThatTheChangelogLacksAndRenderKeepsThem(t *testi
 	text := w.read("CHANGELOG.md")
 	links := strings.Join([]string{
 		"<!-- BEGIN wlz:links -->",
-		"[`0.1.1`]: https://github.com/o/r/compare/v0.1.0...v0.1.1",
+		"[0.1.1]: https://github.com/o/r/compare/v0.1.0...v0.1.1",
 		"[FOO-9]: https://jira.corp.com/browse/FOO-9",
-		"[`0.1.0`]: https://github.com/o/r/releases/tag/v0.1.0",
+		"[0.1.0]: https://github.com/o/r/releases/tag/v0.1.0",
 		"[FOO-1234]: https://jira.corp.com/browse/FOO-1234",
 		"[FOO-1]: https://jira.corp.com/browse/FOO-1",
 		"[#42]: https://github.com/o/r/pull/42",
@@ -279,13 +279,13 @@ func TestShowAppendsTheDefinitionsThatItsNotesUseTheReleaseLinkFirst(t *testing.
 	w.mustRun("new", "-k", "Fixed", "--no-breaking", "-b", "* Fixes [FOO-1]", "-m", "pr=42")
 	w.mustRun("batch", "minor", "--date", "2026-11-17")
 	want := strings.Join([]string{
-		"## [`0.1.0`] (2026-11-17)",
+		"## [0.1.0] (2026-11-17)",
 		"",
 		"### Fixed",
 		"",
 		"* Fixes [FOO-1] ([#42])",
 		"",
-		"[`0.1.0`]: https://github.com/o/r/releases/tag/v0.1.0",
+		"[0.1.0]: https://github.com/o/r/releases/tag/v0.1.0",
 		"[FOO-1]: https://jira.corp.com/browse/FOO-1",
 		"[#42]: https://github.com/o/r/pull/42",
 		"",

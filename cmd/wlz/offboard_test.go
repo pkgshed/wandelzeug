@@ -54,7 +54,7 @@ func TestOffboardStripMarkersLeavesAPlainChangelog(t *testing.T) {
 	assertResult(t, w.run("offboard", "--strip-markers", "--force"), 0, want)
 
 	text := w.read("CHANGELOG.md")
-	ending := strings.Join([]string{"", "## [`0.1.0`] (2026-11-19)", "", "### Added", "", "* Feature", "", "[`0.1.0`]: https://github.com/o/r/releases/tag/v0.1.0", ""}, "\n")
+	ending := strings.Join([]string{"", "## [0.1.0] (2026-11-19)", "", "### Added", "", "* Feature", "", "[0.1.0]: https://github.com/o/r/releases/tag/v0.1.0", ""}, "\n")
 	if w.exists(".changes/config.yaml") || !strings.HasSuffix(text, ending) || strings.Contains(text, "wlz:") {
 		t.Errorf("changelog =\n%s", text)
 	}

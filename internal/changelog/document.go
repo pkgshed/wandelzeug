@@ -93,7 +93,7 @@ func (d Document) InsertRelease(section string, links []string) (string, error) 
 var definitionLabel = regexp.MustCompile(`^\s*\[([^\]]+)\]:`)
 
 // LinkDefinition is a link definition between the link markers, such as
-// "[`1.0.0`]: https://...".
+// "[1.0.0]: https://...".
 type LinkDefinition struct {
 	Label string
 	Line  string
