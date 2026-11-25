@@ -8,7 +8,7 @@ export default defineVideo({ ...look, output: [clip("05-render")] }, async (t) =
   await t.expect(/A crash on an empty config file$/m);
   await t.sleep("2s");
   await narrate(t, "A new changeFormat template adds the pull request number");
-  await runOnTwoLines(t, `sed -i 's|{{text}}"$|{{text}}{{#pr}} (#{{pr}}){{/pr}}"|'`, ".changes/config.yaml");
+  await runOnTwoLines(t, `sed -i 's|{{text}}"$|{{text}}{{#pr}} (#{{pr}}){{/pr}}"|'`, ".changes/wandelzeug.yaml");
   await t.sleep("1.5s");
   await narrate(t, "`wlz render` renders the past releases again from their data");
   await t.run("wlz render");

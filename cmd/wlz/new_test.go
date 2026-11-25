@@ -77,7 +77,7 @@ func TestNewReadsTheBodyFromStdin(t *testing.T) {
 func TestNewWithoutATerminalNeedsEveryRequiredField(t *testing.T) {
 	w := newWorkspace(t)
 	w.mustRun("init")
-	w.write(".changes/config.yaml", prFieldConfig)
+	w.write(".changes/wandelzeug.yaml", prFieldConfig)
 	assertFails(t, w.run("new", "-k", "fixed", "--no-breaking", "-b", "* Crash"), 2, `missing required field "pr"`)
 
 	got := w.mustRun("new", "-k", "fixed", "--no-breaking", "-b", "* Crash", "-m", "pr=#42")
@@ -89,7 +89,7 @@ func TestNewWithoutATerminalNeedsEveryRequiredField(t *testing.T) {
 func TestNewEditRecordsTheChangeWrittenInTheEditor(t *testing.T) {
 	w := newWorkspace(t)
 	w.mustRun("init")
-	w.write(".changes/config.yaml", prFieldConfig)
+	w.write(".changes/wandelzeug.yaml", prFieldConfig)
 	w.editorWriting("---\nkind: Fixed\npr: '#7'\n---\n* Crash on start\n")
 
 	got := w.run("new", "--edit", "-k", "fixed")
@@ -119,7 +119,7 @@ func TestNewEditRecordsNothingWhenTheBodyStaysEmpty(t *testing.T) {
 func TestNewResumeRecoversADraftThatHadProblems(t *testing.T) {
 	w := newWorkspace(t)
 	w.mustRun("init")
-	w.write(".changes/config.yaml", prFieldConfig)
+	w.write(".changes/wandelzeug.yaml", prFieldConfig)
 	w.editorWriting("---\nkind: Fixed\n---\n* Crash\n")
 
 	failed := w.run("new", "--edit")

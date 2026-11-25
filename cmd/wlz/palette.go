@@ -83,12 +83,12 @@ func (p palette) helpLabel(label string) string {
 	return p.painter.Paint(label, terminal.Bold, terminal.Cyan)
 }
 
-// quotedCommand matches a wlz command in double quotes, as messages quote
-// commands, such as "wlz new --empty".
-var quotedCommand = regexp.MustCompile(`"wlz(?: [^"]*)?"`)
+// quotedCommand matches a command of wlz or git in double quotes, as
+// messages quote commands, such as "wlz new --empty".
+var quotedCommand = regexp.MustCompile(`"(?:wlz|git)(?: [^"]*)?"`)
 
-// commands paints the wlz commands that a message quotes, as the help
-// paints commands, and keeps their quotes.
+// commands paints the commands that a message quotes, as the help paints
+// commands, and keeps their quotes.
 func (p palette) commands(message string) string {
 	return quotedCommand.ReplaceAllStringFunc(message, func(quoted string) string {
 		return `"` + p.literal(quoted[1:len(quoted)-1]) + `"`

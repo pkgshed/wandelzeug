@@ -22,7 +22,7 @@ func writeFile(t *testing.T, path, content string) {
 
 func TestItLeavesAnUnreleasedDirectoryOutsideChangesAlone(t *testing.T) {
 	root := t.TempDir()
-	writeFile(t, filepath.Join(root, ".changes", "config.yaml"), "unreleasedDir: ../notes\n")
+	writeFile(t, filepath.Join(root, ".changes", "wandelzeug.yaml"), "unreleasedDir: ../notes\n")
 	outside := filepath.Join(root, "notes")
 	writeFile(t, filepath.Join(outside, "001-fixed.md"), "---\nkind: Fixed\n---\n* A\n")
 	p, err := project.Load(root)
@@ -40,7 +40,7 @@ func TestItLeavesAnUnreleasedDirectoryOutsideChangesAlone(t *testing.T) {
 	if err := Apply(plan); err != nil {
 		t.Fatal(err)
 	}
-	if exists, _ := files.Exists(filepath.Join(root, ".changes", "config.yaml")); exists {
+	if exists, _ := files.Exists(filepath.Join(root, ".changes", "wandelzeug.yaml")); exists {
 		t.Error("the configuration stays")
 	}
 	if exists, _ := files.Exists(filepath.Join(outside, "001-fixed.md")); !exists {
@@ -51,7 +51,7 @@ func TestItLeavesAnUnreleasedDirectoryOutsideChangesAlone(t *testing.T) {
 func TestPendingWorkCountsChangesButNotEmptyChanges(t *testing.T) {
 	root := t.TempDir()
 	t.Chdir(root)
-	writeFile(t, filepath.Join(root, ".changes", "config.yaml"), "")
+	writeFile(t, filepath.Join(root, ".changes", "wandelzeug.yaml"), "")
 	writeFile(t, filepath.Join(root, ".changes", "unreleased", "001-a-fixed.md"), "---\nkind: Fixed\n---\n* A\n")
 	writeFile(t, filepath.Join(root, ".changes", "unreleased", "002-b-empty.md"), "---\nempty: true\n---\n")
 	writeFile(t, filepath.Join(root, ".changes", "unreleased", "003-c-broken.md"), "no front matter\n")

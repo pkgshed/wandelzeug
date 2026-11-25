@@ -73,6 +73,28 @@ func TestACommandOutsideAProjectExplainsHowToStartOne(t *testing.T) {
 	assertFails(t, w.run("latest"), 1, `run "wlz init" first`)
 }
 
+func TestAConfigurationUnderItsOldNameStopsCommandsAndInitWithTheRename(t *testing.T) {
+	w := newWorkspace(t)
+	w.write(".changes/config.yaml", "")
+	help := "  help: rename it with \"git mv .changes/config.yaml .changes/wandelzeug.yaml\"\n"
+	tests := []struct {
+		args []string
+		want string
+	}{
+		{[]string{"latest"}, "error: find .changes/wandelzeug.yaml: .changes/config.yaml is the old name of the configuration\n" + help},
+		{[]string{"init"}, "error: init: .changes/config.yaml is the old name of the configuration\n" + help},
+	}
+	for _, test := range tests {
+		got := w.run(test.args...)
+		if got.status != 1 || got.stderr != test.want {
+			t.Errorf("%v = %d, stderr %q, want 1 and %q", test.args, got.status, got.stderr, test.want)
+		}
+	}
+	if w.exists(".changes/wandelzeug.yaml") {
+		t.Error("init created .changes/wandelzeug.yaml next to the old name")
+	}
+}
+
 func TestNextAndLatestStartFromTheBaselineOfAnOnboardedChangelog(t *testing.T) {
 	w := newWorkspace(t)
 	w.write("CHANGELOG.md", "# History\n\n## [1.2.3]\n")
@@ -102,7 +124,7 @@ func TestInitTakesTheRepositoryURLFromTheOriginRemote(t *testing.T) {
 	w := newWorkspace(t)
 	w.git("init", "--quiet")
 	w.git("remote", "add", "origin", "git@codeberg.org:o/r.git")
-	if got := w.mustRun("init"); !strings.Contains(got.stdout, "created .changes/config.yaml\n        └─ repositoryUrl https://codeberg.org/o/r from the origin remote\n") {
+	if got := w.mustRun("init"); !strings.Contains(got.stdout, "created .changes/wandelzeug.yaml\n        └─ repositoryUrl https://codeberg.org/o/r from the origin remote\n") {
 		t.Errorf("init = %q", got.stdout)
 	}
 }
@@ -122,7 +144,7 @@ func TestInitPaintsItsReportForATerminal(t *testing.T) {
 	number := func(number string) string { return paint(number, terminal.Red) }
 	url := func(url string) string { return paint(url, terminal.Blue, terminal.Underline) }
 	want := strings.Join([]string{
-		created + " " + path(".changes/config.yaml"),
+		created + " " + path(".changes/wandelzeug.yaml"),
 		fact("└─") + "repositoryUrl " + url("https://codeberg.org/o/r") + " from the origin remote",
 		created + " " + path(".changes/unreleased/.gitkeep"),
 		created + " " + path(".changes/.gitignore"),
@@ -135,7 +157,7 @@ func TestInitPaintsItsReportForATerminal(t *testing.T) {
 
 func TestInitWithoutAnOriginRemoteLeavesLinksOff(t *testing.T) {
 	w := newWorkspace(t)
-	if got := w.mustRun("init"); !strings.Contains(got.stdout, "created .changes/config.yaml\n        ├─ no origin remote\n        └─ links stay off until you set repositoryUrl\n") {
+	if got := w.mustRun("init"); !strings.Contains(got.stdout, "created .changes/wandelzeug.yaml\n        ├─ no origin remote\n        └─ links stay off until you set repositoryUrl\n") {
 		t.Errorf("init = %q", got.stdout)
 	}
 }

@@ -312,7 +312,7 @@ func TestContentOptionsLeaveNoNotableChangeOutAndCtrlCCancels(t *testing.T) {
 func TestAnExtraFieldAsksAgainUntilItsAnswerFits(t *testing.T) {
 	w := newWorkspace(t)
 	w.mustRun("init")
-	w.write(".changes/config.yaml", prFieldConfig)
+	w.write(".changes/wandelzeug.yaml", prFieldConfig)
 	session := runInTerminal(t, w.root, "new", "--kind", "Added", "--body", "* Feature")
 	session.waitFor("Pull request number")
 	session.typeKeys("abc" + keyEnter)

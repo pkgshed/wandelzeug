@@ -9,7 +9,7 @@
 //	---
 //	* Support for TOML config
 //
-// Each project keeps its configuration in .changes/config.yaml.
+// Each project keeps its configuration in .changes/wandelzeug.yaml.
 // Unreleased changes live in .changes/unreleased/nnn-<id>-<name>.md. The
 // number nnn orders the changes, the random <id> keeps the files of
 // parallel branches apart, and <name> comes from the fragmentName template.

@@ -326,6 +326,9 @@ func createIfMissing(path, content string) (Result, error) {
 // changelog only gets the markers added, as OnboardChangelog describes.
 // It fails when a configuration exists already, before it writes anything.
 func InitProject(directory string, options Options) ([]Result, error) {
+	if err := config.CheckOldName(directory); err != nil {
+		return nil, fmt.Errorf("init: %w", err)
+	}
 	configPath := filepath.Join(directory, config.ConfigFile)
 	exists, err := files.Exists(configPath)
 	if err != nil {

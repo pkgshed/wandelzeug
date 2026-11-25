@@ -37,7 +37,7 @@ var tagHelperSetting = regexp.MustCompile(`(?m)^tagHelper:\n(?: {2}.*\n)*`)
 
 // setTagHelper replaces the tagHelper setting that init wrote.
 func (w *workspace) setTagHelper(yaml string) {
-	w.write(".changes/config.yaml", tagHelperSetting.ReplaceAllLiteralString(w.read(".changes/config.yaml"), yaml+"\n"))
+	w.write(".changes/wandelzeug.yaml", tagHelperSetting.ReplaceAllLiteralString(w.read(".changes/wandelzeug.yaml"), yaml+"\n"))
 }
 
 // projectWithFakeHelper sets up a committed project whose tag helper is

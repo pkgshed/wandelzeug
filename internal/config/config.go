@@ -1,15 +1,17 @@
-// Package config reads the .changes/config.yaml configuration: its
+// Package config reads the .changes/wandelzeug.yaml configuration: its
 // settings, kinds and extra fields. It fills in the defaults and reports
 // every problem with the path of its setting, as in "kinds[0].label".
 package config
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"path/filepath"
 	"regexp"
 	"strings"
 
+	"github.com/pkgshed/wandelzeug/internal/files"
 	"github.com/pkgshed/wandelzeug/internal/versions"
 )
 
@@ -20,7 +22,39 @@ const ChangesDir = ".changes"
 
 // ConfigFile is the configuration file, relative to the project root. It
 // marks a project root.
-var ConfigFile = filepath.Join(ChangesDir, "config.yaml")
+var ConfigFile = filepath.Join(ChangesDir, "wandelzeug.yaml")
+
+// oldConfigFile is the name of the configuration file before it named
+// wandelzeug. wlz no longer reads it, but says how to rename it.
+var oldConfigFile = filepath.Join(ChangesDir, "config.yaml")
+
+// OldNameError is a configuration file under its old name.
+type OldNameError struct {
+	// Path is the file under its old name, and NewPath the file that it
+	// should become.
+	Path    string
+	NewPath string
+}
+
+func (e *OldNameError) Error() string {
+	return files.Display(e.Path) + " is the old name of the configuration"
+}
+
+// Help says how to rename the file.
+func (e *OldNameError) Help() string {
+	return fmt.Sprintf(`rename it with "git mv %s %s"`, files.Display(e.Path), files.Display(e.NewPath))
+}
+
+// CheckOldName returns an *OldNameError when the project root holds the
+// configuration file under its old name.
+func CheckOldName(root string) error {
+	path := filepath.Join(root, oldConfigFile)
+	found, err := files.Exists(path)
+	if err != nil || !found {
+		return err
+	}
+	return &OldNameError{Path: path, NewPath: filepath.Join(root, ConfigFile)}
+}
 
 // DefaultReleaseTemplate places the three formats: the version heading,
 // then each kind with a heading and its changes, separated by blank lines.
