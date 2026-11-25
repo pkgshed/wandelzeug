@@ -56,7 +56,7 @@ const DefaultTagTemplate = `release {{tag}}
 // DefaultLinkFormat writes the link definition of a release in the style
 // of Keep a Changelog: a comparison with the previous tag, or the tag
 // itself for a first release.
-const DefaultLinkFormat = "[`{{version}}`]: {{repositoryUrl}}/{{#previousTag}}compare/{{previousTag}}...{{tag}}{{/previousTag}}{{^previousTag}}releases/tag/{{tag}}{{/previousTag}}"
+const DefaultLinkFormat = "[{{version}}]: {{repositoryUrl}}/{{#previousTag}}compare/{{previousTag}}...{{tag}}{{/previousTag}}{{^previousTag}}releases/tag/{{tag}}{{/previousTag}}"
 
 // DefaultChangeFormat writes one change entry: the list marker, a
 // "**Breaking:**" label for a change that breaks compatibility, and the
@@ -159,7 +159,7 @@ func Default() Config {
 		RepositoryURL:   "",
 		FragmentName:    "{{kind}}-{{title}}",
 		TitleMaxLength:  48,
-		VersionFormat:   "## [`{{version}}`] ({{date}})",
+		VersionFormat:   "## [{{version}}] ({{date}})",
 		KindFormat:      "### {{kind}}",
 		ChangeFormat:    DefaultChangeFormat,
 		ReleaseTemplate: DefaultReleaseTemplate,

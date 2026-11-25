@@ -16,13 +16,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 <!-- wlz:releases baseline=1.4.2 -->
 
 <!-- BEGIN wlz:release 1.6.0 -->
-## [`1.6.0`] (2026-11-17)
+## [1.6.0] (2026-11-17)
 
 ### Added
 
 * Support for TOML config
 
-<!-- wlz:data date=2026-11-17 hash=h1:wohGM1AA3aJY2u5jLXV2KA
+<!-- wlz:data date=2026-11-17 hash=h1:gADUnIupTkuX46BCbO2Zkw
 Added:
   - pr: 42
     body: "* Support for TOML config"
@@ -38,8 +38,8 @@ Added:
 Older history from before wandelzeug.
 
 <!-- BEGIN wlz:links -->
-[`1.6.0`]: https://codeberg.org/owner/repo/compare/v1.5.0...v1.6.0
-[`1.5.0`]: https://codeberg.org/owner/repo/compare/v1.4.2...v1.5.0
+[1.6.0]: https://codeberg.org/owner/repo/compare/v1.5.0...v1.6.0
+[1.5.0]: https://codeberg.org/owner/repo/compare/v1.4.2...v1.5.0
 <!-- END wlz:links -->
 ```
 
@@ -89,7 +89,7 @@ The output is the text between the release's markers, including its heading, fol
 `batch` also inserts a link definition for each release directly below the marker `<!-- BEGIN wlz:links -->`, which turns the version in the heading into a link. The default `linkFormat` compares the release with the previous one, the way [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) does, and links the tag of a first release:
 
 ```yaml
-linkFormat: "[`{{version}}`]: {{repositoryUrl}}/{{#previousTag}}compare/{{previousTag}}...{{tag}}{{/previousTag}}{{^previousTag}}releases/tag/{{tag}}{{/previousTag}}"
+linkFormat: "[{{version}}]: {{repositoryUrl}}/{{#previousTag}}compare/{{previousTag}}...{{tag}}{{/previousTag}}{{^previousTag}}releases/tag/{{tag}}{{/previousTag}}"
 ```
 
 The same markers hold the definitions of references to issues and pull requests, see [Link issues and pull requests](changes.md#link-issues-and-pull-requests). Each release brings its own link and the definitions of the references that it was the first to use, newest release first.
@@ -100,7 +100,7 @@ The previous release is the highest earlier version in the changelog or its base
 
 ## Keep a Changelog
 
-The default settings follow [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html): the six default kinds are its categories in its order, releases come newest first with an ISO 8601 date, and each version links to its comparison. The headings deliberately differ from its example: ``## [`1.1.2`] (2024-09-27)`` instead of `## [1.1.2] - 2024-09-27`, so the version stands out in a monospaced font. wandelzeug keeps unreleased changes as files in `.changes/unreleased/`, so it doesn't maintain an `## [Unreleased]` section.
+The default settings follow [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html): the six default kinds are its categories in its order, releases come newest first with an ISO 8601 date, and each version links to its comparison. The headings differ from its example only in the date, which they put in parentheses: `## [1.1.2] (2024-09-27)` instead of `## [1.1.2] - 2024-09-27`. wandelzeug keeps unreleased changes as files in `.changes/unreleased/`, so it doesn't maintain an `## [Unreleased]` section.
 
 ## Templates
 
@@ -111,7 +111,7 @@ The following settings in `.changes/config.yaml` are templates:
 | Setting | Default | Values |
 |---------|---------|--------|
 | `fragmentName` | `{{kind}}-{{title}}` | `title` (the first body line without its list marker), `kind`, and any front matter key. Every value becomes a lower-case slug, transliterated to ASCII where possible, such as `groesse-aendern` for "Größe ändern", and `titleMaxLength` limits the title. |
-| `versionFormat` | ``## [`{{version}}`] ({{date}})`` | `version`, `date`, `tag`, `previousVersion`, and `previousTag` |
+| `versionFormat` | `## [{{version}}] ({{date}})` | `version`, `date`, `tag`, `previousVersion`, and `previousTag` |
 | `kindFormat` | `### {{kind}}` | `kind` |
 | `changeFormat` | `{{marker}}{{#breaking}}{{^kindBreaks}}**Breaking:** {{/kindBreaks}}{{/breaking}}{{text}}` | `body`, `marker`, `text`, `kind`, `breaking`, `kindBreaks`, and any front matter key, such as `{{body}}{{#pr}} (#{{pr}}){{/pr}}` |
 | `releaseTemplate` | See the following example | The values of `versionFormat`, and `kinds`, where each kind has a `kind` and its `changes` |

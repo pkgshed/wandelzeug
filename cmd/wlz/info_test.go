@@ -146,7 +146,7 @@ func TestShowPrintsTheNotesOfARelease(t *testing.T) {
 	w.mustRun("new", "-k", "Fixed", "--no-breaking", "-b", "* Crash")
 	w.mustRun("batch", "patch", "--date", "2026-11-17")
 	assertResult(t, w.run("latest"), 0, "1.0.1\n")
-	assertResult(t, w.run("show", "1.0.1"), 0, "## [`1.0.1`] (2026-11-17)\n\n### Fixed\n\n* Crash\n")
+	assertResult(t, w.run("show", "1.0.1"), 0, "## [1.0.1] (2026-11-17)\n\n### Fixed\n\n* Crash\n")
 	assertFails(t, w.run("show", "1.0.0"), 1, "show: release 1.0.0 predates wandelzeug and has no markers")
 	assertFails(t, w.run("show", "v9.9.9"), 1, "show: no marked release v9.9.9 in CHANGELOG.md")
 }

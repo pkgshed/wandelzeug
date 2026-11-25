@@ -133,7 +133,7 @@ func TestAReleaseTemplateCanReplaceTheWholeLayout(t *testing.T) {
 func TestAReleaseTemplateCanKeepTheFormatsAsPartials(t *testing.T) {
 	settings := "releaseTemplate: \"{{> version}}\\n{{#kinds}}\\n{{#changes}}\\n{{> change}}\\n{{/changes}}\\n{{/kinds}}\\n\"\nchangeFormat: \"- {{body}}\"\n"
 	p := releaseProject(t, settings, nil, change("Added", "Feature"), change("Fixed", "Crash"))
-	if plan := planFor(t, p, "1.1.0"); plan.Notes != "## [`1.1.0`] (2026-11-17)\n- Feature\n- Crash" {
+	if plan := planFor(t, p, "1.1.0"); plan.Notes != "## [1.1.0] (2026-11-17)\n- Feature\n- Crash" {
 		t.Errorf("notes = %q", plan.Notes)
 	}
 }
