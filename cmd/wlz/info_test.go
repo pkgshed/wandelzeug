@@ -95,6 +95,19 @@ func TestAConfigurationUnderItsOldNameStopsCommandsAndInitWithTheRename(t *testi
 	}
 }
 
+func TestTheRemovedUnreleasedDirSettingStopsCommandsWithHelp(t *testing.T) {
+	w := newWorkspace(t)
+	w.mustRun("init")
+	w.write(".changes/wandelzeug.yaml", "unreleasedDir: unreleased\n"+w.read(".changes/wandelzeug.yaml"))
+
+	got := w.run("latest")
+	want := "error: load .changes/wandelzeug.yaml: unreleasedDir: removed, unreleased changes always live in .changes/unreleased\n" +
+		"  help: delete the unreleasedDir line\n"
+	if got.status != 1 || got.stderr != want {
+		t.Errorf("latest = %d, stderr %q, want 1 and %q", got.status, got.stderr, want)
+	}
+}
+
 func TestNextAndLatestStartFromTheBaselineOfAnOnboardedChangelog(t *testing.T) {
 	w := newWorkspace(t)
 	w.write("CHANGELOG.md", "# History\n\n## [1.2.3]\n")

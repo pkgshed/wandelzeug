@@ -25,8 +25,6 @@ func InitConfig(repositoryURL string) string {
 	return `# Configuration for wandelzeug. Paths are relative to the project root,
 # the directory that holds .changes.
 
-# Directory below .changes for unreleased change files.
-unreleasedDir: unreleased
 # Changelog that "wlz batch" adds each release to, right below the
 # <!-- wlz:releases --> anchor, with its link below <!-- BEGIN wlz:links -->.
 changelogPath: CHANGELOG.md

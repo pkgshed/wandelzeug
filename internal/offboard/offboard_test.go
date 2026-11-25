@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/pkgshed/wandelzeug/internal/files"
 	"github.com/pkgshed/wandelzeug/internal/plural"
 	"github.com/pkgshed/wandelzeug/internal/project"
 )
@@ -17,34 +16,6 @@ func writeFile(t *testing.T, path, content string) {
 	}
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
-	}
-}
-
-func TestItLeavesAnUnreleasedDirectoryOutsideChangesAlone(t *testing.T) {
-	root := t.TempDir()
-	writeFile(t, filepath.Join(root, ".changes", "wandelzeug.yaml"), "unreleasedDir: ../notes\n")
-	outside := filepath.Join(root, "notes")
-	writeFile(t, filepath.Join(outside, "001-fixed.md"), "---\nkind: Fixed\n---\n* A\n")
-	p, err := project.Load(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	plan, err := PlanOffboarding(p, Options{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if plan.OutsideUnreleased != outside || len(plan.Pending.Changes) != 0 {
-		t.Errorf("plan = %+v", plan)
-	}
-	if err := Apply(plan); err != nil {
-		t.Fatal(err)
-	}
-	if exists, _ := files.Exists(filepath.Join(root, ".changes", "wandelzeug.yaml")); exists {
-		t.Error("the configuration stays")
-	}
-	if exists, _ := files.Exists(filepath.Join(outside, "001-fixed.md")); !exists {
-		t.Error("the change outside .changes went")
 	}
 }
 

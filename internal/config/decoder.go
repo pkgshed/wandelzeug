@@ -28,6 +28,8 @@ func (p settingPath) index(position int) settingPath {
 // at the first, so one run of wlz reports them all.
 type decoder struct {
 	problems []string
+	// help says how to fix some of the problems.
+	help []string
 }
 
 func (d *decoder) report(path settingPath, message string) {

@@ -63,8 +63,8 @@ func TestInvalidTemplatesAndPathsAreRejected(t *testing.T) {
 }
 
 func TestPathsResolveAgainstTheRoot(t *testing.T) {
-	project := mustProject(t, "/project", "unreleasedDir: pending\nchangelogPath: docs/CHANGES.md\n")
-	if got := project.UnreleasedPath(); got != filepath.Join("/project", ".changes", "pending") {
+	project := mustProject(t, "/project", "changelogPath: docs/CHANGES.md\n")
+	if got := project.UnreleasedPath(); got != filepath.Join("/project", ".changes", "unreleased") {
 		t.Errorf("UnreleasedPath = %s", got)
 	}
 	if got := project.ChangelogPath(); got != filepath.Join("/project", "docs", "CHANGES.md") {

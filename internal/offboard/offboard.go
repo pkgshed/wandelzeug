@@ -52,27 +52,13 @@ type Plan struct {
 	// in it.
 	ChangesPath string
 	Pending     PendingWork
-	// OutsideUnreleased is the unreleased directory when the configuration
-	// places it outside .changes, or empty. Offboarding leaves it alone,
-	// so it deletes nothing that belongs to the rest of the project.
-	OutsideUnreleased string
-	Changelog         ChangelogOutcome
+	Changelog   ChangelogOutcome
 }
 
 // Options are the choices of "wlz offboard" that change what it plans.
 type Options struct {
 	// StripMarkers removes the markers and data blocks from the changelog.
 	StripMarkers bool
-}
-
-// isInside reports whether a path lies inside a directory or is the
-// directory itself.
-func isInside(directory, path string) bool {
-	rest, err := filepath.Rel(directory, path)
-	if err != nil {
-		return false
-	}
-	return rest == "." || (!strings.HasPrefix(rest, "..") && !filepath.IsAbs(rest))
 }
 
 // holdsWork reports whether a change file holds recorded work. An empty
@@ -116,15 +102,12 @@ func findUnreleasedChanges(p *project.Project, directory string) ([]string, erro
 
 // findPendingWork finds the work that offboarding would delete. Change
 // files count only inside .changes, which offboarding deletes.
-func findPendingWork(p *project.Project, unreleasedInside bool) (PendingWork, error) {
-	var pending PendingWork
-	if unreleasedInside {
-		found, err := findUnreleasedChanges(p, p.UnreleasedPath())
-		if err != nil {
-			return PendingWork{}, err
-		}
-		pending.Changes = found
+func findPendingWork(p *project.Project) (PendingWork, error) {
+	changes, err := findUnreleasedChanges(p, p.UnreleasedPath())
+	if err != nil {
+		return PendingWork{}, err
 	}
+	pending := PendingWork{Changes: changes}
 	hasDraft, err := files.Exists(p.DraftPath())
 	if err != nil {
 		return PendingWork{}, err
@@ -161,8 +144,7 @@ func planChangelog(p *project.Project, strip bool) (ChangelogOutcome, error) {
 // anything.
 func PlanOffboarding(p *project.Project, options Options) (Plan, error) {
 	changesPath := p.ChangesPath()
-	unreleasedInside := isInside(changesPath, p.UnreleasedPath())
-	pending, err := findPendingWork(p, unreleasedInside)
+	pending, err := findPendingWork(p)
 	if err != nil {
 		return Plan{}, err
 	}
@@ -171,11 +153,7 @@ func PlanOffboarding(p *project.Project, options Options) (Plan, error) {
 		return Plan{}, err
 	}
 
-	plan := Plan{ChangesPath: changesPath, Pending: pending, Changelog: outcome}
-	if !unreleasedInside {
-		plan.OutsideUnreleased = p.UnreleasedPath()
-	}
-	return plan, nil
+	return Plan{ChangesPath: changesPath, Pending: pending, Changelog: outcome}, nil
 }
 
 // DescribePendingWork describes pending work, such as "2 unreleased

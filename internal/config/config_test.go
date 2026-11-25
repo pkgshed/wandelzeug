@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"reflect"
 	"strings"
 	"testing"
@@ -49,6 +50,22 @@ func TestEveryProblemIsReportedOnePerLine(t *testing.T) {
 	}, "\n")
 	if err == nil || err.Error() != want {
 		t.Errorf("error = %v, want %q", err, want)
+	}
+}
+
+func TestARemovedSettingNamesWhyAndHowToFixIt(t *testing.T) {
+	_, err := parseYAML(t, "unreleasedDir: unreleased\ncolour: red\n")
+	var parseError *ParseError
+	if !errors.As(err, &parseError) {
+		t.Fatalf("error = %v, want a parse error", err)
+	}
+	wantError := strings.Join([]string{
+		"unreleasedDir: removed, unreleased changes always live in .changes/unreleased",
+		`unknown setting "colour"`,
+	}, "\n")
+	wantHelp := "delete the unreleasedDir line"
+	if err.Error() != wantError || parseError.Help() != wantHelp {
+		t.Errorf("error = %q with help %q, want %q with help %q", err, parseError.Help(), wantError, wantHelp)
 	}
 }
 

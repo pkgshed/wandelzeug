@@ -293,7 +293,7 @@ func (p *Project) ChangesPath() string {
 
 // UnreleasedPath is the directory of the unreleased changes.
 func (p *Project) UnreleasedPath() string {
-	return resolve(p.ChangesPath(), p.Config.UnreleasedDir)
+	return filepath.Join(p.ChangesPath(), config.UnreleasedDir)
 }
 
 // ChangelogPath is the changelog of the project.
