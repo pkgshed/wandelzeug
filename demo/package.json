@@ -1,0 +1,23 @@
+{
+  "name": "wandelzeug-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "record": "bun scripts/record.ts",
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Demo out/wandelzeug-demo.mp4 --crf 15 --image-format png",
+    "still": "remotion still src/index.ts Demo out/still.png",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "@remotion/cli": "4.0.545",
+    "@remotion/media-parser": "4.0.545",
+    "@types/react": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.545",
+    "termcut": "1.4.7",
+    "typescript": "5.9.3"
+  }
+}

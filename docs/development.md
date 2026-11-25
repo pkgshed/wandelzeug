@@ -35,6 +35,10 @@ The TypeScript versions up to 0.4.0 wrote the changelogs and change files that p
 
 `just build` builds `wlz` for this machine into `dist/wlz`. `scripts/build.sh` takes a version, which becomes the output of `wlz --version`, and the platform from `GOOS` and `GOARCH`.
 
+## Demo video
+
+`demo/` records terminal clips of the `wlz` of the checkout with tcut and frames them into a video with Remotion. `just demo` renders the video in a podman container into `demo/out/wandelzeug-demo.mp4`. For the details, see [`demo/README.md`](../demo/README.md).
+
 ## Release wandelzeug
 
 wandelzeug tags its own releases with [semverkzeug](https://github.com/0x5a17ed/semverkzeug) 0.8.0 or later, as `tagHelper` in `.changes/config.yaml` says. To release, run the following commands on a clean checkout of `main`:
