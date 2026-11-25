@@ -35,6 +35,8 @@ The TypeScript versions up to 0.4.0 wrote the changelogs and change files that p
 
 `just build` builds `wlz` for this machine into `dist/wlz`. `scripts/build.sh` takes a version, which becomes the output of `wlz --version`, and the platform from `GOOS` and `GOARCH`.
 
+`just install` builds `wlz` and installs it into `~/.local/bin`. `--prefix` sets another installation prefix, and the command goes into its `bin` directory. For a distribution package, `--destdir` stages the installation into a build root, as in `just install --prefix=/usr --destdir="$pkgdir"`.
+
 ## Demo video
 
 `demo/` records terminal clips of the `wlz` of the checkout with tcut and frames them into a video with Remotion. `just demo` renders the video in a podman container into `demo/out/wandelzeug-demo.mp4`. For the details, see [`demo/README.md`](../demo/README.md).

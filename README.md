@@ -41,6 +41,7 @@ Go puts `wlz` into the `bin` directory of `go env GOPATH`, which must be on your
 - To update to the newest release, run the command again.
 - To install a specific release, put its tag in place of `latest`. The releases up to 0.4.0 ran on Bun and don't install this way.
 - To uninstall, delete `wlz` from that `bin` directory.
+- To install from a checkout with [just](https://just.systems), run `just install`, which builds `wlz` and puts it into `~/.local/bin`. To install it under another prefix, such as `/usr/local`, pass `--prefix`.
 - To complete commands and options with Tab, install the completion script for your shell, see [Shell completion](docs/completion.md).
 
 Without Go, download the archive for your system from a [release](https://github.com/pkgshed/wandelzeug/releases), such as `wlz-VERSION-linux-amd64.tar.gz`, and put the `wlz` from it on your `PATH`. To check that the release workflow built the archive from the tagged commit, run `gh attestation verify ARCHIVE --repo pkgshed/wandelzeug`, where `ARCHIVE` is the file that you downloaded.
