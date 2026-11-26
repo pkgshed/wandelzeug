@@ -134,17 +134,26 @@ Each project keeps its own `.changes` directory with its configuration in `.chan
 
 ## Engine contract
 
-A release orchestrator can leave the version to wandelzeug. It asks for the next release, keeps the answer, and has wandelzeug write the release only when nothing changed in between. The JSON output and the exit statuses of the following commands are stable, so new versions of wandelzeug keep them:
+A release orchestrator can leave the version to wandelzeug. It asks for the next release, keeps the answer, and has wandelzeug write the release only when nothing changed in between. It uses the following commands:
 
 | Operation | Command |
 |---|---|
-| Plan | `wlz next --json` |
+| Plan | `wlz next [BUMP] --json` |
 | Latest | `wlz latest --json` |
-| Write | `wlz batch --expect-state STATE [--expect-version VERSION] --json` |
+| Write | `wlz batch [BUMP] --expect-state STATE [--expect-version VERSION] --json` |
 | Notes | `wlz notes VERSION` |
 | Check | `wlz check --since REF` |
 
-An orchestrator never works out a version or a bump on its own. When it overrides the bump, it passes the same override, such as `minor`, to every command.
+Everything in this section is stable, so new versions of wandelzeug keep it: the commands and their arguments, the bump override, the JSON objects with their fields in their order, the exit statuses, the order of the checks of `batch`, and the rules for the `.changes` directory. An orchestrator never works out a version or a bump on its own.
+
+### Override the bump
+
+`next` and `batch` take an override of the bump as their first positional argument: `major`, `minor`, or `patch`. Without one, the bump defaults to `auto`, so the unreleased changes decide. An override below the bump that the changes need fails with exit status 6, and one above it applies. An orchestrator that overrides the bump passes the same override to both commands, unchanged:
+
+```sh
+wlz next minor --json
+wlz batch minor --expect-state "$STATE" --expect-version "$VERSION" --json
+```
 
 ### Plan the next release
 
@@ -194,8 +203,11 @@ wlz batch --expect-state "$STATE" --expect-version "$VERSION" --json
 ```
 
 - When the inputs changed since the plan, for example because a change file arrived, the command fails with exit status 4 and changes nothing.
-- With `--expect-version`, a release that would get another version fails with exit status 5 and changes nothing.
 - With nothing to release, the command fails with exit status 3.
+- With an override below the bump that the changes need, the command fails with exit status 6.
+- With `--expect-version`, a release that would get another version fails with exit status 5 and changes nothing.
+
+`batch` checks in this order and stops at the first failure, before it changes anything: the state, then whether there's anything to release, then the floor of the override, then the expected version. A stale state thus wins over nothing to release, so an orchestrator plans again before it concludes that nothing is left.
 - With `--json`, it prints the same object as `next --json`. Its `state` is the token of the inputs that the release consumed, the one that `--expect-state` names. To get the state after the release, run `wlz next --json` again.
 
 The same inputs give the same changelog, byte for byte. wandelzeug dates the release today in UTC. `--date` exists for tests and backfills, and `wlz batch VERSION` with a semantic version still works, but neither is part of the contract.
@@ -213,6 +225,8 @@ The same inputs give the same changelog, byte for byte. wandelzeug dates the rel
 The state token, such as `wlz1:OUhjG2e8jv3KpN0xGd5gq4fR7uDqXbSs1-L9mA2cZtY`, is opaque: store it and pass it back, but don't parse it or build one. It covers every input that can change what a release writes: the configuration, the changelog, the unreleased change files, and the files of the replacements. It also covers the name and the version of wandelzeug, so a token from another version never matches. Times, git, the environment, and the entries of other tools in `.changes` stay out, because they don't change what a release writes, see [The `.changes` directory](changes.md#the-changes-directory).
 
 ### Exit statuses
+
+The exit statuses are stable:
 
 | Status | Meaning |
 |---|---|
