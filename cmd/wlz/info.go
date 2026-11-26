@@ -22,8 +22,11 @@ func (latestCmd) Help() string {
 // latestJSON is the release that "latest --json" prints. Its fields and
 // their order are part of the engine contract.
 type latestJSON struct {
-	Version *string `json:"version"`
-	Tag     *string `json:"tag"`
+	Version         *string `json:"version"`
+	Tag             *string `json:"tag"`
+	Bump            *string `json:"bump"`
+	PreviousVersion *string `json:"previousVersion"`
+	PreviousTag     *string `json:"previousTag"`
 }
 
 func (c *latestCmd) Run(rt *runtime) error {
@@ -37,7 +40,7 @@ func (c *latestCmd) Run(rt *runtime) error {
 	}
 	releases := document.KnownReleases()
 	if c.JSON {
-		return rt.printJSON(newLatestJSON(p, releases))
+		return rt.printJSON(newLatestJSON(p, document))
 	}
 	if len(releases) == 0 {
 		return fmt.Errorf("latest: no release and no baseline in %s", display(p.ChangelogPath()))
@@ -46,16 +49,19 @@ func (c *latestCmd) Run(rt *runtime) error {
 	return nil
 }
 
-// newLatestJSON describes the latest release with its tag, or with null
-// values before the first release.
-func newLatestJSON(p *project.Project, releases []changelog.Release) latestJSON {
-	if len(releases) == 0 {
+// newLatestJSON describes the latest release, or with null values before
+// the first release.
+func newLatestJSON(p *project.Project, document changelog.Document) latestJSON {
+	latest, found := changelog.DescribeLatest(p.Config, document)
+	if !found {
 		return latestJSON{}
 	}
-	latest := releases[0]
 	return latestJSON{
-		Version: optional(latest.Name),
-		Tag:     optional(latest.Version.Format(p.Config.TagPrefix)),
+		Version:         optional(latest.Name),
+		Tag:             optional(latest.Values.Tag),
+		Bump:            optional(string(latest.Bump)),
+		PreviousVersion: optional(latest.Values.PreviousVersion),
+		PreviousTag:     optional(latest.Values.PreviousTag),
 	}
 }
 

@@ -8,7 +8,7 @@ Without a target, `batch` takes the most significant bump among the unreleased c
 
 To see a version without writing anything, use one of the following commands:
 
-- `latest` prints the newest release in the changelog, or the baseline. With `--json`, it prints the release and its tag as one JSON object, see [Engine contract](#engine-contract).
+- `latest` prints the newest release in the changelog, or the baseline. With `--json`, it prints the release with its tag, its bump, and the release that it follows as one JSON object, see [Engine contract](#engine-contract).
 - `next` prints the version of the next release, which the unreleased changes decide. A bump, such as `minor`, overrides that within the floor, see [Initial development](#initial-development). With nothing to release, it prints nothing, says why on stderr, and exits with status 0. With `--json`, it prints the next release as one JSON object, see [Engine contract](#engine-contract).
 - `batch VERSION --dry-run` prints the release, with its markers, that `batch` would insert.
 
@@ -168,13 +168,22 @@ Nothing to release is a value, not an error: `version`, `tag`, and `bump` are `n
 
 ### Ask for the latest release
 
-`wlz latest --json` prints the newest release in the changelog, or the baseline, with its tag:
+`wlz latest --json` prints the newest release in the changelog, or the baseline, as one JSON object:
 
 ```json
-{"version":"1.4.2","tag":"v1.4.2"}
+{"version":"1.5.0","tag":"v1.5.0","bump":"minor","previousVersion":"1.4.2","previousTag":"v1.4.2"}
 ```
 
-Before the first release and without a baseline, both fields are `null`, and the command exits with status 0.
+The fields mean what they mean for `next --json`, which has `state` besides, so after a release, `latest --json` repeats what `batch --json` printed without its `state`:
+
+| Field | Value |
+|---|---|
+| `version` | The latest release as the changelog spells it |
+| `tag` | Its tag, with the `tagPrefix` |
+| `bump` | The most significant part that changed from the latest stable release below it, or from 0.0.0 for a first release, which is the bump that yielded it. A baseline has `null`, because wandelzeug didn't release it. |
+| `previousVersion`, `previousTag` | The highest release below it, or `null` when there's none |
+
+Before the first release and without a baseline, every field is `null`, and the command exits with status 0.
 
 ### Write the release
 
