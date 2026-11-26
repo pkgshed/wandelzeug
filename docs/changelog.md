@@ -89,7 +89,7 @@ To render the notes of a release from its data block instead, run `wlz notes 1.6
 - `--format markdown`, the default, renders through `releaseTemplate` and ends with the link definitions that the notes use, which it generates from the configuration. It suits the description of a release on a forge, which renders Markdown, the main use of the notes.
 - `--format tag` renders through `tagTemplate`, as for the message of a tag, see [Tag messages](releases.md#tag-messages).
 
-A version that the changelog lacks, a release from before wandelzeug, and a release without a data block make `notes` fail, so it never guesses from the Markdown. So does a release with changes of a kind that the configuration no longer lists, whose notes would leave them out.
+A version that the changelog lacks, a release from before wandelzeug, and a release without a data block make `notes` fail with exit status 7, so it never guesses from the Markdown. A release with changes of a kind that the configuration no longer lists fails too, with exit status 1, because its notes would leave them out.
 
 ## Links
 
@@ -187,7 +187,7 @@ To remove wandelzeug from a project, run the following command in the project ro
 wlz offboard
 ```
 
-The command deletes the `.changes` directory with the configuration, the unreleased directory, and the `.gitignore` that keeps drafts out of version control. It commits nothing, so review the result with `git status` and commit it yourself.
+The command deletes the entries of wandelzeug in `.changes`: the configuration, the unreleased directory, the draft, and the `.gitignore` that keeps drafts out of version control, as `wlz init` wrote it. The entries of other tools stay, and so does the directory while it holds them, see [The `.changes` directory](changes.md#the-changes-directory). It commits nothing, so review the result with `git status` and commit it yourself.
 
 - Unreleased changes and a kept draft stop the command, so nothing recorded gets lost. Release the changes with `wlz batch` or `wlz release`, and record the draft with `wlz new --resume`, or pass `--force` to delete them.
 - The changelog keeps its notes and link definitions. Its markers and data blocks are HTML comments, which Markdown viewers hide, so they can stay. With them in place, `wlz init` adopts the changelog again later, and `wlz render` still works.

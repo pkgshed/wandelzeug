@@ -26,6 +26,9 @@ const (
 	// exitBelowFloor is an explicit bump below the bump that the
 	// unreleased changes need.
 	exitBelowFloor = 6
+	// exitNoNotes is a version that notes cannot render: one that the
+	// changelog lacks, or a release without a data block.
+	exitNoNotes = 7
 )
 
 // exitStatus is the exit status of a failed command.
@@ -35,6 +38,7 @@ func exitStatus(err error) int {
 		stateMismatch   *stateMismatchError
 		versionMismatch *versionMismatchError
 		belowFloor      *changelog.BelowFloorError
+		noNotes         *noNotesError
 	)
 	switch {
 	case isUsageError(err):
@@ -47,9 +51,22 @@ func exitStatus(err error) int {
 		return exitVersionMismatch
 	case errors.As(err, &belowFloor):
 		return exitBelowFloor
+	case errors.As(err, &noNotes):
+		return exitNoNotes
 	}
 	return exitFailure
 }
+
+// noNotesError is a version that notes cannot render: one that the
+// changelog lacks, or a release without a data block. The help, if any,
+// says how to give the release one.
+type noNotesError struct {
+	message string
+	help    string
+}
+
+func (e *noNotesError) Error() string { return e.message }
+func (e *noNotesError) Help() string  { return e.help }
 
 // replanHelp says how to recover from a batch whose plan went stale.
 const replanHelp = `plan again with "wlz next --json", and pass on its state and version`

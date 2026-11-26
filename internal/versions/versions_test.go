@@ -119,3 +119,25 @@ func TestDateOfUsesTheTimeZoneOfTheMoment(t *testing.T) {
 		t.Errorf("DateOf = %s, want 2026-11-18", got)
 	}
 }
+
+func TestBumpBetweenNamesTheMostSignificantChangedPart(t *testing.T) {
+	tests := []struct {
+		from, to string
+		want     Bump
+		ok       bool
+	}{
+		{"1.4.2", "2.0.0", Major, true},
+		{"1.4.2", "1.5.0", Minor, true},
+		{"1.4.2", "1.4.3", Patch, true},
+		{"0.0.0", "0.1.0", Minor, true},
+		{"1.4.2", "2.0.0-rc.1", Major, true},
+		{"2.0.0-rc.1", "2.0.0", "", false},
+	}
+	for _, test := range tests {
+		from, _ := Parse(test.from)
+		to, _ := Parse(test.to)
+		if got, ok := BumpBetween(from, to); got != test.want || ok != test.ok {
+			t.Errorf("BumpBetween(%s, %s) = %s, %t, want %s, %t", test.from, test.to, got, ok, test.want, test.ok)
+		}
+	}
+}

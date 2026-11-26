@@ -12,6 +12,7 @@ import (
 
 	"github.com/pkgshed/wandelzeug/internal/changelog"
 	"github.com/pkgshed/wandelzeug/internal/changes"
+	"github.com/pkgshed/wandelzeug/internal/config"
 	"github.com/pkgshed/wandelzeug/internal/files"
 	"github.com/pkgshed/wandelzeug/internal/plural"
 	"github.com/pkgshed/wandelzeug/internal/project"
@@ -48,11 +49,16 @@ type ChangelogOutcome struct {
 
 // Plan is what "wlz offboard" removes and changes.
 type Plan struct {
-	// ChangesPath is the .changes directory, which goes with everything
-	// in it.
+	// ChangesPath is the .changes directory, which goes when nothing but
+	// the entries of wandelzeug is in it.
 	ChangesPath string
-	Pending     PendingWork
-	Changelog   ChangelogOutcome
+	// Owned are the entries of wandelzeug in .changes, which go.
+	Owned []string
+	// Others are the names of the entries of other tools in .changes,
+	// which stay, and keep the directory with them.
+	Others    []string
+	Pending   PendingWork
+	Changelog ChangelogOutcome
 }
 
 // Options are the choices of "wlz offboard" that change what it plans.
@@ -140,10 +146,45 @@ func planChangelog(p *project.Project, strip bool) (ChangelogOutcome, error) {
 	return ChangelogOutcome{Action: StripMarkers, Path: path, Stripped: stripped}, nil
 }
 
+// isOwned reports whether an entry of .changes belongs to wandelzeug: the
+// configuration, the unreleased directory, the draft, and the .gitignore
+// as "wlz init" wrote it. Other tools share the directory, so every other
+// entry, a .gitignore that someone changed included, is theirs.
+func isOwned(p *project.Project, name string) (bool, error) {
+	switch name {
+	case filepath.Base(config.ConfigFile), config.UnreleasedDir, project.DraftFile:
+		return true, nil
+	case project.GitignoreFile:
+		content, _, err := files.ReadOptional(filepath.Join(p.ChangesPath(), name))
+		return content == project.GitignoreContent, err
+	}
+	return false, nil
+}
+
+// splitChanges sorts the entries of .changes into those of wandelzeug and
+// those of other tools, in the order of their names.
+func splitChanges(p *project.Project) (owned, others []string, err error) {
+	names, err := files.List(p.ChangesPath())
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, name := range names {
+		isWandelzeug, err := isOwned(p, name)
+		if err != nil {
+			return nil, nil, err
+		}
+		if isWandelzeug {
+			owned = append(owned, filepath.Join(p.ChangesPath(), name))
+		} else {
+			others = append(others, name)
+		}
+	}
+	return owned, others, nil
+}
+
 // PlanOffboarding plans the offboarding of a project without changing
 // anything.
 func PlanOffboarding(p *project.Project, options Options) (Plan, error) {
-	changesPath := p.ChangesPath()
 	pending, err := findPendingWork(p)
 	if err != nil {
 		return Plan{}, err
@@ -152,8 +193,11 @@ func PlanOffboarding(p *project.Project, options Options) (Plan, error) {
 	if err != nil {
 		return Plan{}, err
 	}
-
-	return Plan{ChangesPath: changesPath, Pending: pending, Changelog: outcome}, nil
+	owned, others, err := splitChanges(p)
+	if err != nil {
+		return Plan{}, err
+	}
+	return Plan{ChangesPath: p.ChangesPath(), Owned: owned, Others: others, Pending: pending, Changelog: outcome}, nil
 }
 
 // DescribePendingWork describes pending work, such as "2 unreleased
@@ -198,5 +242,13 @@ func Apply(plan Plan) error {
 			return err
 		}
 	}
-	return os.RemoveAll(plan.ChangesPath)
+	for _, path := range plan.Owned {
+		if err := os.RemoveAll(path); err != nil {
+			return err
+		}
+	}
+	if len(plan.Others) > 0 {
+		return nil
+	}
+	return os.Remove(plan.ChangesPath)
 }

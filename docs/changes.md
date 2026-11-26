@@ -16,6 +16,17 @@ pr: 42
 
 Change files live in `.changes/unreleased/nnn-ID-NAME.md`, such as `001-k7m2q-added-support-for-toml-config.md`. The number `nnn` orders the changes in the changelog: `new` takes the highest existing number plus one, padded to three digits, so the numbering starts again at `001` after a release. `ID` is five random characters, so two branches that pick the same number still create different files and merge without a conflict. The characters come from [Crockford's base32](https://www.crockford.com/base32.html) alphabet in lower case, which works on file systems that ignore case and leaves out `i`, `l`, `o` and `u`, so an ID rarely spells a word. `NAME` comes from the `fragmentName` template, see [Templates](changelog.md#templates). File names without an ID, as wandelzeug 0.3.0 and older wrote them, stay valid.
 
+## The `.changes` directory
+
+Other tools, such as a release orchestrator, can keep their own files in `.changes` too. Each tool names its entries after itself, as wandelzeug does with `wandelzeug.yaml`. These entries belong to wandelzeug:
+
+- `wandelzeug.yaml`, the configuration.
+- `unreleased/`, the change files.
+- `.draft.md`, the draft of `wlz new --edit`.
+- `.gitignore`, which `wlz init` writes to keep the draft out of version control, unless the directory has one already.
+
+wandelzeug never reads, checks, creates, or deletes any other entry of `.changes`, and those entries stay out of the state token, see [Engine contract](releases.md#engine-contract). `config.yaml` stays reserved, because it's the old name of the configuration: without `wandelzeug.yaml`, wlz tells you to rename it. `wlz offboard` deletes only the entries of wandelzeug, and the directory only when nothing else is left in it.
+
 ## Record a change
 
 `new` takes the kind, the body, and metadata from its options. When stdin is a terminal, it asks for whatever the options leave out: the kind, a one-line body, whether the change breaks when its kind leaves that open, and each extra field. You pick the kind and the options of `enum` and `enums` fields from a list, and `new` checks each answer before it moves on. The list of kinds ends with "No notable change", which records an [empty change](#record-an-empty-change) instead. A body line without a list marker becomes a `* ` item. To cancel, press Ctrl+C, and nothing gets recorded.

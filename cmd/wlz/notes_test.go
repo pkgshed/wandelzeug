@@ -41,17 +41,17 @@ func TestNotesFollowTheCurrentTemplatesAndNeverTheTextOfTheChangelog(t *testing.
 
 func TestNotesFailForAnUnknownVersionOrAMissingDataBlock(t *testing.T) {
 	w := onBaseline(t)
-	assertFails(t, w.run("notes", "9.9.9"), 1, "error: notes: no release 9.9.9 in CHANGELOG.md")
+	assertFails(t, w.run("notes", "9.9.9"), 7, "error: notes: no release 9.9.9 in CHANGELOG.md")
 	baseline := w.run("notes", "1.4.2")
-	assertFails(t, baseline, 1, "error: notes: release 1.4.2 predates wandelzeug and has no data block")
-	assertFails(t, baseline, 1, `help: give it a data block with "wlz import"`)
+	assertFails(t, baseline, 7, "error: notes: release 1.4.2 predates wandelzeug and has no data block")
+	assertFails(t, baseline, 7, `help: give it a data block with "wlz import"`)
 
 	w.editConfig("releaseData: true", "releaseData: false")
 	w.mustRun("new", "-k", "Added", "-b", "* Feature")
 	w.mustRun("batch", "--date", "2026-11-17")
 	missing := w.run("notes", "1.5.0")
-	assertFails(t, missing, 1, "error: notes: release 1.5.0 has no data block")
-	assertFails(t, missing, 1, `help: give it a data block with "wlz import"`)
+	assertFails(t, missing, 7, "error: notes: release 1.5.0 has no data block")
+	assertFails(t, missing, 7, `help: give it a data block with "wlz import"`)
 }
 
 func TestNotesFailForAKindThatTheConfigurationNoLongerLists(t *testing.T) {

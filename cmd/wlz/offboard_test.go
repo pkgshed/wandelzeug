@@ -66,3 +66,35 @@ func TestOffboardDeletesEmptyChangesWithoutAskingForForce(t *testing.T) {
 	w.mustRun("new", "--empty")
 	assertResult(t, w.run("offboard"), 0, "kept the markers in CHANGELOG.md, which --strip-markers removes\nremoved .changes\n")
 }
+
+func TestOtherToolsShareChangesAndKeepTheirEntries(t *testing.T) {
+	w := newWorkspace(t)
+	w.mustRun("init")
+	w.mustRun("new", "-k", "Added", "-b", "* Feature")
+	state := w.token()
+	w.write(".changes/frz.yaml", "::: not even YAML")
+	w.write(".changes/frz/state.json", "{}")
+	w.write(".changes/.gitignore", w.read(".changes/.gitignore")+"/frz/cache/\n")
+
+	// wlz neither reads nor checks the entries of other tools, and they
+	// stay out of the state token.
+	assertResult(t, w.run("check"), 0, "checked 1 change\n")
+	if got := w.token(); got != state {
+		t.Errorf("token = %s with the entries of other tools, want %s", got, state)
+	}
+
+	w.mustRun("batch", "--date", "2026-11-17")
+	assertResult(t, w.run("offboard"), 0, "kept the markers in CHANGELOG.md, which --strip-markers removes\n"+
+		"removed the entries of wandelzeug in .changes\n"+
+		"kept .changes for the entries of other tools: .gitignore, frz, frz.yaml\n")
+	for _, path := range []string{".changes/frz.yaml", ".changes/frz/state.json", ".changes/.gitignore"} {
+		if !w.exists(path) {
+			t.Errorf("offboard deleted %s", path)
+		}
+	}
+	for _, path := range []string{".changes/wandelzeug.yaml", ".changes/unreleased"} {
+		if w.exists(path) {
+			t.Errorf("offboard kept %s", path)
+		}
+	}
+}

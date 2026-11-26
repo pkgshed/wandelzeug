@@ -522,6 +522,52 @@ func PlanNext(p *project.Project, inputs snapshot.Snapshot, bump BumpArgument) (
 	return Upcoming{Pending: true, Values: NewReleaseValues(p.Config, version, "", releases), Bump: resolved}, nil
 }
 
+// LatestRelease is the newest release in the changelog as "wlz latest"
+// describes it.
+type LatestRelease struct {
+	// Name is the version as the changelog spells it.
+	Name string
+	// Values name the release, its tag, and the release that it follows,
+	// the highest one below it.
+	Values ReleaseValues
+	// Bump is the most significant part that changed from the latest
+	// stable release below, or from 0.0.0, as a bump yields a release. A
+	// baseline has none, because wandelzeug did not release it.
+	Bump versions.Bump
+}
+
+// stableBelow is the highest stable release below a version, or 0.0.0.
+func stableBelow(releases []Release, version versions.Version) versions.Version {
+	base := versions.Zero
+	for _, release := range releases {
+		isCandidate := release.Version.IsStable() && versions.Compare(release.Version, version) < 0
+		if isCandidate && versions.Compare(release.Version, base) > 0 {
+			base = release.Version
+		}
+	}
+	return base
+}
+
+// DescribeLatest describes the newest release in the changelog, or the
+// baseline. It reports false before the first release and without a
+// baseline.
+func DescribeLatest(settings config.Config, document Document) (LatestRelease, bool) {
+	releases := document.KnownReleases()
+	if len(releases) == 0 {
+		return LatestRelease{}, false
+	}
+	latest := releases[0]
+	described := LatestRelease{Name: latest.Name, Values: NewReleaseValues(settings, latest.Version, "", releases)}
+	isBaseline := len(document.Releases) == 0
+	if isBaseline {
+		return described, true
+	}
+	if bump, ok := versions.BumpBetween(stableBelow(releases, latest.Version), latest.Version); ok {
+		described.Bump = bump
+	}
+	return described, true
+}
+
 // latestValues names the latest release as the one that a next release
 // would follow, or nothing before the first release.
 func latestValues(settings config.Config, releases []Release) ReleaseValues {

@@ -22,8 +22,11 @@ func (latestCmd) Help() string {
 // latestJSON is the release that "latest --json" prints. Its fields and
 // their order are part of the engine contract.
 type latestJSON struct {
-	Version *string `json:"version"`
-	Tag     *string `json:"tag"`
+	Version         *string `json:"version"`
+	Tag             *string `json:"tag"`
+	Bump            *string `json:"bump"`
+	PreviousVersion *string `json:"previousVersion"`
+	PreviousTag     *string `json:"previousTag"`
 }
 
 func (c *latestCmd) Run(rt *runtime) error {
@@ -37,7 +40,7 @@ func (c *latestCmd) Run(rt *runtime) error {
 	}
 	releases := document.KnownReleases()
 	if c.JSON {
-		return rt.printJSON(newLatestJSON(p, releases))
+		return rt.printJSON(newLatestJSON(p, document))
 	}
 	if len(releases) == 0 {
 		return fmt.Errorf("latest: no release and no baseline in %s", display(p.ChangelogPath()))
@@ -46,16 +49,19 @@ func (c *latestCmd) Run(rt *runtime) error {
 	return nil
 }
 
-// newLatestJSON describes the latest release with its tag, or with null
-// values before the first release.
-func newLatestJSON(p *project.Project, releases []changelog.Release) latestJSON {
-	if len(releases) == 0 {
+// newLatestJSON describes the latest release, or with null values before
+// the first release.
+func newLatestJSON(p *project.Project, document changelog.Document) latestJSON {
+	latest, found := changelog.DescribeLatest(p.Config, document)
+	if !found {
 		return latestJSON{}
 	}
-	latest := releases[0]
 	return latestJSON{
-		Version: optional(latest.Name),
-		Tag:     optional(latest.Version.Format(p.Config.TagPrefix)),
+		Version:         optional(latest.Name),
+		Tag:             optional(latest.Values.Tag),
+		Bump:            optional(string(latest.Bump)),
+		PreviousVersion: optional(latest.Values.PreviousVersion),
+		PreviousTag:     optional(latest.Values.PreviousTag),
 	}
 }
 
@@ -130,7 +136,7 @@ type notesCmd struct {
 }
 
 func (notesCmd) Help() string {
-	return "Renders the notes of a release from its data block with the current configuration, as render does, so it works after batch removed the change files. It never reads the notes as the changelog shows them, which show prints. markdown is the default, because the description of a release on a forge, its main use, renders Markdown."
+	return "Renders the notes of a release from its data block with the current configuration, as render does, so it works after batch removed the change files. It never reads the notes as the changelog shows them, which show prints. markdown is the default, because the description of a release on a forge, its main use, renders Markdown. A version that the changelog lacks, and a release without a data block, fail with exit status 7."
 }
 
 // importHelp says how to give a release a data block.
@@ -143,12 +149,12 @@ func notesSection(p *project.Project, document changelog.Document, release chang
 	if !found {
 		isBaseline := document.Baseline != nil && versions.Compare(document.Baseline.Version, release.Version) == 0
 		if isBaseline {
-			return section, &reportedError{err: fmt.Errorf("notes: release %s predates wandelzeug and has no data block", release.Name), help: importHelp}
+			return section, &noNotesError{message: fmt.Sprintf("notes: release %s predates wandelzeug and has no data block", release.Name), help: importHelp}
 		}
-		return section, fmt.Errorf("notes: no release %s in %s", release.Name, display(p.ChangelogPath()))
+		return section, &noNotesError{message: fmt.Sprintf("notes: no release %s in %s", release.Name, display(p.ChangelogPath()))}
 	}
 	if section.Data == nil {
-		return section, &reportedError{err: fmt.Errorf("notes: release %s has no data block", release.Name), help: importHelp}
+		return section, &noNotesError{message: fmt.Sprintf("notes: release %s has no data block", release.Name), help: importHelp}
 	}
 	return section, nil
 }

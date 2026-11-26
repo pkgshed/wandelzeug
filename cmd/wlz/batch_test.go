@@ -111,3 +111,11 @@ func TestBatchIsByteForByteDeterministic(t *testing.T) {
 		t.Errorf("two batches of the same inputs differ:\n%s\n%s\n---\n%s\n---\n%s", outputs[0], outputs[1], changelogs[0], changelogs[1])
 	}
 }
+
+func TestBatchChecksTheStateBeforeNothingToRelease(t *testing.T) {
+	w := newWorkspace(t)
+	w.mustRun("init")
+	release, _ := w.planned()
+	assertFails(t, w.run("batch", "--expect-state", "wlz1:stale"), 4, "batch: the inputs changed since the plan")
+	assertFails(t, w.run("batch", "--expect-state", release.State), 3, "batch: no unreleased changes")
+}

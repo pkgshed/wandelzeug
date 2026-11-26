@@ -30,9 +30,6 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 `
 
-// initGitignore keeps the draft of "new --edit" out of version control.
-const initGitignore = "# The draft that \"wlz new --edit\" keeps until the change is recorded.\n/" + project.DraftFile + "\n"
-
 // Action is what "wlz init" did to a file.
 type Action string
 
@@ -375,7 +372,7 @@ func writeInitFiles(p *project.Project, configPath string, repositoryFacts []Fac
 	results := []Result{{Path: configPath, Action: Created, Facts: repositoryFacts}}
 	initFiles := []struct{ path, content string }{
 		{filepath.Join(p.UnreleasedPath(), ".gitkeep"), ""},
-		{filepath.Join(p.ChangesPath(), ".gitignore"), initGitignore},
+		{filepath.Join(p.ChangesPath(), project.GitignoreFile), project.GitignoreContent},
 	}
 	for _, file := range initFiles {
 		result, err := createIfMissing(file.path, file.content)

@@ -102,12 +102,38 @@ func TestNextRefusesABumpBelowTheFloorWithStatus6(t *testing.T) {
 
 func TestLatestJSONPrintsTheLatestReleaseWithItsTag(t *testing.T) {
 	w := onBaseline(t)
-	assertResult(t, w.run("latest", "--json"), 0, `{"version":"1.4.2","tag":"v1.4.2"}`+"\n")
+	assertResult(t, w.run("latest", "--json"), 0, `{"version":"1.4.2","tag":"v1.4.2","bump":null,"previousVersion":null,"previousTag":null}`+"\n")
 	w.editConfig("tagPrefix: v", "tagPrefix: release-")
-	assertResult(t, w.run("latest", "--json"), 0, `{"version":"1.4.2","tag":"release-1.4.2"}`+"\n")
+	assertResult(t, w.run("latest", "--json"), 0, `{"version":"1.4.2","tag":"release-1.4.2","bump":null,"previousVersion":null,"previousTag":null}`+"\n")
 
 	empty := newWorkspace(t)
 	empty.mustRun("init")
-	assertResult(t, empty.run("latest", "--json"), 0, `{"version":null,"tag":null}`+"\n")
+	assertResult(t, empty.run("latest", "--json"), 0, `{"version":null,"tag":null,"bump":null,"previousVersion":null,"previousTag":null}`+"\n")
 	assertFails(t, empty.run("latest"), 1, "latest: no release and no baseline in CHANGELOG.md")
+}
+
+func TestLatestJSONAfterBatchRepeatsTheReleaseThatBatchPrinted(t *testing.T) {
+	for _, setup := range []func(*testing.T) *workspace{withTwoChanges, func(t *testing.T) *workspace {
+		w := newWorkspace(t)
+		w.mustRun("init")
+		w.mustRun("new", "-k", "Added", "-b", "* Feature")
+		return w
+	}} {
+		w := setup(t)
+		batch := w.mustRun("batch", "--json", "--date", "2026-11-17").stdout
+		latest := w.mustRun("latest", "--json").stdout
+		before, _, found := strings.Cut(batch, `,"state":`)
+		if !found || latest != before+"}\n" {
+			t.Errorf("latest --json = %q, want the release of batch %q without its state", latest, batch)
+		}
+	}
+}
+
+func TestLatestJSONBumpsFromTheLatestStableReleaseBelow(t *testing.T) {
+	w := onBaseline(t)
+	w.mustRun("new", "-k", "Removed", "-b", "* The old format")
+	w.mustRun("batch", "2.0.0-rc.1", "--keep", "--date", "2026-11-17")
+	assertResult(t, w.run("latest", "--json"), 0, `{"version":"2.0.0-rc.1","tag":"v2.0.0-rc.1","bump":"major","previousVersion":"1.4.2","previousTag":"v1.4.2"}`+"\n")
+	w.mustRun("batch", "2.0.0", "--date", "2026-11-18")
+	assertResult(t, w.run("latest", "--json"), 0, `{"version":"2.0.0","tag":"v2.0.0","bump":"major","previousVersion":"2.0.0-rc.1","previousTag":"v2.0.0-rc.1"}`+"\n")
 }

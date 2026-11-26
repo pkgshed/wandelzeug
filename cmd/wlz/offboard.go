@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/pkgshed/wandelzeug/internal/offboard"
 )
@@ -13,7 +14,7 @@ type offboardCmd struct {
 }
 
 func (offboardCmd) Help() string {
-	return "Deletes the .changes directory with the configuration and the unreleased directory, and commits nothing. The changelog keeps its notes and link definitions. Its markers and data blocks stay too, unless you pass --strip-markers. Unreleased changes or a kept draft stop the command, unless you pass --force, so release them first to keep them."
+	return "Deletes the entries of wandelzeug in .changes: the configuration, the unreleased directory, the draft, and the .gitignore that init wrote. The entries of other tools stay, and keep the directory with them. It commits nothing. The changelog keeps its notes and link definitions. Its markers and data blocks stay too, unless you pass --strip-markers. Unreleased changes or a kept draft stop the command, unless you pass --force, so release them first to keep them."
 }
 
 // offboardWording holds the words for what offboard does: done, or
@@ -52,7 +53,15 @@ func describeOffboarding(paint palette, plan offboard.Plan, words offboardWordin
 	}
 
 	lines := describeChangelogOutcome(paint, plan.Changelog, words)
-	return append(lines, paint.removal(words.remove)+" "+paint.path(plan.ChangesPath)+withPending)
+	if len(plan.Others) == 0 {
+		return append(lines, paint.removal(words.remove)+" "+paint.path(plan.ChangesPath)+withPending)
+	}
+	lines = append(lines, fmt.Sprintf("%s the entries of wandelzeug in %s%s", paint.removal(words.remove), paint.path(plan.ChangesPath), withPending))
+	others := make([]string, len(plan.Others))
+	for index, name := range plan.Others {
+		others[index] = paint.literal(name)
+	}
+	return append(lines, fmt.Sprintf("%s %s for the entries of other tools: %s", paint.muted(words.keep), paint.path(plan.ChangesPath), strings.Join(others, ", ")))
 }
 
 func (c *offboardCmd) Run(rt *runtime) error {

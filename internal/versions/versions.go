@@ -47,6 +47,21 @@ type Version struct {
 // Zero is the version 0.0.0, which precedes the first release.
 var Zero = Version{}
 
+// BumpBetween is the most significant part of the core in which two
+// versions differ, which is the bump that raises the first into the
+// second. It reports false for versions with the same core.
+func BumpBetween(from, to Version) (Bump, bool) {
+	switch {
+	case from.Major != to.Major:
+		return Major, true
+	case from.Minor != to.Minor:
+		return Minor, true
+	case from.Patch != to.Patch:
+		return Patch, true
+	}
+	return "", false
+}
+
 // IsStable reports whether the version has no prerelease.
 func (v Version) IsStable() bool {
 	return v.Prerelease == ""

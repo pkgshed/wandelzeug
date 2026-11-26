@@ -166,6 +166,9 @@ func TestTimesAndOtherFilesLeaveTheTokenAlone(t *testing.T) {
 	}
 	write(t, root, ".changes/unreleased/notes.txt", "not a change file")
 	write(t, root, "README.md", "# aurora\n")
+	// Other tools share .changes, and their entries stay out.
+	write(t, root, ".changes/frz.yaml", "::: not even YAML")
+	write(t, root, ".changes/frz/state.json", "{}")
 	if got := tokenOf(t, root); got != base {
 		t.Errorf("token = %s after touching files and adding others, want %s", got, base)
 	}
