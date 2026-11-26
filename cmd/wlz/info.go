@@ -12,7 +12,7 @@ import (
 )
 
 type latestCmd struct {
-	JSON bool `name:"json" help:"Print the latest release as one JSON object, as the engine contract in docs/releases.md describes."`
+	JSON bool `name:"json" help:"Print the latest release as one JSON object, as the engine contract of freigabezeug defines it."`
 }
 
 func (latestCmd) Help() string {
@@ -20,10 +20,11 @@ func (latestCmd) Help() string {
 }
 
 // latestJSON is the release that "latest --json" prints. Its fields and
-// their order are part of the engine contract.
+// their order follow the engine contract of freigabezeug.
 type latestJSON struct {
 	Version         *string `json:"version"`
 	Tag             *string `json:"tag"`
+	Date            *string `json:"date"`
 	Bump            *string `json:"bump"`
 	PreviousVersion *string `json:"previousVersion"`
 	PreviousTag     *string `json:"previousTag"`
@@ -59,6 +60,7 @@ func newLatestJSON(p *project.Project, document changelog.Document) latestJSON {
 	return latestJSON{
 		Version:         optional(latest.Name),
 		Tag:             optional(latest.Values.Tag),
+		Date:            optional(string(latest.Values.Date)),
 		Bump:            optional(string(latest.Bump)),
 		PreviousVersion: optional(latest.Values.PreviousVersion),
 		PreviousTag:     optional(latest.Values.PreviousTag),
@@ -67,7 +69,7 @@ func newLatestJSON(p *project.Project, document changelog.Document) latestJSON {
 
 type nextCmd struct {
 	Bump string `arg:"" optional:"" name:"bump" enum:"major,minor,patch,auto" default:"auto" placeholder:"BUMP" help:"An override of the bump: major, minor, or patch. Without one, the unreleased changes decide, as auto does."`
-	JSON bool   `name:"json" help:"Print the next release as one JSON object, as the engine contract in docs/releases.md describes."`
+	JSON bool   `name:"json" help:"Print the next release as one JSON object, dated today in UTC, as the engine contract of freigabezeug defines it."`
 }
 
 func (nextCmd) Help() string {
@@ -83,7 +85,7 @@ func (c *nextCmd) Run(rt *runtime) error {
 	if err != nil {
 		return err
 	}
-	upcoming, err := changelog.PlanNext(p, inputs, changelog.BumpArgument(c.Bump))
+	upcoming, err := changelog.PlanNext(p, inputs, changelog.BumpArgument(c.Bump), rt.today())
 	if err != nil {
 		return withFloorHelp(err, "leave the bump out for the bump that the changes need")
 	}

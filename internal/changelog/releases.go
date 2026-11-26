@@ -497,10 +497,10 @@ type Upcoming struct {
 }
 
 // PlanNext predicts the next release from the inputs of the snapshot, as
-// PlanRelease would plan it, without rendering anything. Without changes
-// to release, the prediction says so instead of failing, and names the
-// latest release as the one that the next would follow.
-func PlanNext(p *project.Project, inputs snapshot.Snapshot, bump BumpArgument) (Upcoming, error) {
+// PlanRelease would plan it on the date, without rendering anything.
+// Without changes to release, the prediction says so instead of failing,
+// and names the latest release as the one that the next would follow.
+func PlanNext(p *project.Project, inputs snapshot.Snapshot, bump BumpArgument, date versions.IsoDate) (Upcoming, error) {
 	unreleased, err := changes.ParseUnreleased(p, inputs.Changes)
 	if err != nil {
 		return Upcoming{}, err
@@ -519,7 +519,7 @@ func PlanNext(p *project.Project, inputs snapshot.Snapshot, bump BumpArgument) (
 	if err != nil {
 		return Upcoming{}, err
 	}
-	return Upcoming{Pending: true, Values: NewReleaseValues(p.Config, version, "", releases), Bump: resolved}, nil
+	return Upcoming{Pending: true, Values: NewReleaseValues(p.Config, version, date, releases), Bump: resolved}, nil
 }
 
 // LatestRelease is the newest release in the changelog as "wlz latest"
@@ -527,8 +527,9 @@ func PlanNext(p *project.Project, inputs snapshot.Snapshot, bump BumpArgument) (
 type LatestRelease struct {
 	// Name is the version as the changelog spells it.
 	Name string
-	// Values name the release, its tag, and the release that it follows,
-	// the highest one below it.
+	// Values name the release, its tag, its date when the changelog
+	// records it, and the release that it follows, the highest one below
+	// it.
 	Values ReleaseValues
 	// Bump is the most significant part that changed from the latest
 	// stable release below, or from 0.0.0, as a bump yields a release. A
@@ -548,6 +549,30 @@ func stableBelow(releases []Release, version versions.Version) versions.Version 
 	return base
 }
 
+// recordedDate is the date of a marked release: the date of its data
+// block, or else the date in the heading that starts its notes and names
+// its version. It is empty for a release without either, such as the
+// baseline.
+func recordedDate(document Document, release Release) versions.IsoDate {
+	section, found := document.Section(release.Version)
+	if !found {
+		return ""
+	}
+	if section.Data != nil {
+		return section.Data.Date
+	}
+	blocks := markdown.Blocks(document.CurrentNotes(section))
+	if len(blocks) == 0 || blocks[0].Kind != markdown.Heading {
+		return ""
+	}
+	named, ok := headingRelease(blocks[0])
+	if !ok || versions.Compare(named.Version, release.Version) != 0 {
+		return ""
+	}
+	date, _ := dateInHeading(blocks[0])
+	return date
+}
+
 // DescribeLatest describes the newest release in the changelog, or the
 // baseline. It reports false before the first release and without a
 // baseline.
@@ -557,7 +582,8 @@ func DescribeLatest(settings config.Config, document Document) (LatestRelease, b
 		return LatestRelease{}, false
 	}
 	latest := releases[0]
-	described := LatestRelease{Name: latest.Name, Values: NewReleaseValues(settings, latest.Version, "", releases)}
+	date := recordedDate(document, latest)
+	described := LatestRelease{Name: latest.Name, Values: NewReleaseValues(settings, latest.Version, date, releases)}
 	isBaseline := len(document.Releases) == 0
 	if isBaseline {
 		return described, true

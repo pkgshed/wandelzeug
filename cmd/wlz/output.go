@@ -18,11 +18,12 @@ func engine() string {
 }
 
 // releaseJSON is the release that "next --json" and "batch --json" print.
-// Its fields and their order are part of the engine contract. A field
-// without a value is null.
+// Its fields and their order follow the engine contract of freigabezeug.
+// A field without a value is null.
 type releaseJSON struct {
 	Version         *string `json:"version"`
 	Tag             *string `json:"tag"`
+	Date            *string `json:"date"`
 	Bump            *string `json:"bump"`
 	PreviousVersion *string `json:"previousVersion"`
 	PreviousTag     *string `json:"previousTag"`
@@ -42,6 +43,7 @@ func newReleaseJSON(values changelog.ReleaseValues, bump versions.Bump, state st
 	return releaseJSON{
 		Version:         optional(values.Version),
 		Tag:             optional(values.Tag),
+		Date:            optional(string(values.Date)),
 		Bump:            optional(string(bump)),
 		PreviousVersion: optional(values.PreviousVersion),
 		PreviousTag:     optional(values.PreviousTag),

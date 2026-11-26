@@ -64,6 +64,19 @@ func TestBatchWithThePlanOfNextWritesWhatNextPredicted(t *testing.T) {
 	}
 }
 
+func TestBatchJSONGivesTheDateOfTheWrittenRelease(t *testing.T) {
+	w := withTwoChanges(t)
+	release, _ := w.planned()
+	got := w.mustRun("batch", "--expect-state", release.State, "--json", "--date", "2026-01-02")
+	want := `{"version":"1.5.0","tag":"v1.5.0","date":"2026-01-02","bump":"minor","previousVersion":"1.4.2","previousTag":"v1.4.2","state":"` + release.State + `"}` + "\n"
+	if got.stdout != want {
+		t.Errorf("batch --json = %q, want %q", got.stdout, want)
+	}
+	if latest := w.mustRun("latest", "--json").stdout; !strings.Contains(latest, `"date":"2026-01-02"`) {
+		t.Errorf("latest --json = %q, want the date 2026-01-02", latest)
+	}
+}
+
 func TestAChangeAddedAfterThePlanFailsWithStatus4AndChangesNothing(t *testing.T) {
 	w := withTwoChanges(t)
 	release, _ := w.planned()
