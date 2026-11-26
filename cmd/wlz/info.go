@@ -123,3 +123,53 @@ func (c *showCmd) Run(rt *runtime) error {
 	_, err = io.WriteString(rt.stdout, text+"\n")
 	return err
 }
+
+type notesCmd struct {
+	Release releaseValue `arg:"" name:"release" placeholder:"VERSION" help:"The version of a release in the changelog."`
+	Format  string       `name:"format" enum:"markdown,tag" default:"markdown" placeholder:"FORMAT" help:"markdown renders through releaseTemplate and ends with the link definitions that the notes use, as for the description of a release on a forge. tag renders through tagTemplate, as for the message of a tag."`
+}
+
+func (notesCmd) Help() string {
+	return "Renders the notes of a release from its data block with the current configuration, as render does, so it works after batch removed the change files. It never reads the notes as the changelog shows them, which show prints. markdown is the default, because the description of a release on a forge, its main use, renders Markdown."
+}
+
+// importHelp says how to give a release a data block.
+const importHelp = `give it a data block with "wlz import"`
+
+// notesSection finds the marked release with a data block that notes
+// renders, and explains why there is none.
+func notesSection(p *project.Project, document changelog.Document, release changelog.Release) (changelog.ReleaseSection, error) {
+	section, found := document.Section(release.Version)
+	if !found {
+		isBaseline := document.Baseline != nil && versions.Compare(document.Baseline.Version, release.Version) == 0
+		if isBaseline {
+			return section, &reportedError{err: fmt.Errorf("notes: release %s predates wandelzeug and has no data block", release.Name), help: importHelp}
+		}
+		return section, fmt.Errorf("notes: no release %s in %s", release.Name, display(p.ChangelogPath()))
+	}
+	if section.Data == nil {
+		return section, &reportedError{err: fmt.Errorf("notes: release %s has no data block", release.Name), help: importHelp}
+	}
+	return section, nil
+}
+
+func (c *notesCmd) Run(rt *runtime) error {
+	p, err := rt.openProject()
+	if err != nil {
+		return err
+	}
+	document, err := changelog.Read(p)
+	if err != nil {
+		return err
+	}
+	section, err := notesSection(p, document, c.Release.Release)
+	if err != nil {
+		return err
+	}
+	text, err := changelog.RenderNotes(p, document, section, changelog.NotesFormat(c.Format))
+	if err != nil {
+		return fmt.Errorf("notes: %w", err)
+	}
+	_, err = io.WriteString(rt.stdout, strings.TrimRight(text, " \t\r\n")+"\n")
+	return err
+}

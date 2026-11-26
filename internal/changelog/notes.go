@@ -28,7 +28,28 @@ func UsedDefinitions(p *project.Project, document Document, notes string) []stri
 	for _, reference := range p.FindReferences(notes) {
 		candidates = append(candidates, definitionCandidate{reference.Label, reference.DefinitionLine()})
 	}
+	return usedOf(notes, candidates)
+}
 
+// generatedDefinitions lists the link definitions that rendered notes use,
+// generated from the configuration instead of read from the changelog: the
+// link of the release, and the definitions of its references.
+func generatedDefinitions(p *project.Project, values ReleaseValues, notes string) []string {
+	var candidates []definitionCandidate
+	if link, on := RenderLink(p, values); on {
+		if match := definitionLabel.FindStringSubmatch(link); match != nil {
+			candidates = append(candidates, definitionCandidate{match[1], link})
+		}
+	}
+	for _, reference := range p.FindReferences(notes) {
+		candidates = append(candidates, definitionCandidate{reference.Label, reference.DefinitionLine()})
+	}
+	return usedOf(notes, candidates)
+}
+
+// usedOf picks the candidates that the notes use, in the order of the
+// notes. The first candidate of a label wins.
+func usedOf(notes string, candidates []definitionCandidate) []string {
 	lines := map[string]string{}
 	allLines := make([]string, len(candidates))
 	for index, candidate := range candidates {
@@ -51,6 +72,47 @@ func UsedDefinitions(p *project.Project, document Document, notes string) []stri
 		definitions = append(definitions, line)
 	}
 	return definitions
+}
+
+// NotesFormat is a form of the notes of a released version.
+type NotesFormat string
+
+const (
+	// MarkdownNotes renders through releaseTemplate and ends with the link
+	// definitions that the notes use, as for the description of a release
+	// on a forge.
+	MarkdownNotes NotesFormat = "markdown"
+	// TagNotes renders through tagTemplate, as for the message of a tag.
+	TagNotes NotesFormat = "tag"
+)
+
+// MissingKindsError is a release with changes of kinds that the
+// configuration no longer lists, whose notes would leave those changes out.
+type MissingKindsError struct {
+	Problems []string
+}
+
+func (e *MissingKindsError) Error() string {
+	return strings.Join(e.Problems, "\n")
+}
+
+// RenderNotes renders the notes of a release with a data block from that
+// data block alone, through the rendering of "wlz render", with the
+// current configuration. It never reads the notes as the changelog shows
+// them. A change of a kind that the configuration lacks fails, because the
+// notes would leave it out.
+func RenderNotes(p *project.Project, document Document, section ReleaseSection, format NotesFormat) (string, error) {
+	if problems := missingKindProblems(p, section); len(problems) > 0 {
+		return "", &MissingKindsError{Problems: problems}
+	}
+	fromData, err := RenderFromData(p, section, document.KnownReleases())
+	if err != nil {
+		return "", err
+	}
+	if format == TagNotes {
+		return RenderTagMessage(p, fromData.Values, fromData.Changes, p.FindReferences(fromData.Notes))
+	}
+	return WithDefinitions(fromData.Notes, generatedDefinitions(p, fromData.Values, fromData.Notes)), nil
 }
 
 // WithDefinitions appends link definitions to notes after a blank line, if

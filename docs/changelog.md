@@ -84,6 +84,13 @@ wlz show 1.6.0
 
 The output is the text between the release's markers, including its heading, followed by the link definitions that the notes use. These include the link of the version in the heading, so the links also work in the description of a GitHub release.
 
+To render the notes of a release from its data block instead, run `wlz notes 1.6.0`. It renders the release with the current templates, as `wlz render` would, so it works after `batch` deleted the change files, and it never reads the text of the changelog. It takes two formats:
+
+- `--format markdown`, the default, renders through `releaseTemplate` and ends with the link definitions that the notes use, which it generates from the configuration. It suits the description of a release on a forge, which renders Markdown, the main use of the notes.
+- `--format tag` renders through `tagTemplate`, as for the message of a tag, see [Tag messages](releases.md#tag-messages).
+
+A version that the changelog lacks, a release from before wandelzeug, and a release without a data block make `notes` fail, so it never guesses from the Markdown. So does a release with changes of a kind that the configuration no longer lists, whose notes would leave them out.
+
 ## Links
 
 `batch` also inserts a link definition for each release directly below the marker `<!-- BEGIN wlz:links -->`, which turns the version in the heading into a link. The default `linkFormat` compares the release with the previous one, the way [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) does, and links the tag of a first release:

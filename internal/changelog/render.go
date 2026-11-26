@@ -86,22 +86,45 @@ type renderedRelease struct {
 	replacement LineReplacement
 }
 
-// renderSection renders a release with data again, with a new hash for its
-// new notes.
-func renderSection(p *project.Project, section ReleaseSection, releases []Release) (renderedRelease, error) {
+// FromData is a release that rendered again from its data block with the
+// current configuration.
+type FromData struct {
+	Values ReleaseValues
+	// Changes holds the changes of the data block in kind order, with the
+	// configured labels of their kinds.
+	Changes []changes.Change
+	// Notes is the release as releaseTemplate renders it.
+	Notes string
+}
+
+// RenderFromData renders a release with a data block again, as "wlz render"
+// does. The releases are those of the changelog, which name the release
+// that this one follows.
+func RenderFromData(p *project.Project, section ReleaseSection, releases []Release) (FromData, error) {
 	data := section.Data
 	values := NewReleaseValues(p.Config, section.Version, data.Date, releases)
 	ordered := InKindOrder(withConfiguredKinds(p, data.Changes), p.Config.Kinds)
 	notes, err := RenderRelease(p, values, ordered)
 	if err != nil {
+		return FromData{}, err
+	}
+	return FromData{Values: values, Changes: ordered, Notes: notes}, nil
+}
+
+// renderSection renders a release with data again, with a new hash for its
+// new notes.
+func renderSection(p *project.Project, section ReleaseSection, releases []Release) (renderedRelease, error) {
+	fromData, err := RenderFromData(p, section, releases)
+	if err != nil {
 		return renderedRelease{}, err
 	}
 
-	rendered := FormatReleaseSection(values.Version, &ReleaseData{Date: data.Date, Hash: HashNotes(notes), Changes: ordered}, notes)
+	data := ReleaseData{Date: section.Data.Date, Hash: HashNotes(fromData.Notes), Changes: fromData.Changes}
+	rendered := FormatReleaseSection(fromData.Values.Version, &data, fromData.Notes)
 	return renderedRelease{
 		section: section,
-		values:  values,
-		notes:   notes,
+		values:  fromData.Values,
+		notes:   fromData.Notes,
 		replacement: LineReplacement{
 			Start: section.Begin,
 			End:   section.End,

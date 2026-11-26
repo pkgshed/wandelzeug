@@ -141,6 +141,7 @@ A release orchestrator can leave the version to wandelzeug. It asks for the next
 | Plan | `wlz next --json` |
 | Latest | `wlz latest --json` |
 | Write | `wlz batch --expect-state STATE [--expect-version VERSION] --json` |
+| Notes | `wlz notes VERSION` |
 
 An orchestrator never works out a version or a bump on its own. When it overrides the bump, it passes the same override, such as `minor`, to every command.
 
@@ -188,6 +189,10 @@ wlz batch --expect-state "$STATE" --expect-version "$VERSION" --json
 - With `--json`, it prints the same object as `next --json`. Its `state` is the token of the inputs that the release consumed, the one that `--expect-state` names. To get the state after the release, run `wlz next --json` again.
 
 The same inputs give the same changelog, byte for byte. `wlz batch VERSION` with a semantic version still works, but it isn't part of the contract.
+
+### Render the notes of a release
+
+`wlz notes VERSION` renders the notes of a release from its data block, so it works after `batch` deleted the change files. `--format markdown`, the default, suits the description of a release on a forge, and `--format tag` the message of a tag. A version without a data block fails with exit status 1, see [Show the notes of a release](changelog.md#show-the-notes-of-a-release).
 
 ### State token
 

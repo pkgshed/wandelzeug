@@ -40,6 +40,7 @@ type cli struct {
 	Latest     latestCmd     `cmd:"" help:"Print the latest released version."`
 	Next       nextCmd       `cmd:"" help:"Print the version that a bump yields."`
 	Show       showCmd       `cmd:"" help:"Print the notes of a release from the changelog."`
+	Notes      notesCmd      `cmd:"" help:"Render the notes of a release from its data block."`
 	Offboard   offboardCmd   `cmd:"" help:"Remove wandelzeug from the project."`
 	Help       helpCmd       `cmd:"" help:"Show the help of a command."`
 	Completion completionCmd `cmd:"" help:"Print a shell completion script."`
