@@ -78,6 +78,11 @@ func (p palette) errorLabel(label string) string {
 	return p.painter.Paint(label, terminal.Bold, terminal.Red)
 }
 
+// noteLabel paints the label in front of a note on stderr.
+func (p palette) noteLabel(label string) string {
+	return p.painter.Paint(label, terminal.Bold, terminal.Green)
+}
+
 // helpLabel paints the label in front of help on how to fix an error.
 func (p palette) helpLabel(label string) string {
 	return p.painter.Paint(label, terminal.Bold, terminal.Cyan)

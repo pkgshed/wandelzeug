@@ -9,7 +9,7 @@ This guide covers how wandelzeug picks versions, how `wlz release` commits and t
 To see a version without writing anything, use one of the following commands:
 
 - `latest` prints the newest release in the changelog, or the baseline.
-- `next BUMP` prints the version that a bump yields.
+- `next` prints the version of the next release, which the unreleased changes decide. A bump, such as `minor`, overrides that within the floor, see [Initial development](#initial-development). With nothing to release, it prints nothing, says why on stderr, and exits with status 0. With `--json`, it prints the next release as one JSON object, see [Engine contract](#engine-contract).
 - `batch VERSION --dry-run` prints the release, with its markers, that `batch` would insert.
 
 ### Initial development
@@ -131,3 +131,46 @@ When a pattern matches nothing, `batch` and `release` stop before they change an
 ## Projects in a monorepo
 
 Each project keeps its own `.changes` directory with its configuration in `.changes/wandelzeug.yaml`. wandelzeug looks for `.changes/wandelzeug.yaml` in the current directory and then in each parent directory, so you can run it anywhere inside a project. To work on another project, pass `-C DIRECTORY`.
+
+## Engine contract
+
+A release orchestrator can leave the version to wandelzeug. It asks for the next release, keeps the answer, and has wandelzeug write the release only when nothing changed in between. The JSON output and the exit statuses of the following commands stay stable:
+
+| Operation | Command |
+|---|---|
+| Plan | `wlz next --json` |
+
+An orchestrator never works out a version or a bump on its own. When it overrides the bump, it passes the same override, such as `minor`, to every command.
+
+### Plan the next release
+
+`wlz next --json` prints the next release as one JSON object on stdout, and nothing else:
+
+```json
+{"version":"1.5.0","tag":"v1.5.0","bump":"minor","previousVersion":"1.4.2","previousTag":"v1.4.2","state":"wlz1:OUhjG2e8jv3KpN0xGd5gq4fR7uDqXbSs1-L9mA2cZtY"}
+```
+
+The object has these fields, in this order:
+
+| Field | Value |
+|---|---|
+| `version` | The name of the next release, with the `versionPrefix`, or `null` when there's nothing to release |
+| `tag` | The tag of the next release, with the `tagPrefix`, or `null` |
+| `bump` | The bump that yields the next release, after the `bumpStrategy`, or `null` |
+| `previousVersion`, `previousTag` | The release that the next one follows, or the latest release when there's nothing to release, or `null` before the first release |
+| `state` | The state token of the inputs |
+
+Nothing to release is a value, not an error: `version`, `tag`, and `bump` are `null`, and the command exits with status 0. Without a terminal, the object is compact and has no colours, and the same inputs give the same bytes, which is the form to parse. On a terminal, the same object is indented, and coloured unless `NO_COLOR` is set. When a command fails, stdout stays empty, and the error goes to stderr.
+
+### State token
+
+The state token, such as `wlz1:OUhjG2e8jv3KpN0xGd5gq4fR7uDqXbSs1-L9mA2cZtY`, is opaque: store it and pass it back, but don't parse it or build one. It covers every input that can change what a release writes: the configuration, the changelog, the unreleased change files, and the files of the replacements. It also covers the name and the version of wandelzeug, so a token from another version never matches. Times, git, and the environment stay out, because they don't change what a release writes.
+
+### Exit statuses
+
+| Status | Meaning |
+|---|---|
+| 0 | Success, including nothing to release for `next` |
+| 1 | Any other failure |
+| 2 | A mistake in the command line |
+| 6 | An explicit bump below the bump that the unreleased changes need |

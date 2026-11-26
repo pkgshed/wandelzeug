@@ -51,7 +51,7 @@ func TestMalformedCommandLinesAreUsageErrors(t *testing.T) {
 		{[]string{"relase", "minor"}, `did you mean "release"?`},
 		{[]string{"batch"}, `expected "<target>"`},
 		{[]string{"batch", "1.0"}, `<target>: expected a semantic version or one of: major, minor, patch, auto, but got "1.0"`},
-		{[]string{"next", "huge"}, `<bump> must be one of "major","minor","patch","auto" but got "huge"`},
+		{[]string{"next", "huge"}, `[<bump>] must be one of "major","minor","patch","auto" but got "huge"`},
 		{[]string{"latest", "--nope"}, "unknown flag --nope"},
 		{[]string{"init", "--repository", "codeberg.org/o/r"}, `--repository: expected an http or https address, but got "codeberg.org/o/r"`},
 		{[]string{"check", "--since=-x"}, `--since: expected a git revision that does not start with -, but got "-x"`},
@@ -116,6 +116,8 @@ func TestNextAndLatestStartFromTheBaselineOfAnOnboardedChangelog(t *testing.T) {
 		t.Errorf("init = %q", got.stdout)
 	}
 	assertResult(t, w.run("latest"), 0, "1.2.3\n")
+	w.mustRun("new", "-k", "Fixed", "--no-breaking", "-b", "* Crash")
+	assertResult(t, w.run("next"), 0, "1.2.4\n")
 	assertResult(t, w.run("next", "major"), 0, "2.0.0\n")
 }
 

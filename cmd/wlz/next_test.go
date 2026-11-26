@@ -1,0 +1,101 @@
+package main
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/pkgshed/wandelzeug/internal/terminal"
+)
+
+// onBaseline sets up a project whose changelog has the baseline 1.4.2.
+func onBaseline(t *testing.T) *workspace {
+	t.Helper()
+	w := newWorkspace(t)
+	w.mustRun("init")
+	w.write("CHANGELOG.md", strings.Replace(w.read("CHANGELOG.md"), "<!-- wlz:releases -->", "<!-- wlz:releases baseline=1.4.2 -->", 1))
+	return w
+}
+
+func TestNextWithoutABumpTakesTheBumpThatTheChangesNeed(t *testing.T) {
+	w := onBaseline(t)
+	w.mustRun("new", "-k", "Added", "-b", "* Feature")
+	assertResult(t, w.run("next"), 0, "1.5.0\n")
+	assertResult(t, w.run("next", "auto"), 0, "1.5.0\n")
+	assertResult(t, w.run("next", "major"), 0, "2.0.0\n")
+}
+
+func TestNextJSONPrintsTheReleaseAndTheStateCompactly(t *testing.T) {
+	w := onBaseline(t)
+	w.mustRun("new", "-k", "Added", "-b", "* Feature")
+	want := `{"version":"1.5.0","tag":"v1.5.0","bump":"minor","previousVersion":"1.4.2","previousTag":"v1.4.2","state":"` + w.token() + `"}` + "\n"
+	got := w.run("next", "--json")
+	if got.status != 0 || got.stdout != want || got.stderr != "" {
+		t.Errorf("next --json = %+v, want %q", got, want)
+	}
+	if again := w.run("next", "--json"); again.stdout != got.stdout {
+		t.Errorf("a second run printed %q, the first %q", again.stdout, got.stdout)
+	}
+
+	override := w.run("next", "major", "--json")
+	if !strings.HasPrefix(override.stdout, `{"version":"2.0.0","tag":"v2.0.0","bump":"major",`) {
+		t.Errorf("next major --json = %q", override.stdout)
+	}
+}
+
+func TestNothingToReleaseIsAValue(t *testing.T) {
+	w := newWorkspace(t)
+	w.mustRun("init")
+	want := `{"version":null,"tag":null,"bump":null,"previousVersion":null,"previousTag":null,"state":"` + w.token() + `"}` + "\n"
+	assertResult(t, w.run("next", "--json"), 0, want)
+
+	based := onBaseline(t)
+	based.mustRun("new", "--empty")
+	want = `{"version":null,"tag":null,"bump":null,"previousVersion":"1.4.2","previousTag":"v1.4.2","state":"` + based.token() + `"}` + "\n"
+	got := based.run("next", "minor", "--json")
+	if got.status != 0 || got.stdout != want || got.stderr != "" {
+		t.Errorf("next minor --json = %+v, want %q", got, want)
+	}
+
+	human := based.run("next")
+	if human.status != 0 || human.stdout != "" || human.stderr != "note: nothing to release, no notable changes in .changes/unreleased, only 1 empty change\n" {
+		t.Errorf("next = %+v", human)
+	}
+}
+
+func TestNextJSONIsIndentedOnATerminalAndColouredWithoutNoColor(t *testing.T) {
+	w := newWorkspace(t)
+	w.mustRun("init")
+	w.terminal = true
+	state := w.token()
+	indented := "{\n" +
+		"  \"version\": null,\n" +
+		"  \"tag\": null,\n" +
+		"  \"bump\": null,\n" +
+		"  \"previousVersion\": null,\n" +
+		"  \"previousTag\": null,\n" +
+		"  \"state\": \"" + state + "\"\n" +
+		"}\n"
+	assertResult(t, w.run("next", "--json"), 0, indented)
+
+	w.painter = terminal.ActivePainter()
+	key := func(name string) string { return painted(`"`+name+`"`, terminal.Cyan) + ":" }
+	null := painted("null", terminal.Faint)
+	coloured := "{\n" +
+		"  " + key("version") + " " + null + ",\n" +
+		"  " + key("tag") + " " + null + ",\n" +
+		"  " + key("bump") + " " + null + ",\n" +
+		"  " + key("previousVersion") + " " + null + ",\n" +
+		"  " + key("previousTag") + " " + null + ",\n" +
+		"  " + key("state") + " \"" + state + "\"\n" +
+		"}\n"
+	assertResult(t, w.run("next", "--json"), 0, coloured)
+}
+
+func TestNextRefusesABumpBelowTheFloorWithStatus6(t *testing.T) {
+	w := onBaseline(t)
+	w.mustRun("new", "-k", "Added", "-b", "* Feature")
+	got := w.run("next", "patch", "--json")
+	if got.status != 6 || got.stdout != "" || !strings.Contains(got.stderr, "help: leave the bump out for the bump that the changes need") {
+		t.Errorf("next patch --json = %+v", got)
+	}
+}

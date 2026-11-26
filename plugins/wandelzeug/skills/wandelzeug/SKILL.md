@@ -103,7 +103,7 @@ Readers of the changelog are users who decide whether and how to upgrade. Write 
 ## Release, when the user asks
 
 ```sh
-wlz next auto             # the version that the next release gets
+wlz next                  # the version that the next release gets
 wlz batch auto --dry-run  # the release as batch would insert it
 wlz release auto          # writes the changelog, commits, and tags
 ```

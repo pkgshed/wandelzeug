@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/pkgshed/wandelzeug/internal/changelog"
-	"github.com/pkgshed/wandelzeug/internal/changes"
 	"github.com/pkgshed/wandelzeug/internal/project"
+	"github.com/pkgshed/wandelzeug/internal/snapshot"
 	"github.com/pkgshed/wandelzeug/internal/versions"
 )
 
@@ -31,11 +31,12 @@ func (latestCmd) Run(rt *runtime) error {
 }
 
 type nextCmd struct {
-	Bump string `arg:"" name:"bump" enum:"major,minor,patch,auto" placeholder:"BUMP" help:"major, minor, patch, or auto for the largest bump among the kinds of the unreleased changes."`
+	Bump string `arg:"" optional:"" name:"bump" enum:"major,minor,patch,auto" default:"auto" placeholder:"BUMP" help:"An override of the bump: major, minor, or patch. Without one, the unreleased changes decide, as auto does."`
+	JSON bool   `name:"json" help:"Print the next release as one JSON object, as the engine contract in docs/releases.md describes."`
 }
 
 func (nextCmd) Help() string {
-	return bumpExplanation
+	return "Prints the version of the next release. With nothing to release, it prints nothing, says why on stderr, and exits with status 0. " + bumpExplanation
 }
 
 func (c *nextCmd) Run(rt *runtime) error {
@@ -43,34 +44,23 @@ func (c *nextCmd) Run(rt *runtime) error {
 	if err != nil {
 		return err
 	}
-	document, err := changelog.Read(p)
+	inputs, err := snapshot.Read(p)
 	if err != nil {
 		return err
 	}
-	releases := document.KnownReleases()
-	bump, err := c.bump(p, releases)
+	upcoming, err := changelog.PlanNext(p, inputs, changelog.BumpArgument(c.Bump))
 	if err != nil {
-		return err
+		return withFloorHelp(err, "leave the bump out for the bump that the changes need")
 	}
-	rt.println(changelog.NextVersion(releases, bump).Format(p.Config.VersionPrefix))
+	if c.JSON {
+		return rt.printJSON(newReleaseJSON(upcoming.Values, upcoming.Bump, inputs.Token(engine())))
+	}
+	if !upcoming.Pending {
+		rt.note("nothing to release, " + changelog.NothingToRelease(p, upcoming.EmptyChanges))
+		return nil
+	}
+	rt.println(upcoming.Values.Version)
 	return nil
-}
-
-// bump returns the bump of the argument, which auto picks from the
-// unreleased changes.
-func (c *nextCmd) bump(p *project.Project, releases []changelog.Release) (versions.Bump, error) {
-	if changelog.BumpArgument(c.Bump) != changelog.Auto {
-		return versions.Bump(c.Bump), nil
-	}
-	unreleased, err := changes.LoadUnreleased(p)
-	if err != nil {
-		return "", err
-	}
-	all := make([]changes.Change, len(unreleased.Fragments))
-	for index, fragment := range unreleased.Fragments {
-		all[index] = fragment.Change
-	}
-	return changelog.AutoReleaseBump(releases, all, p.Config)
 }
 
 type showCmd struct {
