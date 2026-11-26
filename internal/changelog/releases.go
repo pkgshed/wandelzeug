@@ -14,6 +14,7 @@ import (
 	"github.com/pkgshed/wandelzeug/internal/markdown"
 	"github.com/pkgshed/wandelzeug/internal/plural"
 	"github.com/pkgshed/wandelzeug/internal/project"
+	"github.com/pkgshed/wandelzeug/internal/snapshot"
 	"github.com/pkgshed/wandelzeug/internal/templates"
 	"github.com/pkgshed/wandelzeug/internal/versions"
 )
@@ -407,17 +408,18 @@ func fragmentChanges(fragments []changes.Fragment) []changes.Change {
 }
 
 // PlanRelease plans the release of all unreleased changes without writing
-// anything. The release name always carries the configured version
-// prefix, and its tag the configured tag prefix.
-func PlanRelease(p *project.Project, target Target, date versions.IsoDate) (ReleasePlan, error) {
-	unreleased, err := changes.LoadUnreleased(p)
+// anything, from the inputs of the snapshot alone. The release name always
+// carries the configured version prefix, and its tag the configured tag
+// prefix.
+func PlanRelease(p *project.Project, inputs snapshot.Snapshot, target Target, date versions.IsoDate) (ReleasePlan, error) {
+	unreleased, err := changes.ParseUnreleased(p, inputs.Changes)
 	if err != nil {
 		return ReleasePlan{}, err
 	}
 	if len(unreleased.Fragments) == 0 {
 		return ReleasePlan{}, nothingToRelease(p, len(unreleased.Empty))
 	}
-	document, err := Read(p)
+	document, err := ParseDocument(inputs.Changelog)
 	if err != nil {
 		return ReleasePlan{}, err
 	}
@@ -440,11 +442,11 @@ func PlanRelease(p *project.Project, target Target, date versions.IsoDate) (Rele
 		Fragments:    unreleased.Fragments,
 		EmptyChanges: unreleased.Empty,
 	}
-	return plan, plan.render(p, document, all)
+	return plan, plan.render(p, inputs, document, all)
 }
 
 // render fills in what the plan derives from the notes of the release.
-func (plan *ReleasePlan) render(p *project.Project, document Document, all []changes.Change) error {
+func (plan *ReleasePlan) render(p *project.Project, inputs snapshot.Snapshot, document Document, all []changes.Change) error {
 	var err error
 	if plan.Notes, err = RenderRelease(p, plan.Values, all); err != nil {
 		return err
@@ -469,7 +471,7 @@ func (plan *ReleasePlan) render(p *project.Project, document Document, all []cha
 	if plan.Content, err = document.InsertRelease(plan.Section, plan.Links); err != nil {
 		return err
 	}
-	plan.Updates, err = project.PlanReplacements(p.Replacements, plan.Values.View())
+	plan.Updates, err = project.PlanReplacements(p.Replacements, plan.Values.View(), inputs.ReadTarget)
 	return err
 }
 

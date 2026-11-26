@@ -8,6 +8,7 @@ import (
 	"github.com/pkgshed/wandelzeug/internal/changelog"
 	"github.com/pkgshed/wandelzeug/internal/files"
 	"github.com/pkgshed/wandelzeug/internal/release"
+	"github.com/pkgshed/wandelzeug/internal/snapshot"
 )
 
 type batchCmd struct {
@@ -36,7 +37,11 @@ func (c *batchCmd) Run(rt *runtime) error {
 	if err != nil {
 		return err
 	}
-	plan, err := changelog.PlanRelease(p, c.Target.target, rt.releaseDate(c.Date))
+	inputs, err := snapshot.Read(p)
+	if err != nil {
+		return err
+	}
+	plan, err := changelog.PlanRelease(p, inputs, c.Target.target, rt.releaseDate(c.Date))
 	if err != nil {
 		return err
 	}
@@ -80,7 +85,11 @@ func (c *releaseCmd) Run(rt *runtime) error {
 		return err
 	}
 	target := changelog.Target{Bump: changelog.BumpArgument(c.Bump)}
-	plan, err := changelog.PlanRelease(p, target, rt.releaseDate(c.Date))
+	inputs, err := snapshot.Read(p)
+	if err != nil {
+		return err
+	}
+	plan, err := changelog.PlanRelease(p, inputs, target, rt.releaseDate(c.Date))
 	if err != nil {
 		return err
 	}

@@ -184,16 +184,35 @@ type Unreleased struct {
 	Empty     []EmptyFragment
 }
 
-func readFragmentFile(path string, kinds []config.Kind) (ChangeFile, error) {
-	content, err := os.ReadFile(path)
+func parseFragmentFile(content files.Content, kinds []config.Kind) (ChangeFile, error) {
+	file, err := ParseChangeFile(content.Text, kinds)
+	if err != nil {
+		return nil, fmt.Errorf("parse %s: %w", files.Display(content.Path), err)
+	}
+	return file, nil
+}
+
+// ReadFragmentFiles reads the change files of the unreleased directory
+// into memory, in the order of their names. Other files, such as
+// .gitkeep, stay out.
+func ReadFragmentFiles(p *project.Project) ([]files.Content, error) {
+	directory := p.UnreleasedPath()
+	names, err := files.List(directory)
 	if err != nil {
 		return nil, err
 	}
-	file, err := ParseChangeFile(string(content), kinds)
-	if err != nil {
-		return nil, fmt.Errorf("parse %s: %w", files.Display(path), err)
+	var contents []files.Content
+	for _, name := range names {
+		if !IsFragmentFile(name) {
+			continue
+		}
+		content, err := files.ReadContent(filepath.Join(directory, name))
+		if err != nil {
+			return nil, err
+		}
+		contents = append(contents, content)
 	}
-	return file, nil
+	return contents, nil
 }
 
 // compareFragments orders fragments by sequence number, then by file name.
@@ -212,30 +231,31 @@ func sequenceOrder(fragment Fragment) int {
 	return fragment.Sequence
 }
 
-// LoadUnreleased reads all change files of the unreleased directory.
+// LoadUnreleased reads and parses all change files of the unreleased
+// directory.
 func LoadUnreleased(p *project.Project) (Unreleased, error) {
-	directory := p.UnreleasedPath()
-	names, err := files.List(directory)
+	contents, err := ReadFragmentFiles(p)
 	if err != nil {
 		return Unreleased{}, err
 	}
+	return ParseUnreleased(p, contents)
+}
 
+// ParseUnreleased parses change files that were read into memory, and
+// orders the changes as the changelog lists them.
+func ParseUnreleased(p *project.Project, contents []files.Content) (Unreleased, error) {
 	var unreleased Unreleased
-	for _, name := range names {
-		if !IsFragmentFile(name) {
-			continue
-		}
-		path := filepath.Join(directory, name)
-		file, err := readFragmentFile(path, p.Config.Kinds)
+	for _, content := range contents {
+		file, err := parseFragmentFile(content, p.Config.Kinds)
 		if err != nil {
 			return Unreleased{}, err
 		}
 		switch typed := file.(type) {
 		case Change:
-			sequence, numbered := FragmentSequence(name)
-			unreleased.Fragments = append(unreleased.Fragments, Fragment{Change: typed, Path: path, Sequence: sequence, Numbered: numbered})
+			sequence, numbered := FragmentSequence(filepath.Base(content.Path))
+			unreleased.Fragments = append(unreleased.Fragments, Fragment{Change: typed, Path: content.Path, Sequence: sequence, Numbered: numbered})
 		case EmptyChange:
-			unreleased.Empty = append(unreleased.Empty, EmptyFragment{EmptyChange: typed, Path: path})
+			unreleased.Empty = append(unreleased.Empty, EmptyFragment{EmptyChange: typed, Path: content.Path})
 		}
 	}
 	slices.SortFunc(unreleased.Fragments, compareFragments)

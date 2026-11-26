@@ -4,12 +4,25 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/pkgshed/wandelzeug/internal/config"
 	"github.com/pkgshed/wandelzeug/internal/files"
 	"github.com/pkgshed/wandelzeug/internal/templates"
 )
+
+// TargetPaths lists the files that the replacements change, each once, in
+// the order of the replacements.
+func TargetPaths(replacements []Replacement) []string {
+	var paths []string
+	for _, replacement := range replacements {
+		if !slices.Contains(paths, replacement.Path) {
+			paths = append(paths, replacement.Path)
+		}
+	}
+	return paths
+}
 
 // Replacement keeps a version number in another file in step with the
 // changelog, such as the version in package.json. It finds text in a file
@@ -88,10 +101,14 @@ func (r Replacement) apply(text string, view templates.View) (string, error) {
 	return r.Find.ReplaceAllLiteralString(text, r.Replace.Render(view)), nil
 }
 
+// TargetReader returns the text of a file that replacements target, and
+// whether it exists, such as files.ReadOptional or the files of a snapshot.
+type TargetReader func(path string) (string, bool, error)
+
 // updateFile reads a file and applies its replacements in their order.
-func updateFile(path string, replacements []Replacement, view templates.View) (FileUpdate, error) {
+func updateFile(path string, replacements []Replacement, view templates.View, read TargetReader) (FileUpdate, error) {
 	context := "replace in " + files.Display(path)
-	original, found, err := files.ReadOptional(path)
+	original, found, err := read(path)
 	if err != nil {
 		return FileUpdate{}, fmt.Errorf("%s: %w", context, err)
 	}
@@ -110,9 +127,9 @@ func updateFile(path string, replacements []Replacement, view templates.View) (F
 }
 
 // PlanReplacements plans the file updates of the replacements without
-// writing anything. Each file appears once, even when several
-// replacements change it.
-func PlanReplacements(replacements []Replacement, view templates.View) ([]FileUpdate, error) {
+// writing anything, from the files that the reader returns. Each file
+// appears once, even when several replacements change it.
+func PlanReplacements(replacements []Replacement, view templates.View, read TargetReader) ([]FileUpdate, error) {
 	var paths []string
 	byPath := map[string][]Replacement{}
 	for _, replacement := range replacements {
@@ -124,7 +141,7 @@ func PlanReplacements(replacements []Replacement, view templates.View) ([]FileUp
 
 	updates := make([]FileUpdate, 0, len(paths))
 	for _, path := range paths {
-		update, err := updateFile(path, byPath[path], view)
+		update, err := updateFile(path, byPath[path], view, read)
 		if err != nil {
 			return nil, err
 		}

@@ -248,16 +248,22 @@ const MissingChangelog = `no such file, run "wlz init" to create it`
 // Read reads and parses the changelog of a project. Any marker problem is
 // an error.
 func Read(p *project.Project) (Document, error) {
-	path := p.ChangelogPath()
-	text, found, err := files.ReadOptional(path)
+	content, err := files.ReadContent(p.ChangelogPath())
 	if err != nil {
 		return Document{}, err
 	}
-	if !found {
+	return ParseDocument(content)
+}
+
+// ParseDocument parses a changelog that was read into memory. A missing
+// changelog and any marker problem are errors.
+func ParseDocument(content files.Content) (Document, error) {
+	path := content.Path
+	if !content.Found {
 		return Document{}, fmt.Errorf("read %s: %s", files.Display(path), MissingChangelog)
 	}
 
-	document, problems := Parse(text)
+	document, problems := Parse(content.Text)
 	if len(problems) > 0 {
 		lines := make([]string, len(problems))
 		for index, problem := range problems {
