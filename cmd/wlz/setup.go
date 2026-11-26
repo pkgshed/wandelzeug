@@ -1,12 +1,12 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 
 	"github.com/pkgshed/wandelzeug/internal/changelog"
+	"github.com/pkgshed/wandelzeug/internal/config"
 	"github.com/pkgshed/wandelzeug/internal/files"
 	"github.com/pkgshed/wandelzeug/internal/project"
 	"github.com/pkgshed/wandelzeug/internal/setup"
@@ -20,7 +20,7 @@ type initCmd struct {
 }
 
 func (initCmd) Help() string {
-	return "Creates .changes/config.yaml, the unreleased directory, and a changelog with the release anchor. For an existing changelog, it adds the anchor below the header instead. With --import, the import picks the baseline, so --baseline does not go with it."
+	return "Creates .changes/wandelzeug.yaml, the unreleased directory, and a changelog with the release anchor. For an existing changelog, it adds the anchor below the header instead. With --import, the import picks the baseline, so --baseline does not go with it."
 }
 
 // paintAction paints what init did to a file.
@@ -125,7 +125,7 @@ func (importCmd) Run(rt *runtime) error {
 // one, and reports what happened.
 func importReleases(rt *runtime, p *project.Project) error {
 	if !p.Config.ReleaseData {
-		return errors.New("import: releaseData is off in .changes/config.yaml, turn it on to give releases data blocks")
+		return fmt.Errorf("import: releaseData is off in %s, turn it on to give releases data blocks", config.ConfigFile)
 	}
 	document, err := changelog.Read(p)
 	if err != nil {

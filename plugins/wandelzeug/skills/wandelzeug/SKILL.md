@@ -1,6 +1,6 @@
 ---
 name: wandelzeug
-description: Records user-facing changes as change files with wandelzeug, the wlz command, and words their changelog entries. Use in a repository with a .changes/config.yaml whenever a task changes something that users of the software notice, when a change needs a changelog entry, when a CI check asks for a change file, and when the user asks for a release with wlz.
+description: Records user-facing changes as change files with wandelzeug, the wlz command, and words their changelog entries. Use in a repository with a .changes/wandelzeug.yaml whenever a task changes something that users of the software notice, when a change needs a changelog entry, when a CI check asks for a change file, and when the user asks for a release with wlz.
 ---
 
 # Record changes with wandelzeug
@@ -9,7 +9,7 @@ wandelzeug keeps each change in its own Markdown file in `.changes/unreleased/` 
 
 ## Learn the rules of the project
 
-1. Find `.changes/config.yaml` in the project that you work on. In a monorepo, each project has its own `.changes` directory, and `-C DIR` runs a command for the project in `DIR`, as in `wlz new -C packages/api ...`.
+1. Find `.changes/wandelzeug.yaml` in the project that you work on. In a monorepo, each project has its own `.changes` directory, and `-C DIR` runs a command for the project in `DIR`, as in `wlz new -C packages/api ...`.
 2. Read these settings in the configuration:
    - `kinds`: the labels that you can use, the `bump` of each, and its `breaking` policy, which is `yes`, `no`, or `ask`.
    - `extraFields`: front matter entries such as a pull request number. A field with `required: true` needs a value.

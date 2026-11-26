@@ -1,15 +1,16 @@
-// Package config reads the .changes/config.yaml configuration: its
+// Package config reads the .changes/wandelzeug.yaml configuration: its
 // settings, kinds and extra fields. It fills in the defaults and reports
 // every problem with the path of its setting, as in "kinds[0].label".
 package config
 
 import (
-	"errors"
+	"fmt"
 	"math"
 	"path/filepath"
 	"regexp"
 	"strings"
 
+	"github.com/pkgshed/wandelzeug/internal/files"
 	"github.com/pkgshed/wandelzeug/internal/versions"
 )
 
@@ -18,9 +19,45 @@ import (
 // its changelog. Its parent is the project root.
 const ChangesDir = ".changes"
 
+// UnreleasedDir is the directory below .changes that holds the unreleased
+// changes.
+const UnreleasedDir = "unreleased"
+
 // ConfigFile is the configuration file, relative to the project root. It
 // marks a project root.
-var ConfigFile = filepath.Join(ChangesDir, "config.yaml")
+var ConfigFile = filepath.Join(ChangesDir, "wandelzeug.yaml")
+
+// oldConfigFile is the name of the configuration file before it named
+// wandelzeug. wlz no longer reads it, but says how to rename it.
+var oldConfigFile = filepath.Join(ChangesDir, "config.yaml")
+
+// OldNameError is a configuration file under its old name.
+type OldNameError struct {
+	// Path is the file under its old name, and NewPath the file that it
+	// should become.
+	Path    string
+	NewPath string
+}
+
+func (e *OldNameError) Error() string {
+	return files.Display(e.Path) + " is the old name of the configuration"
+}
+
+// Help says how to rename the file.
+func (e *OldNameError) Help() string {
+	return fmt.Sprintf(`rename it with "git mv %s %s"`, files.Display(e.Path), files.Display(e.NewPath))
+}
+
+// CheckOldName returns an *OldNameError when the project root holds the
+// configuration file under its old name.
+func CheckOldName(root string) error {
+	path := filepath.Join(root, oldConfigFile)
+	found, err := files.Exists(path)
+	if err != nil || !found {
+		return err
+	}
+	return &OldNameError{Path: path, NewPath: filepath.Join(root, ConfigFile)}
+}
 
 // DefaultReleaseTemplate places the three formats: the version heading,
 // then each kind with a heading and its changes, separated by blank lines.
@@ -100,8 +137,6 @@ type Replacement struct {
 // Config holds the project settings, with every default filled in. Paths
 // are relative to the project root, the directory that holds .changes.
 type Config struct {
-	// UnreleasedDir is the directory below .changes for unreleased changes.
-	UnreleasedDir string
 	// ChangelogPath is the changelog that "batch" adds releases to.
 	ChangelogPath string
 	// VersionPrefix prefixes release names and the {{version}} value.
@@ -152,7 +187,6 @@ type Config struct {
 // them out.
 func Default() Config {
 	return Config{
-		UnreleasedDir:   "unreleased",
 		ChangelogPath:   "CHANGELOG.md",
 		VersionPrefix:   "",
 		TagPrefix:       "v",
@@ -172,14 +206,46 @@ func Default() Config {
 	}
 }
 
+// ParseError is a configuration with problems, one per line, and help on
+// how to fix them, if any.
+type ParseError struct {
+	problems []string
+	help     []string
+}
+
+func (e *ParseError) Error() string {
+	return strings.Join(e.problems, "\n")
+}
+
+// Help says how to fix the problems, or is empty.
+func (e *ParseError) Help() string {
+	return strings.Join(e.help, ", and ")
+}
+
+// removedSetting is a setting that wlz no longer reads: why, and how to
+// fix the configuration.
+type removedSetting struct {
+	name   string
+	reason string
+	help   string
+}
+
+var removedSettings = []removedSetting{
+	{
+		name:   "unreleasedDir",
+		reason: "unreleased changes always live in .changes/unreleased",
+		help:   "delete the unreleasedDir line",
+	},
+}
+
 // Parse reads the YAML value of a configuration file, which yamlvalue
 // parsed. Absent and empty settings take their defaults. A configuration
-// with problems fails with every problem, one per line.
+// with problems fails with a *ParseError that holds every problem.
 func Parse(raw any) (Config, error) {
 	d := &decoder{}
 	config := d.config(raw)
 	if len(d.problems) > 0 {
-		return Config{}, errors.New(strings.Join(d.problems, "\n"))
+		return Config{}, &ParseError{problems: d.problems, help: d.help}
 	}
 	return config, nil
 }
@@ -202,7 +268,12 @@ func (d *decoder) config(raw any) Config {
 			}
 		}
 	}
-	readText("unreleasedDir", &config.UnreleasedDir)
+	for _, removed := range removedSettings {
+		if _, present := reader.optional(removed.name); present {
+			d.report(settingPath(removed.name), "removed, "+removed.reason)
+			d.help = append(d.help, removed.help)
+		}
+	}
 	readText("changelogPath", &config.ChangelogPath)
 	readText("versionPrefix", &config.VersionPrefix)
 	readText("tagPrefix", &config.TagPrefix)

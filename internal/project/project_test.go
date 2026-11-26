@@ -1,12 +1,14 @@
 package project
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 
+	"github.com/pkgshed/wandelzeug/internal/config"
 	"github.com/pkgshed/wandelzeug/internal/templates"
 	"github.com/pkgshed/wandelzeug/internal/yamlvalue"
 )
@@ -61,8 +63,8 @@ func TestInvalidTemplatesAndPathsAreRejected(t *testing.T) {
 }
 
 func TestPathsResolveAgainstTheRoot(t *testing.T) {
-	project := mustProject(t, "/project", "unreleasedDir: pending\nchangelogPath: docs/CHANGES.md\n")
-	if got := project.UnreleasedPath(); got != filepath.Join("/project", ".changes", "pending") {
+	project := mustProject(t, "/project", "changelogPath: docs/CHANGES.md\n")
+	if got := project.UnreleasedPath(); got != filepath.Join("/project", ".changes", "unreleased") {
 		t.Errorf("UnreleasedPath = %s", got)
 	}
 	if got := project.ChangelogPath(); got != filepath.Join("/project", "docs", "CHANGES.md") {
@@ -78,7 +80,7 @@ func TestOpenFindsTheNearestProjectAbove(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(root, ".changes"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, ".changes", "config.yaml"), []byte("tagPrefix: release-\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, ".changes", "wandelzeug.yaml"), []byte("tagPrefix: release-\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	nested := filepath.Join(root, "src", "deep")
@@ -99,9 +101,31 @@ func TestOpenAsksForInitOutsideAProject(t *testing.T) {
 	directory := t.TempDir()
 	t.Chdir(directory)
 	_, err := Open(directory)
-	want := `find .changes/config.yaml: none in . or above, run "wlz init" first`
+	want := `find .changes/wandelzeug.yaml: none in . or above, run "wlz init" first`
 	if err == nil || err.Error() != want {
 		t.Errorf("Open = %v, want %q", err, want)
+	}
+}
+
+func TestOpenNamesTheRenameForAConfigurationUnderItsOldName(t *testing.T) {
+	root := t.TempDir()
+	t.Chdir(root)
+	if err := os.MkdirAll(filepath.Join(root, ".changes", "unreleased"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".changes", "config.yaml"), []byte(""), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := Open(filepath.Join(root, ".changes", "unreleased"))
+	var oldName *config.OldNameError
+	if !errors.As(err, &oldName) {
+		t.Fatalf("Open = %v, want an old name error", err)
+	}
+	wantError := "find .changes/wandelzeug.yaml: .changes/config.yaml is the old name of the configuration"
+	wantHelp := `rename it with "git mv .changes/config.yaml .changes/wandelzeug.yaml"`
+	if err.Error() != wantError || oldName.Help() != wantHelp {
+		t.Errorf("Open = %q with help %q, want %q with help %q", err, oldName.Help(), wantError, wantHelp)
 	}
 }
 
@@ -111,11 +135,11 @@ func TestLoadNamesTheFileOfAProblem(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(root, ".changes"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, ".changes", "config.yaml"), []byte("colour: red\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, ".changes", "wandelzeug.yaml"), []byte("colour: red\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	_, err := Load(root)
-	want := `load .changes/config.yaml: unknown setting "colour"`
+	want := `load .changes/wandelzeug.yaml: unknown setting "colour"`
 	if err == nil || err.Error() != want {
 		t.Errorf("Load = %v, want %q", err, want)
 	}

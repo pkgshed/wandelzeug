@@ -244,7 +244,8 @@ func Load(root string) (*Project, error) {
 }
 
 // findRoot returns the nearest directory at or above the start that holds
-// a configuration file.
+// a configuration file. A directory with the configuration under its old
+// name ends the search with a *config.OldNameError.
 func findRoot(start string) (string, bool, error) {
 	for directory := start; ; {
 		found, err := files.Exists(filepath.Join(directory, config.ConfigFile))
@@ -253,6 +254,9 @@ func findRoot(start string) (string, bool, error) {
 		}
 		if found {
 			return directory, true, nil
+		}
+		if err := config.CheckOldName(directory); err != nil {
+			return "", false, err
 		}
 		parent := filepath.Dir(directory)
 		if parent == directory {
@@ -270,7 +274,7 @@ func Open(start string) (*Project, error) {
 	}
 	root, found, err := findRoot(absolute)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("find %s: %w", config.ConfigFile, err)
 	}
 	if !found {
 		return nil, fmt.Errorf(`find %s: none in %s or above, run "wlz init" first`, config.ConfigFile, files.Display(absolute))
@@ -289,7 +293,7 @@ func (p *Project) ChangesPath() string {
 
 // UnreleasedPath is the directory of the unreleased changes.
 func (p *Project) UnreleasedPath() string {
-	return resolve(p.ChangesPath(), p.Config.UnreleasedDir)
+	return filepath.Join(p.ChangesPath(), config.UnreleasedDir)
 }
 
 // ChangelogPath is the changelog of the project.

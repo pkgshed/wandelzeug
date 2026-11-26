@@ -43,14 +43,14 @@ The TypeScript versions up to 0.4.0 wrote the changelogs and change files that p
 
 ## Release wandelzeug
 
-wandelzeug tags its own releases with [semverkzeug](https://github.com/0x5a17ed/semverkzeug) 0.8.0 or later, as `tagHelper` in `.changes/config.yaml` says. To release, run the following commands on a clean checkout of `main`:
+wandelzeug tags its own releases with [semverkzeug](https://github.com/0x5a17ed/semverkzeug) 0.8.0 or later, as `tagHelper` in `.changes/wandelzeug.yaml` says. To release, run the following commands on a clean checkout of `main`:
 
 ```sh
 go run ./cmd/wlz release auto
 git push --follow-tags
 ```
 
-The release also sets the version of the Claude Code plugin in `plugins/wandelzeug/.claude-plugin/plugin.json`, through the replacements in `.changes/config.yaml`. A test checks that the plugin carries the version of the latest release. aska resolves the versions of the skill from the release tags, so don't tag the skill on its own, as in `plugins/wandelzeug/skills/wandelzeug/v1.0.0`, which would hide the release tags from aska.
+The release also sets the version of the Claude Code plugin in `plugins/wandelzeug/.claude-plugin/plugin.json`, through the replacements in `.changes/wandelzeug.yaml`. A test checks that the plugin carries the version of the latest release. aska resolves the versions of the skill from the release tags, so don't tag the skill on its own, as in `plugins/wandelzeug/skills/wandelzeug/v1.0.0`, which would hide the release tags from aska.
 
 Pushing the tag starts the release workflow in `.github/workflows/release.yaml`. It runs every check, builds an archive of `wlz` for Linux, macOS, and Windows on amd64 and arm64, and creates the GitHub release with the notes of the release from the changelog. The release carries the archives, their checksums in `SHA256SUMS`, and attestations of their build provenance. A version such as `1.0.0-rc.1` becomes a prerelease.
 

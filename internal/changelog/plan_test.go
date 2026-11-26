@@ -21,7 +21,7 @@ func releaseProject(t *testing.T, settings string, changelogLines []string, reco
 	if err := os.MkdirAll(filepath.Join(root, ".changes"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, ".changes", "config.yaml"), []byte(settings), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, ".changes", "wandelzeug.yaml"), []byte(settings), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	text := strings.Join(append([]string{"# Changelog", "", AnchorMarker(""), ""}, append(changelogLines, "")...), "\n")

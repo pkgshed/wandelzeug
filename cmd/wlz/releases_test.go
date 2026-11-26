@@ -104,8 +104,8 @@ func (w *workspace) projectWithReleases() {
 // setSetting replaces the line of a setting in the configuration.
 func (w *workspace) setSetting(key, value string) {
 	line := regexp.MustCompile(`(?m)^` + key + `: .*$`)
-	config := w.read(".changes/config.yaml")
-	w.write(".changes/config.yaml", line.ReplaceAllLiteralString(config, key+": "+jsontext.Quote(value)))
+	config := w.read(".changes/wandelzeug.yaml")
+	w.write(".changes/wandelzeug.yaml", line.ReplaceAllLiteralString(config, key+": "+jsontext.Quote(value)))
 }
 
 func (w *workspace) changeTemplates() {
@@ -173,7 +173,7 @@ func TestReleaseDataOffLeavesTheDataBlockOutUntilAnImport(t *testing.T) {
 		t.Error("a data block despite releaseData: false")
 	}
 
-	assertFails(t, w.run("import"), 1, "import: releaseData is off in .changes/config.yaml, turn it on to give releases data blocks")
+	assertFails(t, w.run("import"), 1, "import: releaseData is off in .changes/wandelzeug.yaml, turn it on to give releases data blocks")
 	w.editConfig("releaseData: false", "releaseData: true")
 	assertResult(t, w.run("import"), 0, "imported 1 release: 0.1.0\n")
 	if !strings.Contains(w.read("CHANGELOG.md"), "* Feature\n\n<!-- wlz:data date=2026-11-17 hash=") {

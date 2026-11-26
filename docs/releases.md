@@ -44,7 +44,7 @@ To check a release without changing anything, pass `--dry-run`. If tagging fails
 
 ## Choose how releases get tagged
 
-The `tagHelper` setting in `.changes/config.yaml` holds the commands that tag a release. By default, git creates an annotated tag, which it signs when the git setting `tag.gpgSign` is on:
+The `tagHelper` setting in `.changes/wandelzeug.yaml` holds the commands that tag a release. By default, git creates an annotated tag, which it signs when the git setting `tag.gpgSign` is on:
 
 ```yaml
 tagHelper:
@@ -111,7 +111,7 @@ tagTemplate: |
 
 ## Update version numbers in other files
 
-Some files repeat the version of a release, such as the `version` field in `package.json`. To have `batch` and `release` update them, list them under `replacements` in `.changes/config.yaml`:
+Some files repeat the version of a release, such as the `version` field in `package.json`. To have `batch` and `release` update them, list them under `replacements` in `.changes/wandelzeug.yaml`:
 
 ```yaml
 replacements:
@@ -130,4 +130,4 @@ When a pattern matches nothing, `batch` and `release` stop before they change an
 
 ## Projects in a monorepo
 
-Each project keeps its own `.changes` directory with its configuration in `.changes/config.yaml`. wandelzeug looks for `.changes/config.yaml` in the current directory and then in each parent directory, so you can run it anywhere inside a project. To work on another project, pass `-C DIRECTORY`.
+Each project keeps its own `.changes` directory with its configuration in `.changes/wandelzeug.yaml`. wandelzeug looks for `.changes/wandelzeug.yaml` in the current directory and then in each parent directory, so you can run it anywhere inside a project. To work on another project, pass `-C DIRECTORY`.

@@ -45,7 +45,7 @@ Older history from before wandelzeug.
 
 The anchor `<!-- wlz:releases -->` marks where releases go: `batch` inserts each new release directly below it, so the newest release comes first. Each release sits between `BEGIN` and `END` markers that name its version, which is how `latest`, `next`, and `show` find releases without parsing headings. The changelog changes only when you release, so branches don't conflict over it. The header above the anchor is yours, and `init` writes the one shown here into a new changelog.
 
-The `wlz:data` comment at the bottom of a release is its data block. Its first line holds the date and a hash of the notes as wandelzeug rendered them. Below that come the changes as their change files had them, grouped by kind. It lets `wlz render` render the release again. To leave it out of new releases, set `releaseData` to `false` in `.changes/config.yaml`. The `wlz:links` markers enclose the link definitions that wandelzeug manages. Definitions outside them belong to you.
+The `wlz:data` comment at the bottom of a release is its data block. Its first line holds the date and a hash of the notes as wandelzeug rendered them. Below that come the changes as their change files had them, grouped by kind. It lets `wlz render` render the release again. To leave it out of new releases, set `releaseData` to `false` in `.changes/wandelzeug.yaml`. The `wlz:links` markers enclose the link definitions that wandelzeug manages. Definitions outside them belong to you.
 
 ## Render past releases again
 
@@ -106,7 +106,7 @@ The default settings follow [Keep a Changelog 1.1.0](https://keepachangelog.com/
 
 Templates use [Mustache](https://mustache.github.io/mustache.5.html) without HTML escaping, so Markdown such as `&` or `` ` `` passes through unchanged. `{{name}}` inserts a value, and a section such as `{{#pr}}...{{/pr}}` renders only when the value is set. A missing value renders empty. For example, `{{#pr}}{{pr}}-{{/pr}}{{kind}}-{{title}}` yields `001-k7m2q-42-added-support-for-toml-config.md` with a `pr` value and `001-k7m2q-added-support-for-toml-config.md` without one. A boolean value works as a switch, as `breaking` does in `{{#breaking}}**Breaking:** {{/breaking}}`.
 
-The following settings in `.changes/config.yaml` are templates:
+The following settings in `.changes/wandelzeug.yaml` are templates:
 
 | Setting | Default | Values |
 |---------|---------|--------|

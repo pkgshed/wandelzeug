@@ -52,11 +52,7 @@ func describeOffboarding(paint palette, plan offboard.Plan, words offboardWordin
 	}
 
 	lines := describeChangelogOutcome(paint, plan.Changelog, words)
-	lines = append(lines, paint.removal(words.remove)+" "+paint.path(plan.ChangesPath)+withPending)
-	if plan.OutsideUnreleased != "" {
-		lines = append(lines, fmt.Sprintf("%s %s, the unreleased directory outside %s", paint.muted(words.keep), paint.path(plan.OutsideUnreleased), paint.path(plan.ChangesPath)))
-	}
-	return lines
+	return append(lines, paint.removal(words.remove)+" "+paint.path(plan.ChangesPath)+withPending)
 }
 
 func (c *offboardCmd) Run(rt *runtime) error {

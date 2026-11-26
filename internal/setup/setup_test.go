@@ -158,7 +158,7 @@ func TestInitProjectSetsUpAProjectOnce(t *testing.T) {
 		actions = append(actions, string(result.Action)+" "+relative)
 	}
 	want := []string{
-		"created .changes/config.yaml",
+		"created .changes/wandelzeug.yaml",
 		"created .changes/unreleased/.gitkeep",
 		"created .changes/.gitignore",
 		"created CHANGELOG.md",
@@ -172,7 +172,7 @@ func TestInitProjectSetsUpAProjectOnce(t *testing.T) {
 	}
 
 	_, err = InitProject(root, Options{})
-	if err == nil || err.Error() != "init: .changes/config.yaml exists already" {
+	if err == nil || err.Error() != "init: .changes/wandelzeug.yaml exists already" {
 		t.Errorf("second InitProject = %v", err)
 	}
 }

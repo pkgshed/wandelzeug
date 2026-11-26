@@ -138,11 +138,11 @@ func (w *workspace) exists(name string) bool {
 // editConfig replaces text in the configuration that init wrote.
 func (w *workspace) editConfig(search, replacement string) {
 	w.t.Helper()
-	config := w.read(".changes/config.yaml")
+	config := w.read(".changes/wandelzeug.yaml")
 	if !strings.Contains(config, search) {
 		w.t.Fatalf("the configuration lacks %q", search)
 	}
-	w.write(".changes/config.yaml", strings.Replace(config, search, replacement, 1))
+	w.write(".changes/wandelzeug.yaml", strings.Replace(config, search, replacement, 1))
 }
 
 func (w *workspace) git(args ...string) string {

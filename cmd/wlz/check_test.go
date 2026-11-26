@@ -67,7 +67,7 @@ func TestNewEmptyRecordsAnEmptyChangeWithAnOptionalReason(t *testing.T) {
 func TestAnEmptyChangeSatisfiesCheckSinceAndCountsOnItsOwn(t *testing.T) {
 	w := newWorkspace(t)
 	w.mustRun("init")
-	w.write(".changes/config.yaml", prFieldConfig)
+	w.write(".changes/wandelzeug.yaml", prFieldConfig)
 	w.startRepository()
 	w.git("switch", "--quiet", "--create", "feature")
 	w.mustRun("new", "--empty", "--reason", "CI only")
