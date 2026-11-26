@@ -80,7 +80,7 @@ func TestBatchDropsEmptyChangesAndRefusesToReleaseOnlyThem(t *testing.T) {
 	w.mustRun("init")
 	w.mustRun("new", "--empty")
 
-	assertFails(t, w.run("batch", "minor"), 1, "batch: no notable changes in .changes/unreleased, only 1 empty change")
+	assertFails(t, w.run("batch", "minor"), 3, "batch: no notable changes in .changes/unreleased, only 1 empty change")
 	if files := w.unreleasedFiles(); !reflect.DeepEqual(files, []string{".gitkeep", "001-<id>-empty.md"}) {
 		t.Errorf("files = %q", files)
 	}

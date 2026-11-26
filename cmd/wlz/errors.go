@@ -15,6 +15,14 @@ const usageHelp = `run "wlz --help" for usage`
 const (
 	exitFailure = 1
 	exitUsage   = 2
+	// exitNothingToRelease is a batch without notable changes.
+	exitNothingToRelease = 3
+	// exitStateMismatch is a batch whose inputs changed since the state
+	// token that it expects.
+	exitStateMismatch = 4
+	// exitVersionMismatch is a batch that would release another version
+	// than the one that it expects.
+	exitVersionMismatch = 5
 	// exitBelowFloor is an explicit bump below the bump that the
 	// unreleased changes need.
 	exitBelowFloor = 6
@@ -22,15 +30,55 @@ const (
 
 // exitStatus is the exit status of a failed command.
 func exitStatus(err error) int {
-	var belowFloor *changelog.BelowFloorError
+	var (
+		nothing         *changelog.NothingToReleaseError
+		stateMismatch   *stateMismatchError
+		versionMismatch *versionMismatchError
+		belowFloor      *changelog.BelowFloorError
+	)
 	switch {
 	case isUsageError(err):
 		return exitUsage
+	case errors.As(err, &nothing):
+		return exitNothingToRelease
+	case errors.As(err, &stateMismatch):
+		return exitStateMismatch
+	case errors.As(err, &versionMismatch):
+		return exitVersionMismatch
 	case errors.As(err, &belowFloor):
 		return exitBelowFloor
 	}
 	return exitFailure
 }
+
+// replanHelp says how to recover from a batch whose plan went stale.
+const replanHelp = `plan again with "wlz next --json", and pass on its state and version`
+
+// stateMismatchError is a batch whose inputs no longer match the state
+// token that it expects.
+type stateMismatchError struct {
+	expected string
+	found    string
+}
+
+func (e *stateMismatchError) Error() string {
+	return fmt.Sprintf("batch: the inputs changed since the plan, the state is %s instead of %s", e.found, e.expected)
+}
+
+func (e *stateMismatchError) Help() string { return replanHelp }
+
+// versionMismatchError is a batch that would release another version than
+// the one that it expects.
+type versionMismatchError struct {
+	expected string
+	found    string
+}
+
+func (e *versionMismatchError) Error() string {
+	return fmt.Sprintf("batch: the release would be %s instead of %s", e.found, e.expected)
+}
+
+func (e *versionMismatchError) Help() string { return replanHelp }
 
 // withFloorHelp adds help to an error about a bump below the floor, which
 // says what the command takes instead.

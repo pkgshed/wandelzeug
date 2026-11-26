@@ -4,7 +4,7 @@ This guide covers how wandelzeug picks versions, how `wlz release` commits and t
 
 ## Versions
 
-`batch` takes either a semantic version, such as `1.4.0`, or a bump: `major`, `minor`, `patch`, or `auto`. The `auto` bump picks the most significant bump among the unreleased changes: a breaking change bumps the major version, and any other change bumps as its kind says, see [Breaking changes](changes.md#breaking-changes). Bumps start from the latest stable release in the changelog, or from the baseline, and skip prereleases. New releases carry the configured `versionPrefix`, which defaults to none, so a release is named like `1.4.0`. A release is dated today in UTC, so the date is the same on every machine. To give it another date, pass `--date YYYY-MM-DD`.
+Without a target, `batch` takes the most significant bump among the unreleased changes, as the bump `auto` does: a breaking change bumps the major version, and any other change bumps as its kind says, see [Breaking changes](changes.md#breaking-changes). A bump, `major`, `minor`, or `patch`, overrides that, and a semantic version, such as `1.4.0`, names the release itself. Bumps start from the latest stable release in the changelog, or from the baseline, and skip prereleases. New releases carry the configured `versionPrefix`, which defaults to none, so a release is named like `1.4.0`. A release is dated today in UTC, so the date is the same on every machine. To give it another date, pass `--date YYYY-MM-DD`.
 
 To see a version without writing anything, use one of the following commands:
 
@@ -140,6 +140,7 @@ A release orchestrator can leave the version to wandelzeug. It asks for the next
 |---|---|
 | Plan | `wlz next --json` |
 | Latest | `wlz latest --json` |
+| Write | `wlz batch --expect-state STATE [--expect-version VERSION] --json` |
 
 An orchestrator never works out a version or a bump on its own. When it overrides the bump, it passes the same override, such as `minor`, to every command.
 
@@ -173,6 +174,21 @@ Nothing to release is a value, not an error: `version`, `tag`, and `bump` are `n
 
 Before the first release and without a baseline, both fields are `null`, and the command exits with status 0.
 
+### Write the release
+
+`wlz batch --expect-state STATE` writes the release only when the inputs still have the state token of the plan. It reads the inputs once, compares their token, and renders the release from the same bytes, so the release is the one that the plan predicted:
+
+```sh
+wlz batch --expect-state "$STATE" --expect-version "$VERSION" --json
+```
+
+- When the inputs changed since the plan, for example because a change file arrived, the command fails with exit status 4 and changes nothing.
+- With `--expect-version`, a release that would get another version fails with exit status 5 and changes nothing.
+- With nothing to release, the command fails with exit status 3.
+- With `--json`, it prints the same object as `next --json`. Its `state` is the token of the inputs that the release consumed, the one that `--expect-state` names. To get the state after the release, run `wlz next --json` again.
+
+The same inputs give the same changelog, byte for byte. `wlz batch VERSION` with a semantic version still works, but it isn't part of the contract.
+
 ### State token
 
 The state token, such as `wlz1:OUhjG2e8jv3KpN0xGd5gq4fR7uDqXbSs1-L9mA2cZtY`, is opaque: store it and pass it back, but don't parse it or build one. It covers every input that can change what a release writes: the configuration, the changelog, the unreleased change files, and the files of the replacements. It also covers the name and the version of wandelzeug, so a token from another version never matches. Times, git, and the environment stay out, because they don't change what a release writes.
@@ -184,4 +200,7 @@ The state token, such as `wlz1:OUhjG2e8jv3KpN0xGd5gq4fR7uDqXbSs1-L9mA2cZtY`, is 
 | 0 | Success, including nothing to release for `next` |
 | 1 | Any other failure |
 | 2 | A mistake in the command line |
+| 3 | `batch` has nothing to release |
+| 4 | `batch` found another state than `--expect-state` names |
+| 5 | `batch` would release another version than `--expect-version` names |
 | 6 | An explicit bump below the bump that the unreleased changes need |

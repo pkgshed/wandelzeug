@@ -442,8 +442,17 @@ func NothingToRelease(p *project.Project, empty int) string {
 	return fmt.Sprintf("no notable changes in %s, only %s", directory, plural.Count(empty, "empty change"))
 }
 
+// NothingToReleaseError is a release without notable changes.
+type NothingToReleaseError struct {
+	Reason string
+}
+
+func (e *NothingToReleaseError) Error() string {
+	return "batch: " + e.Reason
+}
+
 func nothingToRelease(p *project.Project, empty int) error {
-	return errors.New("batch: " + NothingToRelease(p, empty))
+	return &NothingToReleaseError{Reason: NothingToRelease(p, empty)}
 }
 
 func fragmentChanges(fragments []changes.Fragment) []changes.Change {

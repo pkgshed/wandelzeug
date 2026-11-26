@@ -49,8 +49,7 @@ func TestMalformedCommandLinesAreUsageErrors(t *testing.T) {
 	}{
 		{[]string{"frobnicate"}, "unexpected argument frobnicate"},
 		{[]string{"relase", "minor"}, `did you mean "release"?`},
-		{[]string{"batch"}, `expected "<target>"`},
-		{[]string{"batch", "1.0"}, `<target>: expected a semantic version or one of: major, minor, patch, auto, but got "1.0"`},
+		{[]string{"batch", "1.0"}, `[<target>]: expected a semantic version or one of: major, minor, patch, auto, but got "1.0"`},
 		{[]string{"next", "huge"}, `[<bump>] must be one of "major","minor","patch","auto" but got "huge"`},
 		{[]string{"latest", "--nope"}, "unknown flag --nope"},
 		{[]string{"init", "--repository", "codeberg.org/o/r"}, `--repository: expected an http or https address, but got "codeberg.org/o/r"`},

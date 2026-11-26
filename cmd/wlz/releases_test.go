@@ -40,7 +40,7 @@ func TestAnExplicitBumpBelowTheFloorFailsWithStatus6(t *testing.T) {
 
 	got := w.run("batch", "patch", "--date", "2026-11-17")
 	want := "error: the bump patch is below minor, which .changes/unreleased/001-<id>-added-feature.md needs as a change of kind \"Added\"\n" +
-		"  help: use auto for the bump that the changes need\n"
+		"  help: leave the bump out for the bump that the changes need\n"
 	if got.status != 6 || masked(got.stderr) != want {
 		t.Errorf("batch patch = %d, stderr %q, want 6 and %q", got.status, got.stderr, want)
 	}
