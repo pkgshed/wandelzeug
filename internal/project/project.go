@@ -291,6 +291,13 @@ func Open(start string) (*Project, error) {
 // recorded.
 const DraftFile = ".draft.md"
 
+// GitignoreFile is the file in .changes that "wlz init" writes, with
+// GitignoreContent, when the directory has none.
+const GitignoreFile = ".gitignore"
+
+// GitignoreContent keeps the draft of "new --edit" out of version control.
+const GitignoreContent = "# The draft that \"wlz new --edit\" keeps until the change is recorded.\n/" + DraftFile + "\n"
+
 // ChangesPath is the .changes directory of the project.
 func (p *Project) ChangesPath() string {
 	return filepath.Join(p.Root, config.ChangesDir)

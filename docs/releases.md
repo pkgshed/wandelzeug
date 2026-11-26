@@ -210,7 +210,7 @@ The same inputs give the same changelog, byte for byte. wandelzeug dates the rel
 
 ### State token
 
-The state token, such as `wlz1:OUhjG2e8jv3KpN0xGd5gq4fR7uDqXbSs1-L9mA2cZtY`, is opaque: store it and pass it back, but don't parse it or build one. It covers every input that can change what a release writes: the configuration, the changelog, the unreleased change files, and the files of the replacements. It also covers the name and the version of wandelzeug, so a token from another version never matches. Times, git, and the environment stay out, because they don't change what a release writes.
+The state token, such as `wlz1:OUhjG2e8jv3KpN0xGd5gq4fR7uDqXbSs1-L9mA2cZtY`, is opaque: store it and pass it back, but don't parse it or build one. It covers every input that can change what a release writes: the configuration, the changelog, the unreleased change files, and the files of the replacements. It also covers the name and the version of wandelzeug, so a token from another version never matches. Times, git, the environment, and the entries of other tools in `.changes` stay out, because they don't change what a release writes, see [The `.changes` directory](changes.md#the-changes-directory).
 
 ### Exit statuses
 
