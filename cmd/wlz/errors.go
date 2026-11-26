@@ -3,10 +3,44 @@ package main
 import (
 	"errors"
 	"fmt"
+
+	"github.com/pkgshed/wandelzeug/internal/changelog"
 )
 
 // usageHelp is the help below a mistake in how the command line was used.
 const usageHelp = `run "wlz --help" for usage`
+
+// The exit statuses of wlz. Orchestrators branch on them, so they stay
+// stable.
+const (
+	exitFailure = 1
+	exitUsage   = 2
+	// exitBelowFloor is an explicit bump below the bump that the
+	// unreleased changes need.
+	exitBelowFloor = 6
+)
+
+// exitStatus is the exit status of a failed command.
+func exitStatus(err error) int {
+	var belowFloor *changelog.BelowFloorError
+	switch {
+	case isUsageError(err):
+		return exitUsage
+	case errors.As(err, &belowFloor):
+		return exitBelowFloor
+	}
+	return exitFailure
+}
+
+// withFloorHelp adds help to an error about a bump below the floor, which
+// says what the command takes instead.
+func withFloorHelp(err error, help string) error {
+	var belowFloor *changelog.BelowFloorError
+	if !errors.As(err, &belowFloor) {
+		return err
+	}
+	return &reportedError{err: err, help: help}
+}
 
 // problem is something wrong in a file, which a command found.
 type problem struct {

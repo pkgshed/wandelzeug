@@ -152,28 +152,38 @@ func TestACheckThatFailsChangesNothing(t *testing.T) {
 	w := newWorkspace(t)
 	helper := w.projectWithFakeHelper()
 	t.Setenv("FAIL_CHECK", "1")
-	assertFails(t, w.run("release", "patch"), 1, `tag helper check: "sh" exited with status 1`)
+	assertFails(t, w.run("release", "minor"), 1, `tag helper check: "sh" exited with status 1`)
 	if calls := helper.calls(t); len(calls) != 1 || w.headSubject() != "base" {
 		t.Errorf("calls = %q, subject = %q", calls, w.headSubject())
 	}
 	w.assertClean()
 }
 
+func TestReleaseForceAllowsABumpBelowTheFloor(t *testing.T) {
+	w := newWorkspace(t)
+	w.projectWithFakeHelper()
+	assertFails(t, w.run("release", "patch", "--date", "2026-11-17"), 6, "help: release with auto, or pass --force to release with the bump anyway")
+	got := w.mustRun("release", "patch", "--force", "--date", "2026-11-17")
+	if !strings.HasPrefix(got.stdout, "released 0.0.1 in commit ") {
+		t.Errorf("release patch --force = %q", got.stdout)
+	}
+}
+
 func TestAFailedCreationNamesTheCommitKeepsTheMessageAndShowsTheCommand(t *testing.T) {
 	w := newWorkspace(t)
 	w.projectWithFakeHelper()
 	t.Setenv("FAIL_TAG", "1")
-	got := w.run("release", "patch")
-	pattern := regexp.MustCompile(`The release commit [0-9a-f]+ stays untagged, and the tag message stays in (\S+message\.txt)\. Fix the problem, then tag the commit, for example with: sh \S+helper\.sh create patch v0\.0\.1 [0-9a-f]{40} \S+message\.txt`)
+	got := w.run("release", "minor")
+	pattern := regexp.MustCompile(`The release commit [0-9a-f]+ stays untagged, and the tag message stays in (\S+message\.txt)\. Fix the problem, then tag the commit, for example with: sh \S+helper\.sh create minor v0\.1\.0 [0-9a-f]{40} \S+message\.txt`)
 	match := pattern.FindStringSubmatch(got.stderr)
 	if got.status != 1 || match == nil {
 		t.Fatalf("result = %d, %q", got.status, got.stderr)
 	}
 	message, err := os.ReadFile(match[1])
-	if err != nil || !strings.HasPrefix(string(message), "release v0.0.1\n") {
+	if err != nil || !strings.HasPrefix(string(message), "release v0.1.0\n") {
 		t.Errorf("message = %q, %v", message, err)
 	}
-	if subject := w.headSubject(); subject != "release 0.0.1" {
+	if subject := w.headSubject(); subject != "release 0.1.0" {
 		t.Errorf("subject = %q", subject)
 	}
 }

@@ -24,7 +24,7 @@ Semantic Versioning reserves versions below 1.0.0 for initial development, where
 
 With `minor-capped`, a release with a breaking change goes from 0.3.0 to 0.4.0 instead of 1.0.0. `shifted` follows how Cargo and the caret ranges of npm read 0.y.z versions, where the minor version marks incompatible changes. `literal` applies the bumps as they are, so a breaking change releases 1.0.0.
 
-From 1.0.0 on, every strategy bumps as the changes say. An explicit bump always applies as given, so to release 1.0.0, run `wlz release major` or `wlz batch 1.0.0`. The `{{bump}}` value of the tag helper holds the bump after the strategy, see [Choose how releases get tagged](#choose-how-releases-get-tagged).
+From 1.0.0 on, every strategy bumps as the changes say. An explicit bump applies as given when it's at least the bump that `auto` picks, the floor, so to release 1.0.0, run `wlz release major` or `wlz batch 1.0.0`. A bump below the floor, such as `patch` for an added feature, fails with exit status 6 and names the change file that needs more. To release with such a bump anyway, pass `--force` to `release`. The `{{bump}}` value of the tag helper holds the bump after the strategy, see [Choose how releases get tagged](#choose-how-releases-get-tagged).
 
 ## Release and tag
 

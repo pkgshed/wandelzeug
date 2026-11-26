@@ -11,6 +11,7 @@ import (
 	"github.com/pkgshed/wandelzeug/internal/changes"
 	"github.com/pkgshed/wandelzeug/internal/config"
 	"github.com/pkgshed/wandelzeug/internal/files"
+	"github.com/pkgshed/wandelzeug/internal/jsontext"
 	"github.com/pkgshed/wandelzeug/internal/markdown"
 	"github.com/pkgshed/wandelzeug/internal/plural"
 	"github.com/pkgshed/wandelzeug/internal/project"
@@ -89,6 +90,48 @@ func bumpBase(releases []Release) versions.Version {
 // released yet.
 func NextVersion(releases []Release, bump versions.Bump) versions.Version {
 	return bumpBase(releases).Raise(bump)
+}
+
+// bumpRank is the place of a bump among versions.Bumps, so a lower rank is
+// a more significant bump.
+func bumpRank(bump versions.Bump) int {
+	return slices.Index(versions.Bumps, bump)
+}
+
+// BelowFloorError is an explicit bump below the bump that the unreleased
+// changes need, the floor. It names the change file that needs the floor.
+type BelowFloorError struct {
+	Bump  versions.Bump
+	Floor versions.Bump
+	// Fragment is the first change, in changelog order, that needs the
+	// floor.
+	Fragment changes.Fragment
+}
+
+func (e *BelowFloorError) Error() string {
+	reason := "as a change of kind " + jsontext.Quote(e.Fragment.Kind)
+	if e.Fragment.Breaking {
+		reason = "as a breaking change"
+	}
+	return fmt.Sprintf("the bump %s is below %s, which %s needs %s", e.Bump, e.Floor, files.Display(e.Fragment.Path), reason)
+}
+
+// checkFloor fails with a *BelowFloorError when an explicit bump is below
+// the bump that "auto" would pick, after the bump strategy. Changes whose
+// kinds have no bump set no floor.
+func checkFloor(bump versions.Bump, fragments []changes.Fragment, releases []Release, settings config.Config) error {
+	floor, err := AutoReleaseBump(releases, fragmentChanges(fragments), settings)
+	if err != nil || bumpRank(bump) <= bumpRank(floor) {
+		return nil
+	}
+	base := bumpBase(releases)
+	for _, fragment := range fragments {
+		needed := versions.ApplyBumpStrategy(changeBump(fragment.Change, settings.Kinds), base, settings.BumpStrategy)
+		if needed == floor {
+			return &BelowFloorError{Bump: bump, Floor: floor, Fragment: fragment}
+		}
+	}
+	return nil
 }
 
 // AutoReleaseBump is the bump of "auto": the most significant bump among
@@ -407,11 +450,22 @@ func fragmentChanges(fragments []changes.Fragment) []changes.Change {
 	return all
 }
 
+// ReleaseRequest is what a release asks for.
+type ReleaseRequest struct {
+	Target Target
+	Date   versions.IsoDate
+	// BelowFloor lets an explicit bump go below the bump that the
+	// unreleased changes need, as "wlz release --force" does.
+	BelowFloor bool
+}
+
 // PlanRelease plans the release of all unreleased changes without writing
 // anything, from the inputs of the snapshot alone. The release name always
 // carries the configured version prefix, and its tag the configured tag
-// prefix.
-func PlanRelease(p *project.Project, inputs snapshot.Snapshot, target Target, date versions.IsoDate) (ReleasePlan, error) {
+// prefix. An explicit bump below the floor fails with a *BelowFloorError,
+// unless the request allows it.
+func PlanRelease(p *project.Project, inputs snapshot.Snapshot, request ReleaseRequest) (ReleasePlan, error) {
+	target := request.Target
 	unreleased, err := changes.ParseUnreleased(p, inputs.Changes)
 	if err != nil {
 		return ReleasePlan{}, err
@@ -426,6 +480,12 @@ func PlanRelease(p *project.Project, inputs snapshot.Snapshot, target Target, da
 
 	all := fragmentChanges(unreleased.Fragments)
 	releases := document.KnownReleases()
+	isExplicitBump := target.Bump != "" && target.Bump != Auto
+	if isExplicitBump && !request.BelowFloor {
+		if err := checkFloor(versions.Bump(target.Bump), unreleased.Fragments, releases, p.Config); err != nil {
+			return ReleasePlan{}, err
+		}
+	}
 	version, bump, err := resolveTarget(target, releases, all, p.Config)
 	if err != nil {
 		return ReleasePlan{}, err
@@ -438,7 +498,7 @@ func PlanRelease(p *project.Project, inputs snapshot.Snapshot, target Target, da
 		Path:         p.ChangelogPath(),
 		Version:      version,
 		Bump:         bump,
-		Values:       NewReleaseValues(p.Config, version, date, releases),
+		Values:       NewReleaseValues(p.Config, version, request.Date, releases),
 		Fragments:    unreleased.Fragments,
 		EmptyChanges: unreleased.Empty,
 	}

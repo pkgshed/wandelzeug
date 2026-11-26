@@ -1,6 +1,7 @@
 package changelog
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -49,7 +50,7 @@ func planFromDisk(t *testing.T, p *project.Project, target Target) (ReleasePlan,
 	if err != nil {
 		t.Fatal(err)
 	}
-	return PlanRelease(p, inputs, target, "2026-11-17")
+	return PlanRelease(p, inputs, ReleaseRequest{Target: target, Date: "2026-11-17"})
 }
 
 func planFor(t *testing.T, p *project.Project, target string) ReleasePlan {
@@ -180,6 +181,33 @@ func TestBatchRefusesAnEmptyUnreleasedDirectory(t *testing.T) {
 	parsed, _ := ParseTarget("patch")
 	_, err := planFromDisk(t, p, parsed)
 	if err == nil || !strings.Contains(err.Error(), "no unreleased changes") {
+		t.Errorf("PlanRelease = %v", err)
+	}
+}
+
+func TestTheFloorNamesTheFirstChangeThatNeedsIt(t *testing.T) {
+	p := releaseProject(t, "", []string{BeginMarker("1.2.0"), EndMarker("1.2.0")}, change("Fixed", "* Crash"), change("Added", "* Feature"))
+	parsed, _ := ParseTarget("patch")
+	_, err := planFromDisk(t, p, parsed)
+	var belowFloor *BelowFloorError
+	if !errors.As(err, &belowFloor) {
+		t.Fatalf("PlanRelease = %v, want a floor error", err)
+	}
+	if belowFloor.Floor != "minor" || belowFloor.Fragment.Kind != "Added" {
+		t.Errorf("floor = %s from a change of kind %s, want minor from Added", belowFloor.Floor, belowFloor.Fragment.Kind)
+	}
+	for _, target := range []string{"minor", "major", "auto"} {
+		parsed, _ := ParseTarget(target)
+		if _, err := planFromDisk(t, p, parsed); err != nil {
+			t.Errorf("%s: PlanRelease = %v", target, err)
+		}
+	}
+}
+
+func TestKindsWithoutABumpSetNoFloor(t *testing.T) {
+	p := releaseProject(t, "kinds: [Notes]\n", nil, change("Notes", "* A note"))
+	parsed, _ := ParseTarget("patch")
+	if _, err := planFromDisk(t, p, parsed); err != nil {
 		t.Errorf("PlanRelease = %v", err)
 	}
 }

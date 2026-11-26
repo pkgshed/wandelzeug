@@ -41,9 +41,10 @@ func (c *batchCmd) Run(rt *runtime) error {
 	if err != nil {
 		return err
 	}
-	plan, err := changelog.PlanRelease(p, inputs, c.Target.target, rt.releaseDate(c.Date))
+	request := changelog.ReleaseRequest{Target: c.Target.target, Date: rt.releaseDate(c.Date)}
+	plan, err := changelog.PlanRelease(p, inputs, request)
 	if err != nil {
-		return err
+		return withFloorHelp(err, "use auto for the bump that the changes need")
 	}
 	if c.DryRun {
 		printPlannedRelease(rt.stdout, plan)
@@ -73,6 +74,7 @@ type releaseCmd struct {
 	Bump   string     `arg:"" name:"bump" enum:"major,minor,patch,auto" placeholder:"BUMP" help:"major, minor, patch, or auto for the largest bump among the kinds of the unreleased changes."`
 	Date   *dateValue `placeholder:"DATE" help:"Release date as YYYY-MM-DD (default: today in UTC)."`
 	DryRun bool       `short:"n" name:"dry-run" help:"Check the tag and print the release, but change nothing."`
+	Force  bool       `help:"Release with an explicit bump even when it is below the bump that the unreleased changes need."`
 }
 
 func (releaseCmd) Help() string {
@@ -84,14 +86,18 @@ func (c *releaseCmd) Run(rt *runtime) error {
 	if err != nil {
 		return err
 	}
-	target := changelog.Target{Bump: changelog.BumpArgument(c.Bump)}
 	inputs, err := snapshot.Read(p)
 	if err != nil {
 		return err
 	}
-	plan, err := changelog.PlanRelease(p, inputs, target, rt.releaseDate(c.Date))
+	request := changelog.ReleaseRequest{
+		Target:     changelog.Target{Bump: changelog.BumpArgument(c.Bump)},
+		Date:       rt.releaseDate(c.Date),
+		BelowFloor: c.Force,
+	}
+	plan, err := changelog.PlanRelease(p, inputs, request)
 	if err != nil {
-		return err
+		return withFloorHelp(err, "release with auto, or pass --force to release with the bump anyway")
 	}
 
 	if c.DryRun {

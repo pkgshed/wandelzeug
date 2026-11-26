@@ -46,7 +46,7 @@ type cli struct {
 }
 
 // bumpExplanation says how bumps work, for the commands that take one.
-const bumpExplanation = "A bump starts from the latest stable release in the changelog, or from the baseline, and skips prereleases. While that release is 0.y.z, the bumpStrategy setting adjusts the bump of auto."
+const bumpExplanation = "A bump starts from the latest stable release in the changelog, or from the baseline, and skips prereleases. While that release is 0.y.z, the bumpStrategy setting adjusts the bump of auto. An explicit bump must be at least the bump that auto picks, or the command fails with exit status 6."
 
 const description = `Records changes as Markdown files with YAML front matter and adds them to the changelog as releases.
 
@@ -120,7 +120,7 @@ func isUsageError(err error) bool {
 }
 
 // report prints an error on stderr and returns the exit status: 0 without
-// an error, 2 for a usage error, and 1 otherwise.
+// an error, and the status that exitStatus picks otherwise.
 func report(rt *runtime, err error) int {
 	if err == nil {
 		return 0
@@ -128,10 +128,7 @@ func report(rt *runtime, err error) int {
 	for _, line := range describeError(rt.errorPalette(), err) {
 		fmt.Fprintln(rt.stderr, line)
 	}
-	if isUsageError(err) {
-		return 2
-	}
-	return 1
+	return exitStatus(err)
 }
 
 // helpCmd shows the help of a command, as "wlz COMMAND --help" does.
