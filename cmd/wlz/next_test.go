@@ -3,6 +3,7 @@ package main
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/pkgshed/wandelzeug/internal/terminal"
 )
@@ -27,7 +28,7 @@ func TestNextWithoutABumpTakesTheBumpThatTheChangesNeed(t *testing.T) {
 func TestNextJSONPrintsTheReleaseAndTheStateCompactly(t *testing.T) {
 	w := onBaseline(t)
 	w.mustRun("new", "-k", "Added", "-b", "* Feature")
-	want := `{"version":"1.5.0","tag":"v1.5.0","bump":"minor","previousVersion":"1.4.2","previousTag":"v1.4.2","state":"` + w.token() + `"}` + "\n"
+	want := `{"version":"1.5.0","tag":"v1.5.0","date":"2026-11-17","bump":"minor","previousVersion":"1.4.2","previousTag":"v1.4.2","state":"` + w.token() + `"}` + "\n"
 	got := w.run("next", "--json")
 	if got.status != 0 || got.stdout != want || got.stderr != "" {
 		t.Errorf("next --json = %+v, want %q", got, want)
@@ -37,7 +38,7 @@ func TestNextJSONPrintsTheReleaseAndTheStateCompactly(t *testing.T) {
 	}
 
 	override := w.run("next", "major", "--json")
-	if !strings.HasPrefix(override.stdout, `{"version":"2.0.0","tag":"v2.0.0","bump":"major",`) {
+	if !strings.HasPrefix(override.stdout, `{"version":"2.0.0","tag":"v2.0.0","date":"2026-11-17","bump":"major",`) {
 		t.Errorf("next major --json = %q", override.stdout)
 	}
 }
@@ -45,12 +46,12 @@ func TestNextJSONPrintsTheReleaseAndTheStateCompactly(t *testing.T) {
 func TestNothingToReleaseIsAValue(t *testing.T) {
 	w := newWorkspace(t)
 	w.mustRun("init")
-	want := `{"version":null,"tag":null,"bump":null,"previousVersion":null,"previousTag":null,"state":"` + w.token() + `"}` + "\n"
+	want := `{"version":null,"tag":null,"date":null,"bump":null,"previousVersion":null,"previousTag":null,"state":"` + w.token() + `"}` + "\n"
 	assertResult(t, w.run("next", "--json"), 0, want)
 
 	based := onBaseline(t)
 	based.mustRun("new", "--empty")
-	want = `{"version":null,"tag":null,"bump":null,"previousVersion":"1.4.2","previousTag":"v1.4.2","state":"` + based.token() + `"}` + "\n"
+	want = `{"version":null,"tag":null,"date":null,"bump":null,"previousVersion":"1.4.2","previousTag":"v1.4.2","state":"` + based.token() + `"}` + "\n"
 	got := based.run("next", "minor", "--json")
 	if got.status != 0 || got.stdout != want || got.stderr != "" {
 		t.Errorf("next minor --json = %+v, want %q", got, want)
@@ -62,6 +63,17 @@ func TestNothingToReleaseIsAValue(t *testing.T) {
 	}
 }
 
+func TestNextJSONDatesTheReleaseTodayInUTC(t *testing.T) {
+	w := onBaseline(t)
+	w.mustRun("new", "-k", "Added", "-b", "* Feature")
+	// 23:30 west of Greenwich is the next day in UTC.
+	w.now = time.Date(2026, 11, 17, 23, 30, 0, 0, time.FixedZone("UTC-5", -5*60*60))
+	release, _ := w.planned()
+	if release.Date == nil || *release.Date != "2026-11-18" {
+		t.Errorf("date = %v, want 2026-11-18", release.Date)
+	}
+}
+
 func TestNextJSONIsIndentedOnATerminalAndColouredWithoutNoColor(t *testing.T) {
 	w := newWorkspace(t)
 	w.mustRun("init")
@@ -70,6 +82,7 @@ func TestNextJSONIsIndentedOnATerminalAndColouredWithoutNoColor(t *testing.T) {
 	indented := "{\n" +
 		"  \"version\": null,\n" +
 		"  \"tag\": null,\n" +
+		"  \"date\": null,\n" +
 		"  \"bump\": null,\n" +
 		"  \"previousVersion\": null,\n" +
 		"  \"previousTag\": null,\n" +
@@ -83,6 +96,7 @@ func TestNextJSONIsIndentedOnATerminalAndColouredWithoutNoColor(t *testing.T) {
 	coloured := "{\n" +
 		"  " + key("version") + " " + null + ",\n" +
 		"  " + key("tag") + " " + null + ",\n" +
+		"  " + key("date") + " " + null + ",\n" +
 		"  " + key("bump") + " " + null + ",\n" +
 		"  " + key("previousVersion") + " " + null + ",\n" +
 		"  " + key("previousTag") + " " + null + ",\n" +
@@ -102,13 +116,13 @@ func TestNextRefusesABumpBelowTheFloorWithStatus6(t *testing.T) {
 
 func TestLatestJSONPrintsTheLatestReleaseWithItsTag(t *testing.T) {
 	w := onBaseline(t)
-	assertResult(t, w.run("latest", "--json"), 0, `{"version":"1.4.2","tag":"v1.4.2","bump":null,"previousVersion":null,"previousTag":null}`+"\n")
+	assertResult(t, w.run("latest", "--json"), 0, `{"version":"1.4.2","tag":"v1.4.2","date":null,"bump":null,"previousVersion":null,"previousTag":null}`+"\n")
 	w.editConfig("tagPrefix: v", "tagPrefix: release-")
-	assertResult(t, w.run("latest", "--json"), 0, `{"version":"1.4.2","tag":"release-1.4.2","bump":null,"previousVersion":null,"previousTag":null}`+"\n")
+	assertResult(t, w.run("latest", "--json"), 0, `{"version":"1.4.2","tag":"release-1.4.2","date":null,"bump":null,"previousVersion":null,"previousTag":null}`+"\n")
 
 	empty := newWorkspace(t)
 	empty.mustRun("init")
-	assertResult(t, empty.run("latest", "--json"), 0, `{"version":null,"tag":null,"bump":null,"previousVersion":null,"previousTag":null}`+"\n")
+	assertResult(t, empty.run("latest", "--json"), 0, `{"version":null,"tag":null,"date":null,"bump":null,"previousVersion":null,"previousTag":null}`+"\n")
 	assertFails(t, empty.run("latest"), 1, "latest: no release and no baseline in CHANGELOG.md")
 }
 
@@ -133,7 +147,21 @@ func TestLatestJSONBumpsFromTheLatestStableReleaseBelow(t *testing.T) {
 	w := onBaseline(t)
 	w.mustRun("new", "-k", "Removed", "-b", "* The old format")
 	w.mustRun("batch", "2.0.0-rc.1", "--keep", "--date", "2026-11-17")
-	assertResult(t, w.run("latest", "--json"), 0, `{"version":"2.0.0-rc.1","tag":"v2.0.0-rc.1","bump":"major","previousVersion":"1.4.2","previousTag":"v1.4.2"}`+"\n")
+	assertResult(t, w.run("latest", "--json"), 0, `{"version":"2.0.0-rc.1","tag":"v2.0.0-rc.1","date":"2026-11-17","bump":"major","previousVersion":"1.4.2","previousTag":"v1.4.2"}`+"\n")
 	w.mustRun("batch", "2.0.0", "--date", "2026-11-18")
-	assertResult(t, w.run("latest", "--json"), 0, `{"version":"2.0.0","tag":"v2.0.0","bump":"major","previousVersion":"2.0.0-rc.1","previousTag":"v2.0.0-rc.1"}`+"\n")
+	assertResult(t, w.run("latest", "--json"), 0, `{"version":"2.0.0","tag":"v2.0.0","date":"2026-11-18","bump":"major","previousVersion":"2.0.0-rc.1","previousTag":"v2.0.0-rc.1"}`+"\n")
+}
+
+func TestLatestJSONTakesTheDateFromTheHeadingWithoutADataBlock(t *testing.T) {
+	w := newWorkspace(t)
+	w.mustRun("init")
+	w.editConfig("releaseData: true", "releaseData: false")
+	w.mustRun("new", "-k", "Added", "-b", "* Feature")
+	w.mustRun("batch", "--date", "2026-11-12")
+	assertResult(t, w.run("latest", "--json"), 0, `{"version":"0.1.0","tag":"v0.1.0","date":"2026-11-12","bump":"minor","previousVersion":null,"previousTag":null}`+"\n")
+
+	w.editConfig(`versionFormat: "## [{{version}}] ({{date}})"`, `versionFormat: "## [{{version}}]"`)
+	w.mustRun("new", "-k", "Fixed", "--no-breaking", "-b", "* Crash")
+	w.mustRun("batch", "--date", "2026-11-13")
+	assertResult(t, w.run("latest", "--json"), 0, `{"version":"0.1.1","tag":"v0.1.1","date":null,"bump":"patch","previousVersion":"0.1.0","previousTag":"v0.1.0"}`+"\n")
 }

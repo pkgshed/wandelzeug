@@ -18,7 +18,7 @@ type batchCmd struct {
 	DryRun        bool        `short:"n" name:"dry-run" help:"Print the release instead of adding it."`
 	ExpectState   string      `name:"expect-state" placeholder:"STATE" help:"Fail with exit status 4 and change nothing unless the inputs still have this state token from next --json."`
 	ExpectVersion string      `name:"expect-version" placeholder:"VERSION" help:"Fail with exit status 5 and change nothing unless the release gets this version."`
-	JSON          bool        `name:"json" help:"Print the release as one JSON object, as the engine contract in docs/releases.md describes."`
+	JSON          bool        `name:"json" help:"Print the release as one JSON object, as the engine contract of freigabezeug defines it."`
 }
 
 func (batchCmd) Help() string {

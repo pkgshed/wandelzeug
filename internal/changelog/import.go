@@ -104,16 +104,22 @@ type releaseContent struct {
 	changes []changes.Change
 }
 
+// dateInHeading reads the date that a release heading names, such as
+// "2025-03-02" in "[1.4.2] - 2025-03-02".
+func dateInHeading(heading markdown.Block) (versions.IsoDate, bool) {
+	match := headingDate.FindStringSubmatch(heading.Text)
+	if match == nil {
+		return "", false
+	}
+	return versions.ParseIsoDate(match[1])
+}
+
 // readRelease reads a release from its heading and the blocks below it.
 func readRelease(heading markdown.Block, blocks []markdown.Block, kinds []config.Kind) (releaseContent, error) {
 	if yanked.MatchString(heading.Text) {
 		return releaseContent{}, errors.New("its heading marks it as yanked, which a data block cannot record")
 	}
-	match := headingDate.FindStringSubmatch(heading.Text)
-	if match == nil {
-		return releaseContent{}, errors.New("its heading names no date as YYYY-MM-DD")
-	}
-	date, ok := versions.ParseIsoDate(match[1])
+	date, ok := dateInHeading(heading)
 	if !ok {
 		return releaseContent{}, errors.New("its heading names no date as YYYY-MM-DD")
 	}
