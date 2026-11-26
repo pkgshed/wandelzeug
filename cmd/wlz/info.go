@@ -11,9 +11,22 @@ import (
 	"github.com/pkgshed/wandelzeug/internal/versions"
 )
 
-type latestCmd struct{}
+type latestCmd struct {
+	JSON bool `name:"json" help:"Print the latest release as one JSON object, as the engine contract in docs/releases.md describes."`
+}
 
-func (latestCmd) Run(rt *runtime) error {
+func (latestCmd) Help() string {
+	return "Prints the newest release in the changelog, or the baseline. Without either, it fails, while --json prints null values and exits with status 0."
+}
+
+// latestJSON is the release that "latest --json" prints. Its fields and
+// their order are part of the engine contract.
+type latestJSON struct {
+	Version *string `json:"version"`
+	Tag     *string `json:"tag"`
+}
+
+func (c *latestCmd) Run(rt *runtime) error {
 	p, err := rt.openProject()
 	if err != nil {
 		return err
@@ -23,11 +36,27 @@ func (latestCmd) Run(rt *runtime) error {
 		return err
 	}
 	releases := document.KnownReleases()
+	if c.JSON {
+		return rt.printJSON(newLatestJSON(p, releases))
+	}
 	if len(releases) == 0 {
 		return fmt.Errorf("latest: no release and no baseline in %s", display(p.ChangelogPath()))
 	}
 	rt.println(releases[0].Name)
 	return nil
+}
+
+// newLatestJSON describes the latest release with its tag, or with null
+// values before the first release.
+func newLatestJSON(p *project.Project, releases []changelog.Release) latestJSON {
+	if len(releases) == 0 {
+		return latestJSON{}
+	}
+	latest := releases[0]
+	return latestJSON{
+		Version: optional(latest.Name),
+		Tag:     optional(latest.Version.Format(p.Config.TagPrefix)),
+	}
 }
 
 type nextCmd struct {

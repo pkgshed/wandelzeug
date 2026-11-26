@@ -8,7 +8,7 @@ This guide covers how wandelzeug picks versions, how `wlz release` commits and t
 
 To see a version without writing anything, use one of the following commands:
 
-- `latest` prints the newest release in the changelog, or the baseline.
+- `latest` prints the newest release in the changelog, or the baseline. With `--json`, it prints the release and its tag as one JSON object, see [Engine contract](#engine-contract).
 - `next` prints the version of the next release, which the unreleased changes decide. A bump, such as `minor`, overrides that within the floor, see [Initial development](#initial-development). With nothing to release, it prints nothing, says why on stderr, and exits with status 0. With `--json`, it prints the next release as one JSON object, see [Engine contract](#engine-contract).
 - `batch VERSION --dry-run` prints the release, with its markers, that `batch` would insert.
 
@@ -139,6 +139,7 @@ A release orchestrator can leave the version to wandelzeug. It asks for the next
 | Operation | Command |
 |---|---|
 | Plan | `wlz next --json` |
+| Latest | `wlz latest --json` |
 
 An orchestrator never works out a version or a bump on its own. When it overrides the bump, it passes the same override, such as `minor`, to every command.
 
@@ -161,6 +162,16 @@ The object has these fields, in this order:
 | `state` | The state token of the inputs |
 
 Nothing to release is a value, not an error: `version`, `tag`, and `bump` are `null`, and the command exits with status 0. Without a terminal, the object is compact and has no colours, and the same inputs give the same bytes, which is the form to parse. On a terminal, the same object is indented, and coloured unless `NO_COLOR` is set. When a command fails, stdout stays empty, and the error goes to stderr.
+
+### Ask for the latest release
+
+`wlz latest --json` prints the newest release in the changelog, or the baseline, with its tag:
+
+```json
+{"version":"1.4.2","tag":"v1.4.2"}
+```
+
+Before the first release and without a baseline, both fields are `null`, and the command exits with status 0.
 
 ### State token
 

@@ -99,3 +99,15 @@ func TestNextRefusesABumpBelowTheFloorWithStatus6(t *testing.T) {
 		t.Errorf("next patch --json = %+v", got)
 	}
 }
+
+func TestLatestJSONPrintsTheLatestReleaseWithItsTag(t *testing.T) {
+	w := onBaseline(t)
+	assertResult(t, w.run("latest", "--json"), 0, `{"version":"1.4.2","tag":"v1.4.2"}`+"\n")
+	w.editConfig("tagPrefix: v", "tagPrefix: release-")
+	assertResult(t, w.run("latest", "--json"), 0, `{"version":"1.4.2","tag":"release-1.4.2"}`+"\n")
+
+	empty := newWorkspace(t)
+	empty.mustRun("init")
+	assertResult(t, empty.run("latest", "--json"), 0, `{"version":null,"tag":null}`+"\n")
+	assertFails(t, empty.run("latest"), 1, "latest: no release and no baseline in CHANGELOG.md")
+}
