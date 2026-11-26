@@ -134,7 +134,7 @@ Each project keeps its own `.changes` directory with its configuration in `.chan
 
 ## Engine contract
 
-A release orchestrator can leave the version to wandelzeug. It asks for the next release, keeps the answer, and has wandelzeug write the release only when nothing changed in between. The JSON output and the exit statuses of the following commands stay stable:
+A release orchestrator can leave the version to wandelzeug. It asks for the next release, keeps the answer, and has wandelzeug write the release only when nothing changed in between. The JSON output and the exit statuses of the following commands are stable, so new versions of wandelzeug keep them:
 
 | Operation | Command |
 |---|---|
@@ -189,7 +189,7 @@ wlz batch --expect-state "$STATE" --expect-version "$VERSION" --json
 - With nothing to release, the command fails with exit status 3.
 - With `--json`, it prints the same object as `next --json`. Its `state` is the token of the inputs that the release consumed, the one that `--expect-state` names. To get the state after the release, run `wlz next --json` again.
 
-The same inputs give the same changelog, byte for byte. `wlz batch VERSION` with a semantic version still works, but it isn't part of the contract.
+The same inputs give the same changelog, byte for byte. wandelzeug dates the release today in UTC. `--date` exists for tests and backfills, and `wlz batch VERSION` with a semantic version still works, but neither is part of the contract.
 
 ### Render the notes of a release
 
@@ -213,4 +213,4 @@ The state token, such as `wlz1:OUhjG2e8jv3KpN0xGd5gq4fR7uDqXbSs1-L9mA2cZtY`, is 
 | 3 | `batch` has nothing to release |
 | 4 | `batch` found another state than `--expect-state` names |
 | 5 | `batch` would release another version than `--expect-version` names |
-| 6 | An explicit bump below the bump that the unreleased changes need |
+| 6 | `next`, `batch`, or `release` got an explicit bump below the bump that the unreleased changes need |
