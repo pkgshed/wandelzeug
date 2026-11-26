@@ -127,6 +127,8 @@ The settings work together:
 
 `check` validates every unreleased change against the configured kinds and extra fields, and the markers and data blocks in the changelog. It reports each problem with its file, and for the changelog with its line. With `--since REF`, it also fails when the commits since the current branch forked from `REF` add or modify no change file. Uncommitted files don't count.
 
+`check --since` compares with the merge base, the commit where the current branch forked from `REF`, and only reads git: it never fetches, changes a ref, or touches the index or the working tree. When `REF` doesn't resolve, or shares no history with `HEAD`, the check fails with an error of its own instead of comparing with anything else.
+
 To require a changelog entry in every pull request, run the following command in CI:
 
 ```sh
@@ -134,6 +136,10 @@ wlz check --since origin/main
 ```
 
 The check needs the history of `REF`. With `actions/checkout`, set `fetch-depth: 0`.
+
+### Release diffs
+
+A branch that releases the changes passes too, such as the release branch that a bot prepares with `wlz batch`. When the commits delete change files and add releases to the changelog whose data blocks hold exactly the entries of those files, the range is a release diff. `check` compares the entries one by one with the deleted files as they were at the merge base: their kind, whether they break, their front matter, and their body. A release that drops an entry fails and names the change file. A release that alters an entry fails and names both the change file and the line of the release in the changelog. Branch names, authors, labels, and commit messages play no part.
 
 ## Record an empty change
 

@@ -8,17 +8,21 @@ import (
 	"github.com/pkgshed/wandelzeug/internal/changelog"
 	"github.com/pkgshed/wandelzeug/internal/files"
 	"github.com/pkgshed/wandelzeug/internal/release"
+	"github.com/pkgshed/wandelzeug/internal/snapshot"
 )
 
 type batchCmd struct {
-	Target targetValue `arg:"" name:"target" placeholder:"VERSION" complete:"major,minor,patch,auto" help:"A semantic version, or a bump: major, minor, patch, or auto."`
-	Date   *dateValue  `placeholder:"DATE" help:"Release date as YYYY-MM-DD (default: today)."`
-	Keep   bool        `help:"Keep the change files after the release."`
-	DryRun bool        `short:"n" name:"dry-run" help:"Print the release instead of adding it."`
+	Target        targetValue `arg:"" optional:"" name:"target" default:"auto" placeholder:"VERSION" complete:"major,minor,patch,auto" help:"An override of the bump: major, minor, or patch, or a semantic version. Without one, the unreleased changes decide, as auto does."`
+	Date          *dateValue  `placeholder:"DATE" help:"Release date as YYYY-MM-DD (default: today in UTC)."`
+	Keep          bool        `help:"Keep the change files after the release."`
+	DryRun        bool        `short:"n" name:"dry-run" help:"Print the release instead of adding it."`
+	ExpectState   string      `name:"expect-state" placeholder:"STATE" help:"Fail with exit status 4 and change nothing unless the inputs still have this state token from next --json."`
+	ExpectVersion string      `name:"expect-version" placeholder:"VERSION" help:"Fail with exit status 5 and change nothing unless the release gets this version."`
+	JSON          bool        `name:"json" help:"Print the release as one JSON object, as the engine contract in docs/releases.md describes."`
 }
 
 func (batchCmd) Help() string {
-	return "Inserts the release right below the <!-- wlz:releases --> anchor, between BEGIN and END wlz:release markers, and leaves every other line alone. It also updates the version numbers that the replacements in the configuration name, such as the one in package.json. " + bumpExplanation
+	return "Inserts the release right below the <!-- wlz:releases --> anchor, between BEGIN and END wlz:release markers, and leaves every other line alone. It also updates the version numbers that the replacements in the configuration name, such as the one in package.json. With nothing to release, it fails with exit status 3. " + bumpExplanation
 }
 
 // printPlannedRelease prints the release as batch would insert it, and the
@@ -31,16 +35,44 @@ func printPlannedRelease(out io.Writer, plan changelog.ReleasePlan) {
 	fmt.Fprintf(out, "%s\n%s", plan.Section, links)
 }
 
-func (c *batchCmd) Run(rt *runtime) error {
+// plan reads the inputs once and plans the release from them. It checks
+// the expected state before it plans and the expected version after, so a
+// stale plan fails before anything changes. The inputs are never read
+// again.
+func (c *batchCmd) plan(rt *runtime) (changelog.ReleasePlan, string, error) {
 	p, err := rt.openProject()
 	if err != nil {
-		return err
+		return changelog.ReleasePlan{}, "", err
 	}
-	plan, err := changelog.PlanRelease(p, c.Target.target, rt.releaseDate(c.Date))
+	inputs, err := snapshot.Read(p)
+	if err != nil {
+		return changelog.ReleasePlan{}, "", err
+	}
+	state := inputs.Token(engine())
+	if c.ExpectState != "" && c.ExpectState != state {
+		return changelog.ReleasePlan{}, "", &stateMismatchError{expected: c.ExpectState, found: state}
+	}
+
+	request := changelog.ReleaseRequest{Target: c.Target.target, Date: rt.releaseDate(c.Date)}
+	plan, err := changelog.PlanRelease(p, inputs, request)
+	if err != nil {
+		return changelog.ReleasePlan{}, "", withFloorHelp(err, "leave the bump out for the bump that the changes need")
+	}
+	if c.ExpectVersion != "" && c.ExpectVersion != plan.Values.Version {
+		return changelog.ReleasePlan{}, "", &versionMismatchError{expected: c.ExpectVersion, found: plan.Values.Version}
+	}
+	return plan, state, nil
+}
+
+func (c *batchCmd) Run(rt *runtime) error {
+	plan, state, err := c.plan(rt)
 	if err != nil {
 		return err
 	}
 	if c.DryRun {
+		if c.JSON {
+			return rt.printJSON(newReleaseJSON(plan.Values, plan.Bump, state))
+		}
 		printPlannedRelease(rt.stdout, plan)
 		return nil
 	}
@@ -52,6 +84,9 @@ func (c *batchCmd) Run(rt *runtime) error {
 		if err := changelog.RemoveChangeFiles(plan); err != nil {
 			return err
 		}
+	}
+	if c.JSON {
+		return rt.printJSON(newReleaseJSON(plan.Values, plan.Bump, state))
 	}
 	paint := rt.palette()
 	rt.println(fmt.Sprintf("%s %s from %s", paint.change("updated"), paint.path(plan.Path), paint.count(len(plan.Fragments), "change")))
@@ -66,8 +101,9 @@ func (c *batchCmd) Run(rt *runtime) error {
 
 type releaseCmd struct {
 	Bump   string     `arg:"" name:"bump" enum:"major,minor,patch,auto" placeholder:"BUMP" help:"major, minor, patch, or auto for the largest bump among the kinds of the unreleased changes."`
-	Date   *dateValue `placeholder:"DATE" help:"Release date as YYYY-MM-DD (default: today)."`
+	Date   *dateValue `placeholder:"DATE" help:"Release date as YYYY-MM-DD (default: today in UTC)."`
 	DryRun bool       `short:"n" name:"dry-run" help:"Check the tag and print the release, but change nothing."`
+	Force  bool       `help:"Release with an explicit bump even when it is below the bump that the unreleased changes need."`
 }
 
 func (releaseCmd) Help() string {
@@ -79,10 +115,18 @@ func (c *releaseCmd) Run(rt *runtime) error {
 	if err != nil {
 		return err
 	}
-	target := changelog.Target{Bump: changelog.BumpArgument(c.Bump)}
-	plan, err := changelog.PlanRelease(p, target, rt.releaseDate(c.Date))
+	inputs, err := snapshot.Read(p)
 	if err != nil {
 		return err
+	}
+	request := changelog.ReleaseRequest{
+		Target:     changelog.Target{Bump: changelog.BumpArgument(c.Bump)},
+		Date:       rt.releaseDate(c.Date),
+		BelowFloor: c.Force,
+	}
+	plan, err := changelog.PlanRelease(p, inputs, request)
+	if err != nil {
+		return withFloorHelp(err, "release with auto, or pass --force to release with the bump anyway")
 	}
 
 	if c.DryRun {

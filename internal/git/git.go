@@ -4,6 +4,7 @@ package git
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"net/url"
 	"os/exec"
@@ -12,8 +13,21 @@ import (
 	"strings"
 )
 
+// Error is a git command that failed: the command, the reason that git
+// gave on standard error, and its exit status, which is -1 when git did not
+// run.
+type Error struct {
+	Args     []string
+	Reason   string
+	ExitCode int
+}
+
+func (e *Error) Error() string {
+	return fmt.Sprintf("git %s: %s", strings.Join(e.Args, " "), e.Reason)
+}
+
 // Run runs git in a directory and returns its standard output. A failure
-// names the command and the reason that git gave on standard error.
+// is an *Error that names the command and the reason that git gave.
 func Run(directory string, args ...string) (string, error) {
 	command := exec.Command("git", args...)
 	command.Dir = directory
@@ -26,7 +40,12 @@ func Run(directory string, args ...string) (string, error) {
 		if reason == "" {
 			reason = err.Error()
 		}
-		return "", fmt.Errorf("git %s: %s", strings.Join(args, " "), reason)
+		exitCode := -1
+		var exitError *exec.ExitError
+		if errors.As(err, &exitError) {
+			exitCode = exitError.ExitCode()
+		}
+		return "", &Error{Args: args, Reason: reason, ExitCode: exitCode}
 	}
 	return stdout.String(), nil
 }

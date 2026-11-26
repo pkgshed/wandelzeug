@@ -45,7 +45,11 @@ type TagHelperTemplates struct {
 
 // Project is a project root with its configuration.
 type Project struct {
-	Root         string
+	Root string
+	// ConfigSource is the configuration file as Load read it, which the
+	// state token of a release covers. It is empty for a project that New
+	// built.
+	ConfigSource string
 	Config       config.Config
 	Templates    Templates
 	Replacements []Replacement
@@ -240,6 +244,7 @@ func Load(root string) (*Project, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", context, err)
 	}
+	project.ConfigSource = string(content)
 	return project, nil
 }
 

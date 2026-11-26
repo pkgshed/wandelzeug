@@ -11,9 +11,11 @@ import (
 	"github.com/pkgshed/wandelzeug/internal/changes"
 	"github.com/pkgshed/wandelzeug/internal/config"
 	"github.com/pkgshed/wandelzeug/internal/files"
+	"github.com/pkgshed/wandelzeug/internal/jsontext"
 	"github.com/pkgshed/wandelzeug/internal/markdown"
 	"github.com/pkgshed/wandelzeug/internal/plural"
 	"github.com/pkgshed/wandelzeug/internal/project"
+	"github.com/pkgshed/wandelzeug/internal/snapshot"
 	"github.com/pkgshed/wandelzeug/internal/templates"
 	"github.com/pkgshed/wandelzeug/internal/versions"
 )
@@ -88,6 +90,48 @@ func bumpBase(releases []Release) versions.Version {
 // released yet.
 func NextVersion(releases []Release, bump versions.Bump) versions.Version {
 	return bumpBase(releases).Raise(bump)
+}
+
+// bumpRank is the place of a bump among versions.Bumps, so a lower rank is
+// a more significant bump.
+func bumpRank(bump versions.Bump) int {
+	return slices.Index(versions.Bumps, bump)
+}
+
+// BelowFloorError is an explicit bump below the bump that the unreleased
+// changes need, the floor. It names the change file that needs the floor.
+type BelowFloorError struct {
+	Bump  versions.Bump
+	Floor versions.Bump
+	// Fragment is the first change, in changelog order, that needs the
+	// floor.
+	Fragment changes.Fragment
+}
+
+func (e *BelowFloorError) Error() string {
+	reason := "as a change of kind " + jsontext.Quote(e.Fragment.Kind)
+	if e.Fragment.Breaking {
+		reason = "as a breaking change"
+	}
+	return fmt.Sprintf("the bump %s is below %s, which %s needs %s", e.Bump, e.Floor, files.Display(e.Fragment.Path), reason)
+}
+
+// checkFloor fails with a *BelowFloorError when an explicit bump is below
+// the bump that "auto" would pick, after the bump strategy. Changes whose
+// kinds have no bump set no floor.
+func checkFloor(bump versions.Bump, fragments []changes.Fragment, releases []Release, settings config.Config) error {
+	floor, err := AutoReleaseBump(releases, fragmentChanges(fragments), settings)
+	if err != nil || bumpRank(bump) <= bumpRank(floor) {
+		return nil
+	}
+	base := bumpBase(releases)
+	for _, fragment := range fragments {
+		needed := versions.ApplyBumpStrategy(changeBump(fragment.Change, settings.Kinds), base, settings.BumpStrategy)
+		if needed == floor {
+			return &BelowFloorError{Bump: bump, Floor: floor, Fragment: fragment}
+		}
+	}
+	return nil
 }
 
 // AutoReleaseBump is the bump of "auto": the most significant bump among
@@ -388,14 +432,27 @@ type ReleasePlan struct {
 	EmptyChanges []changes.EmptyFragment
 }
 
-// nothingToRelease explains why there is nothing to release, which empty
+// NothingToRelease explains why there is nothing to release, which empty
 // changes alone do not change.
-func nothingToRelease(p *project.Project, empty int) error {
+func NothingToRelease(p *project.Project, empty int) string {
 	directory := files.Display(p.UnreleasedPath())
 	if empty == 0 {
-		return fmt.Errorf("batch: no unreleased changes in %s", directory)
+		return "no unreleased changes in " + directory
 	}
-	return fmt.Errorf("batch: no notable changes in %s, only %s", directory, plural.Count(empty, "empty change"))
+	return fmt.Sprintf("no notable changes in %s, only %s", directory, plural.Count(empty, "empty change"))
+}
+
+// NothingToReleaseError is a release without notable changes.
+type NothingToReleaseError struct {
+	Reason string
+}
+
+func (e *NothingToReleaseError) Error() string {
+	return "batch: " + e.Reason
+}
+
+func nothingToRelease(p *project.Project, empty int) error {
+	return &NothingToReleaseError{Reason: NothingToRelease(p, empty)}
 }
 
 func fragmentChanges(fragments []changes.Fragment) []changes.Change {
@@ -406,29 +463,106 @@ func fragmentChanges(fragments []changes.Fragment) []changes.Change {
 	return all
 }
 
+// releaseVersion works out the version of a release of the fragments, and
+// the bump that yields it. It checks the floor of an explicit bump, unless
+// the request allows a bump below it, and refuses a version that the
+// changelog has already.
+func releaseVersion(p *project.Project, fragments []changes.Fragment, releases []Release, request ReleaseRequest) (versions.Version, versions.Bump, error) {
+	target := request.Target
+	isExplicitBump := target.Bump != "" && target.Bump != Auto
+	if isExplicitBump && !request.BelowFloor {
+		if err := checkFloor(versions.Bump(target.Bump), fragments, releases, p.Config); err != nil {
+			return versions.Version{}, "", err
+		}
+	}
+	version, bump, err := resolveTarget(target, releases, fragmentChanges(fragments), p.Config)
+	if err != nil {
+		return versions.Version{}, "", err
+	}
+	return version, bump, rejectExistingRelease(releases, version)
+}
+
+// Upcoming is the next release as "wlz next" predicts it, without its
+// notes.
+type Upcoming struct {
+	// Pending reports whether the unreleased changes hold anything to
+	// release. Without, Values names only the release that the next one
+	// would follow, and Bump is empty.
+	Pending bool
+	Values  ReleaseValues
+	Bump    versions.Bump
+	// EmptyChanges counts the empty changes, which alone are nothing to
+	// release.
+	EmptyChanges int
+}
+
+// PlanNext predicts the next release from the inputs of the snapshot, as
+// PlanRelease would plan it, without rendering anything. Without changes
+// to release, the prediction says so instead of failing, and names the
+// latest release as the one that the next would follow.
+func PlanNext(p *project.Project, inputs snapshot.Snapshot, bump BumpArgument) (Upcoming, error) {
+	unreleased, err := changes.ParseUnreleased(p, inputs.Changes)
+	if err != nil {
+		return Upcoming{}, err
+	}
+	document, err := ParseDocument(inputs.Changelog)
+	if err != nil {
+		return Upcoming{}, err
+	}
+	releases := document.KnownReleases()
+	if len(unreleased.Fragments) == 0 {
+		return Upcoming{Values: latestValues(p.Config, releases), EmptyChanges: len(unreleased.Empty)}, nil
+	}
+
+	request := ReleaseRequest{Target: Target{Bump: bump}}
+	version, resolved, err := releaseVersion(p, unreleased.Fragments, releases, request)
+	if err != nil {
+		return Upcoming{}, err
+	}
+	return Upcoming{Pending: true, Values: NewReleaseValues(p.Config, version, "", releases), Bump: resolved}, nil
+}
+
+// latestValues names the latest release as the one that a next release
+// would follow, or nothing before the first release.
+func latestValues(settings config.Config, releases []Release) ReleaseValues {
+	if len(releases) == 0 {
+		return ReleaseValues{}
+	}
+	latest := releases[0].Version
+	return ReleaseValues{PreviousVersion: latest.Format(settings.VersionPrefix), PreviousTag: latest.Format(settings.TagPrefix)}
+}
+
+// ReleaseRequest is what a release asks for.
+type ReleaseRequest struct {
+	Target Target
+	Date   versions.IsoDate
+	// BelowFloor lets an explicit bump go below the bump that the
+	// unreleased changes need, as "wlz release --force" does.
+	BelowFloor bool
+}
+
 // PlanRelease plans the release of all unreleased changes without writing
-// anything. The release name always carries the configured version
-// prefix, and its tag the configured tag prefix.
-func PlanRelease(p *project.Project, target Target, date versions.IsoDate) (ReleasePlan, error) {
-	unreleased, err := changes.LoadUnreleased(p)
+// anything, from the inputs of the snapshot alone. The release name always
+// carries the configured version prefix, and its tag the configured tag
+// prefix. An explicit bump below the floor fails with a *BelowFloorError,
+// unless the request allows it.
+func PlanRelease(p *project.Project, inputs snapshot.Snapshot, request ReleaseRequest) (ReleasePlan, error) {
+	unreleased, err := changes.ParseUnreleased(p, inputs.Changes)
 	if err != nil {
 		return ReleasePlan{}, err
 	}
 	if len(unreleased.Fragments) == 0 {
 		return ReleasePlan{}, nothingToRelease(p, len(unreleased.Empty))
 	}
-	document, err := Read(p)
+	document, err := ParseDocument(inputs.Changelog)
 	if err != nil {
 		return ReleasePlan{}, err
 	}
 
 	all := fragmentChanges(unreleased.Fragments)
 	releases := document.KnownReleases()
-	version, bump, err := resolveTarget(target, releases, all, p.Config)
+	version, bump, err := releaseVersion(p, unreleased.Fragments, releases, request)
 	if err != nil {
-		return ReleasePlan{}, err
-	}
-	if err := rejectExistingRelease(releases, version); err != nil {
 		return ReleasePlan{}, err
 	}
 
@@ -436,15 +570,15 @@ func PlanRelease(p *project.Project, target Target, date versions.IsoDate) (Rele
 		Path:         p.ChangelogPath(),
 		Version:      version,
 		Bump:         bump,
-		Values:       NewReleaseValues(p.Config, version, date, releases),
+		Values:       NewReleaseValues(p.Config, version, request.Date, releases),
 		Fragments:    unreleased.Fragments,
 		EmptyChanges: unreleased.Empty,
 	}
-	return plan, plan.render(p, document, all)
+	return plan, plan.render(p, inputs, document, all)
 }
 
 // render fills in what the plan derives from the notes of the release.
-func (plan *ReleasePlan) render(p *project.Project, document Document, all []changes.Change) error {
+func (plan *ReleasePlan) render(p *project.Project, inputs snapshot.Snapshot, document Document, all []changes.Change) error {
 	var err error
 	if plan.Notes, err = RenderRelease(p, plan.Values, all); err != nil {
 		return err
@@ -469,7 +603,7 @@ func (plan *ReleasePlan) render(p *project.Project, document Document, all []cha
 	if plan.Content, err = document.InsertRelease(plan.Section, plan.Links); err != nil {
 		return err
 	}
-	plan.Updates, err = project.PlanReplacements(p.Replacements, plan.Values.View())
+	plan.Updates, err = project.PlanReplacements(p.Replacements, plan.Values.View(), inputs.ReadTarget)
 	return err
 }
 

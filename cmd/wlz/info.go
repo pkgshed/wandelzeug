@@ -6,14 +6,27 @@ import (
 	"strings"
 
 	"github.com/pkgshed/wandelzeug/internal/changelog"
-	"github.com/pkgshed/wandelzeug/internal/changes"
 	"github.com/pkgshed/wandelzeug/internal/project"
+	"github.com/pkgshed/wandelzeug/internal/snapshot"
 	"github.com/pkgshed/wandelzeug/internal/versions"
 )
 
-type latestCmd struct{}
+type latestCmd struct {
+	JSON bool `name:"json" help:"Print the latest release as one JSON object, as the engine contract in docs/releases.md describes."`
+}
 
-func (latestCmd) Run(rt *runtime) error {
+func (latestCmd) Help() string {
+	return "Prints the newest release in the changelog, or the baseline. Without either, it fails, while --json prints null values and exits with status 0."
+}
+
+// latestJSON is the release that "latest --json" prints. Its fields and
+// their order are part of the engine contract.
+type latestJSON struct {
+	Version *string `json:"version"`
+	Tag     *string `json:"tag"`
+}
+
+func (c *latestCmd) Run(rt *runtime) error {
 	p, err := rt.openProject()
 	if err != nil {
 		return err
@@ -23,6 +36,9 @@ func (latestCmd) Run(rt *runtime) error {
 		return err
 	}
 	releases := document.KnownReleases()
+	if c.JSON {
+		return rt.printJSON(newLatestJSON(p, releases))
+	}
 	if len(releases) == 0 {
 		return fmt.Errorf("latest: no release and no baseline in %s", display(p.ChangelogPath()))
 	}
@@ -30,12 +46,26 @@ func (latestCmd) Run(rt *runtime) error {
 	return nil
 }
 
+// newLatestJSON describes the latest release with its tag, or with null
+// values before the first release.
+func newLatestJSON(p *project.Project, releases []changelog.Release) latestJSON {
+	if len(releases) == 0 {
+		return latestJSON{}
+	}
+	latest := releases[0]
+	return latestJSON{
+		Version: optional(latest.Name),
+		Tag:     optional(latest.Version.Format(p.Config.TagPrefix)),
+	}
+}
+
 type nextCmd struct {
-	Bump string `arg:"" name:"bump" enum:"major,minor,patch,auto" placeholder:"BUMP" help:"major, minor, patch, or auto for the largest bump among the kinds of the unreleased changes."`
+	Bump string `arg:"" optional:"" name:"bump" enum:"major,minor,patch,auto" default:"auto" placeholder:"BUMP" help:"An override of the bump: major, minor, or patch. Without one, the unreleased changes decide, as auto does."`
+	JSON bool   `name:"json" help:"Print the next release as one JSON object, as the engine contract in docs/releases.md describes."`
 }
 
 func (nextCmd) Help() string {
-	return bumpExplanation
+	return "Prints the version of the next release. With nothing to release, it prints nothing, says why on stderr, and exits with status 0. " + bumpExplanation
 }
 
 func (c *nextCmd) Run(rt *runtime) error {
@@ -43,34 +73,23 @@ func (c *nextCmd) Run(rt *runtime) error {
 	if err != nil {
 		return err
 	}
-	document, err := changelog.Read(p)
+	inputs, err := snapshot.Read(p)
 	if err != nil {
 		return err
 	}
-	releases := document.KnownReleases()
-	bump, err := c.bump(p, releases)
+	upcoming, err := changelog.PlanNext(p, inputs, changelog.BumpArgument(c.Bump))
 	if err != nil {
-		return err
+		return withFloorHelp(err, "leave the bump out for the bump that the changes need")
 	}
-	rt.println(changelog.NextVersion(releases, bump).Format(p.Config.VersionPrefix))
+	if c.JSON {
+		return rt.printJSON(newReleaseJSON(upcoming.Values, upcoming.Bump, inputs.Token(engine())))
+	}
+	if !upcoming.Pending {
+		rt.note("nothing to release, " + changelog.NothingToRelease(p, upcoming.EmptyChanges))
+		return nil
+	}
+	rt.println(upcoming.Values.Version)
 	return nil
-}
-
-// bump returns the bump of the argument, which auto picks from the
-// unreleased changes.
-func (c *nextCmd) bump(p *project.Project, releases []changelog.Release) (versions.Bump, error) {
-	if changelog.BumpArgument(c.Bump) != changelog.Auto {
-		return versions.Bump(c.Bump), nil
-	}
-	unreleased, err := changes.LoadUnreleased(p)
-	if err != nil {
-		return "", err
-	}
-	all := make([]changes.Change, len(unreleased.Fragments))
-	for index, fragment := range unreleased.Fragments {
-		all[index] = fragment.Change
-	}
-	return changelog.AutoReleaseBump(releases, all, p.Config)
 }
 
 type showCmd struct {
@@ -102,5 +121,55 @@ func (c *showCmd) Run(rt *runtime) error {
 	definitions := changelog.UsedDefinitions(p, document, notes)
 	text := strings.TrimRight(changelog.WithDefinitions(notes, definitions), " \t\r\n")
 	_, err = io.WriteString(rt.stdout, text+"\n")
+	return err
+}
+
+type notesCmd struct {
+	Release releaseValue `arg:"" name:"release" placeholder:"VERSION" help:"The version of a release in the changelog."`
+	Format  string       `name:"format" enum:"markdown,tag" default:"markdown" placeholder:"FORMAT" help:"markdown renders through releaseTemplate and ends with the link definitions that the notes use, as for the description of a release on a forge. tag renders through tagTemplate, as for the message of a tag."`
+}
+
+func (notesCmd) Help() string {
+	return "Renders the notes of a release from its data block with the current configuration, as render does, so it works after batch removed the change files. It never reads the notes as the changelog shows them, which show prints. markdown is the default, because the description of a release on a forge, its main use, renders Markdown."
+}
+
+// importHelp says how to give a release a data block.
+const importHelp = `give it a data block with "wlz import"`
+
+// notesSection finds the marked release with a data block that notes
+// renders, and explains why there is none.
+func notesSection(p *project.Project, document changelog.Document, release changelog.Release) (changelog.ReleaseSection, error) {
+	section, found := document.Section(release.Version)
+	if !found {
+		isBaseline := document.Baseline != nil && versions.Compare(document.Baseline.Version, release.Version) == 0
+		if isBaseline {
+			return section, &reportedError{err: fmt.Errorf("notes: release %s predates wandelzeug and has no data block", release.Name), help: importHelp}
+		}
+		return section, fmt.Errorf("notes: no release %s in %s", release.Name, display(p.ChangelogPath()))
+	}
+	if section.Data == nil {
+		return section, &reportedError{err: fmt.Errorf("notes: release %s has no data block", release.Name), help: importHelp}
+	}
+	return section, nil
+}
+
+func (c *notesCmd) Run(rt *runtime) error {
+	p, err := rt.openProject()
+	if err != nil {
+		return err
+	}
+	document, err := changelog.Read(p)
+	if err != nil {
+		return err
+	}
+	section, err := notesSection(p, document, c.Release.Release)
+	if err != nil {
+		return err
+	}
+	text, err := changelog.RenderNotes(p, document, section, changelog.NotesFormat(c.Format))
+	if err != nil {
+		return fmt.Errorf("notes: %w", err)
+	}
+	_, err = io.WriteString(rt.stdout, strings.TrimRight(text, " \t\r\n")+"\n")
 	return err
 }

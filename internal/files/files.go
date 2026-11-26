@@ -57,6 +57,21 @@ func ReadOptional(path string) (string, bool, error) {
 	return string(content), true, nil
 }
 
+// Content is a file as it was read into memory: its path, its text, and
+// whether it exists.
+type Content struct {
+	Path  string
+	Text  string
+	Found bool
+}
+
+// ReadContent reads a file into memory. A missing file is no error, and
+// its content reports it as not found.
+func ReadContent(path string) (Content, error) {
+	text, found, err := ReadOptional(path)
+	return Content{Path: path, Text: text, Found: found}, err
+}
+
 // Exists reports whether a file or directory exists at the path.
 func Exists(path string) (bool, error) {
 	_, err := os.Stat(path)

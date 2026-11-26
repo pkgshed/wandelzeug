@@ -80,11 +80,14 @@ func TestBatchDropsEmptyChangesAndRefusesToReleaseOnlyThem(t *testing.T) {
 	w.mustRun("init")
 	w.mustRun("new", "--empty")
 
-	assertFails(t, w.run("batch", "minor"), 1, "batch: no notable changes in .changes/unreleased, only 1 empty change")
+	assertFails(t, w.run("batch", "minor"), 3, "batch: no notable changes in .changes/unreleased, only 1 empty change")
 	if files := w.unreleasedFiles(); !reflect.DeepEqual(files, []string{".gitkeep", "001-<id>-empty.md"}) {
 		t.Errorf("files = %q", files)
 	}
-	assertFails(t, w.run("next", "auto"), 1, "auto bump: no unreleased changes")
+	next := w.run("next")
+	if next.status != 0 || next.stdout != "" || next.stderr != "note: nothing to release, no notable changes in .changes/unreleased, only 1 empty change\n" {
+		t.Errorf("next = %+v", next)
+	}
 
 	w.mustRun("new", "-k", "Added", "-b", "* Feature")
 	assertResult(t, w.run("batch", "minor", "--date", "2026-11-19"), 0, "updated CHANGELOG.md from 1 change\nremoved 1 empty change\n")

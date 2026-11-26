@@ -4,12 +4,12 @@ This guide covers how wandelzeug picks versions, how `wlz release` commits and t
 
 ## Versions
 
-`batch` takes either a semantic version, such as `1.4.0`, or a bump: `major`, `minor`, `patch`, or `auto`. The `auto` bump picks the most significant bump among the unreleased changes: a breaking change bumps the major version, and any other change bumps as its kind says, see [Breaking changes](changes.md#breaking-changes). Bumps start from the latest stable release in the changelog, or from the baseline, and skip prereleases. New releases carry the configured `versionPrefix`, which defaults to none, so a release is named like `1.4.0`.
+Without a target, `batch` takes the most significant bump among the unreleased changes, as the bump `auto` does: a breaking change bumps the major version, and any other change bumps as its kind says, see [Breaking changes](changes.md#breaking-changes). A bump, `major`, `minor`, or `patch`, overrides that, and a semantic version, such as `1.4.0`, names the release itself. Bumps start from the latest stable release in the changelog, or from the baseline, and skip prereleases. New releases carry the configured `versionPrefix`, which defaults to none, so a release is named like `1.4.0`. A release is dated today in UTC, so the date is the same on every machine. To give it another date, pass `--date YYYY-MM-DD`.
 
 To see a version without writing anything, use one of the following commands:
 
-- `latest` prints the newest release in the changelog, or the baseline.
-- `next BUMP` prints the version that a bump yields.
+- `latest` prints the newest release in the changelog, or the baseline. With `--json`, it prints the release and its tag as one JSON object, see [Engine contract](#engine-contract).
+- `next` prints the version of the next release, which the unreleased changes decide. A bump, such as `minor`, overrides that within the floor, see [Initial development](#initial-development). With nothing to release, it prints nothing, says why on stderr, and exits with status 0. With `--json`, it prints the next release as one JSON object, see [Engine contract](#engine-contract).
 - `batch VERSION --dry-run` prints the release, with its markers, that `batch` would insert.
 
 ### Initial development
@@ -24,7 +24,7 @@ Semantic Versioning reserves versions below 1.0.0 for initial development, where
 
 With `minor-capped`, a release with a breaking change goes from 0.3.0 to 0.4.0 instead of 1.0.0. `shifted` follows how Cargo and the caret ranges of npm read 0.y.z versions, where the minor version marks incompatible changes. `literal` applies the bumps as they are, so a breaking change releases 1.0.0.
 
-From 1.0.0 on, every strategy bumps as the changes say. An explicit bump always applies as given, so to release 1.0.0, run `wlz release major` or `wlz batch 1.0.0`. The `{{bump}}` value of the tag helper holds the bump after the strategy, see [Choose how releases get tagged](#choose-how-releases-get-tagged).
+From 1.0.0 on, every strategy bumps as the changes say. An explicit bump applies as given when it's at least the bump that `auto` picks, the floor, so to release 1.0.0, run `wlz release major` or `wlz batch 1.0.0`. A bump below the floor, such as `patch` for an added feature, fails with exit status 6 and names the change file that needs more. To release with such a bump anyway, pass `--force` to `release`. The `{{bump}}` value of the tag helper holds the bump after the strategy, see [Choose how releases get tagged](#choose-how-releases-get-tagged).
 
 ## Release and tag
 
@@ -131,3 +131,86 @@ When a pattern matches nothing, `batch` and `release` stop before they change an
 ## Projects in a monorepo
 
 Each project keeps its own `.changes` directory with its configuration in `.changes/wandelzeug.yaml`. wandelzeug looks for `.changes/wandelzeug.yaml` in the current directory and then in each parent directory, so you can run it anywhere inside a project. To work on another project, pass `-C DIRECTORY`.
+
+## Engine contract
+
+A release orchestrator can leave the version to wandelzeug. It asks for the next release, keeps the answer, and has wandelzeug write the release only when nothing changed in between. The JSON output and the exit statuses of the following commands are stable, so new versions of wandelzeug keep them:
+
+| Operation | Command |
+|---|---|
+| Plan | `wlz next --json` |
+| Latest | `wlz latest --json` |
+| Write | `wlz batch --expect-state STATE [--expect-version VERSION] --json` |
+| Notes | `wlz notes VERSION` |
+| Check | `wlz check --since REF` |
+
+An orchestrator never works out a version or a bump on its own. When it overrides the bump, it passes the same override, such as `minor`, to every command.
+
+### Plan the next release
+
+`wlz next --json` prints the next release as one JSON object on stdout, and nothing else:
+
+```json
+{"version":"1.5.0","tag":"v1.5.0","bump":"minor","previousVersion":"1.4.2","previousTag":"v1.4.2","state":"wlz1:OUhjG2e8jv3KpN0xGd5gq4fR7uDqXbSs1-L9mA2cZtY"}
+```
+
+The object has these fields, in this order:
+
+| Field | Value |
+|---|---|
+| `version` | The name of the next release, with the `versionPrefix`, or `null` when there's nothing to release |
+| `tag` | The tag of the next release, with the `tagPrefix`, or `null` |
+| `bump` | The bump that yields the next release, after the `bumpStrategy`, or `null` |
+| `previousVersion`, `previousTag` | The release that the next one follows, or the latest release when there's nothing to release, or `null` before the first release |
+| `state` | The state token of the inputs |
+
+Nothing to release is a value, not an error: `version`, `tag`, and `bump` are `null`, and the command exits with status 0. Without a terminal, the object is compact and has no colours, and the same inputs give the same bytes, which is the form to parse. On a terminal, the same object is indented, and coloured unless `NO_COLOR` is set. When a command fails, stdout stays empty, and the error goes to stderr.
+
+### Ask for the latest release
+
+`wlz latest --json` prints the newest release in the changelog, or the baseline, with its tag:
+
+```json
+{"version":"1.4.2","tag":"v1.4.2"}
+```
+
+Before the first release and without a baseline, both fields are `null`, and the command exits with status 0.
+
+### Write the release
+
+`wlz batch --expect-state STATE` writes the release only when the inputs still have the state token of the plan. It reads the inputs once, compares their token, and renders the release from the same bytes, so the release is the one that the plan predicted:
+
+```sh
+wlz batch --expect-state "$STATE" --expect-version "$VERSION" --json
+```
+
+- When the inputs changed since the plan, for example because a change file arrived, the command fails with exit status 4 and changes nothing.
+- With `--expect-version`, a release that would get another version fails with exit status 5 and changes nothing.
+- With nothing to release, the command fails with exit status 3.
+- With `--json`, it prints the same object as `next --json`. Its `state` is the token of the inputs that the release consumed, the one that `--expect-state` names. To get the state after the release, run `wlz next --json` again.
+
+The same inputs give the same changelog, byte for byte. wandelzeug dates the release today in UTC. `--date` exists for tests and backfills, and `wlz batch VERSION` with a semantic version still works, but neither is part of the contract.
+
+### Render the notes of a release
+
+`wlz notes VERSION` renders the notes of a release from its data block, so it works after `batch` deleted the change files. `--format markdown`, the default, suits the description of a release on a forge, and `--format tag` the message of a tag. A version without a data block fails with exit status 1, see [Show the notes of a release](changelog.md#show-the-notes-of-a-release).
+
+### Check the release branch
+
+`wlz check --since REF` accepts a branch that releases the changes: one whose commits delete change files and add releases that hold exactly their entries, see [Release diffs](changes.md#release-diffs). So the release branch of a bot passes the same check as every other branch.
+
+### State token
+
+The state token, such as `wlz1:OUhjG2e8jv3KpN0xGd5gq4fR7uDqXbSs1-L9mA2cZtY`, is opaque: store it and pass it back, but don't parse it or build one. It covers every input that can change what a release writes: the configuration, the changelog, the unreleased change files, and the files of the replacements. It also covers the name and the version of wandelzeug, so a token from another version never matches. Times, git, and the environment stay out, because they don't change what a release writes.
+
+### Exit statuses
+
+| Status | Meaning |
+|---|---|
+| 0 | Success, including nothing to release for `next` |
+| 1 | Any other failure |
+| 2 | A mistake in the command line |
+| 3 | `batch` has nothing to release |
+| 4 | `batch` found another state than `--expect-state` names |
+| 5 | `batch` would release another version than `--expect-version` names |
+| 6 | `next`, `batch`, or `release` got an explicit bump below the bump that the unreleased changes need |

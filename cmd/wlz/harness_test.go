@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/pkgshed/wandelzeug/internal/files"
+	"github.com/pkgshed/wandelzeug/internal/project"
+	"github.com/pkgshed/wandelzeug/internal/snapshot"
 	"github.com/pkgshed/wandelzeug/internal/terminal"
 )
 
@@ -50,6 +52,10 @@ type workspace struct {
 	// painter paints the output of runs, as on a terminal, or leaves it
 	// plain, which is its zero value.
 	painter terminal.Painter
+	// now is the moment that runs take as now, or testNow when it is zero.
+	now time.Time
+	// terminal makes runs take stdout for a terminal, which indents JSON.
+	terminal bool
 }
 
 // testNow is the moment that runs of wlz take as now.
@@ -80,18 +86,41 @@ func (w *workspace) run(args ...string) result {
 	w.t.Helper()
 	var stdout, stderr bytes.Buffer
 	rt := &runtime{
-		stdout:        &stdout,
-		stderr:        &stderr,
-		stdin:         strings.NewReader(w.stdin),
-		painter:       w.painter,
-		stderrPainter: w.painter,
-		asker:         noTerminal{},
-		now:           func() time.Time { return testNow },
-		getenv:        func(name string) string { return w.env[name] },
+		stdout:           &stdout,
+		stderr:           &stderr,
+		stdin:            strings.NewReader(w.stdin),
+		painter:          w.painter,
+		stderrPainter:    w.painter,
+		stdoutIsTerminal: w.terminal,
+		asker:            noTerminal{},
+		now:              w.clock,
+		getenv:           func(name string) string { return w.env[name] },
 	}
 	w.stdin = ""
 	status := run(args, rt)
 	return result{stdout: stdout.String(), stderr: stderr.String(), status: status}
+}
+
+// token is the state token of the workspace as wlz computes it.
+func (w *workspace) token() string {
+	w.t.Helper()
+	p, err := project.Load(w.root)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	inputs, err := snapshot.Read(p)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	return inputs.Token(engine())
+}
+
+// clock returns the moment that runs take as now.
+func (w *workspace) clock() time.Time {
+	if w.now.IsZero() {
+		return testNow
+	}
+	return w.now
 }
 
 // mustRun runs wlz and fails the test unless it succeeds.

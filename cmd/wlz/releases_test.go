@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/pkgshed/wandelzeug/internal/changelog"
 	"github.com/pkgshed/wandelzeug/internal/jsontext"
@@ -28,6 +29,48 @@ func TestBatchLabelsABreakingChangeAndRecordsItInTheDataBlock(t *testing.T) {
 	w.mustRun("render")
 	if after := w.read("CHANGELOG.md"); after != text {
 		t.Errorf("render changed the changelog:\n%s", after)
+	}
+}
+
+func TestAnExplicitBumpBelowTheFloorFailsWithStatus6(t *testing.T) {
+	w := newWorkspace(t)
+	w.mustRun("init")
+	w.write("CHANGELOG.md", strings.Replace(w.read("CHANGELOG.md"), "<!-- wlz:releases -->", "<!-- wlz:releases baseline=1.2.0 -->", 1))
+	w.mustRun("new", "-k", "Added", "-b", "* Feature")
+
+	got := w.run("batch", "patch", "--date", "2026-11-17")
+	want := "error: the bump patch is below minor, which .changes/unreleased/001-<id>-added-feature.md needs as a change of kind \"Added\"\n" +
+		"  help: leave the bump out for the bump that the changes need\n"
+	if got.status != 6 || masked(got.stderr) != want {
+		t.Errorf("batch patch = %d, stderr %q, want 6 and %q", got.status, got.stderr, want)
+	}
+	if strings.Contains(w.read("CHANGELOG.md"), "1.2.1") {
+		t.Error("the failed batch wrote the changelog")
+	}
+	assertResult(t, w.run("batch", "major", "--date", "2026-11-17", "--dry-run", "--keep"), 0, w.mustRun("batch", "2.0.0", "--date", "2026-11-17", "--dry-run").stdout)
+}
+
+func TestTheFloorFollowsTheBumpStrategyBelow100(t *testing.T) {
+	w := newWorkspace(t)
+	w.mustRun("init")
+	w.mustRun("new", "-k", "Changed", "--breaking", "-b", "* New format")
+
+	// With minor-capped, a breaking change before 1.0.0 needs a minor bump.
+	assertFails(t, w.run("batch", "patch", "--dry-run"), 6, "which .changes/unreleased/")
+	assertFails(t, w.run("batch", "patch", "--dry-run"), 6, "as a breaking change")
+	w.mustRun("batch", "minor", "--dry-run")
+}
+
+func TestAReleaseIsDatedTodayInUTC(t *testing.T) {
+	w := newWorkspace(t)
+	w.mustRun("init")
+	w.mustRun("new", "-k", "Added", "-b", "* Feature")
+	// 23:30 west of Greenwich is the next day in UTC.
+	w.now = time.Date(2026, 11, 17, 23, 30, 0, 0, time.FixedZone("UTC-5", -5*60*60))
+
+	got := w.mustRun("batch", "minor", "--dry-run")
+	if !strings.Contains(got.stdout, "## [0.1.0] (2026-11-18)") {
+		t.Errorf("batch --dry-run = %q, want the date 2026-11-18", got.stdout)
 	}
 }
 

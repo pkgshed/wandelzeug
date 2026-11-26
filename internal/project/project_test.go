@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/pkgshed/wandelzeug/internal/config"
+	"github.com/pkgshed/wandelzeug/internal/files"
 	"github.com/pkgshed/wandelzeug/internal/templates"
 	"github.com/pkgshed/wandelzeug/internal/yamlvalue"
 )
@@ -161,7 +162,7 @@ func TestEveryMatchTakesTheRenderedTemplate(t *testing.T) {
 	writeFile(t, filepath.Join(root, "versions.txt"), "version = 1.1.0\nname = demo\nversion = 1.1.0\n")
 	project := mustProject(t, root, "replacements: [{path: versions.txt, find: '^version = .*$', replace: 'version = {{version}}'}]")
 
-	updates, err := PlanReplacements(project.Replacements, releaseView)
+	updates, err := PlanReplacements(project.Replacements, releaseView, files.ReadOptional)
 	want := []FileUpdate{{Path: filepath.Join(root, "versions.txt"), Content: "version = 1.2.0\nname = demo\nversion = 1.2.0\n"}}
 	if err != nil || !reflect.DeepEqual(updates, want) {
 		t.Errorf("PlanReplacements = %+v, %v", updates, err)
@@ -173,7 +174,7 @@ func TestReplacementsOfOneFileApplyInOrderAndYieldOneUpdate(t *testing.T) {
 	writeFile(t, filepath.Join(root, "package.json"), "{\n  \"version\": \"1.1.0\",\n  \"tag\": \"v1.1.0\"\n}\n")
 	project := mustProject(t, root, "replacements: ["+packageVersion+`, {path: package.json, find: '"tag": "[^"]*"', replace: '"tag": "{{tag}}"'}]`)
 
-	updates, err := PlanReplacements(project.Replacements, releaseView)
+	updates, err := PlanReplacements(project.Replacements, releaseView, files.ReadOptional)
 	want := []FileUpdate{{Path: filepath.Join(root, "package.json"), Content: "{\n  \"version\": \"1.2.0\",\n  \"tag\": \"v1.2.0\"\n}\n"}}
 	if err != nil || !reflect.DeepEqual(updates, want) {
 		t.Errorf("PlanReplacements = %+v, %v", updates, err)
@@ -185,7 +186,7 @@ func TestADollarSignInTheTemplateStaysLiteral(t *testing.T) {
 	writeFile(t, filepath.Join(root, "price.txt"), "cost: 1\n")
 	project := mustProject(t, root, "replacements: [{path: price.txt, find: '1', replace: '$& ${1} {{version}}'}]")
 
-	updates, err := PlanReplacements(project.Replacements, releaseView)
+	updates, err := PlanReplacements(project.Replacements, releaseView, files.ReadOptional)
 	if err != nil || updates[0].Content != "cost: $& ${1} 1.2.0\n" {
 		t.Errorf("PlanReplacements = %+v, %v", updates, err)
 	}
@@ -197,7 +198,7 @@ func TestAPatternWithoutAMatchStopsThePlan(t *testing.T) {
 	writeFile(t, filepath.Join(root, "package.json"), "{\n  \"name\": \"demo\"\n}\n")
 	project := mustProject(t, root, "replacements: ["+packageVersion+"]")
 
-	_, err := PlanReplacements(project.Replacements, releaseView)
+	_, err := PlanReplacements(project.Replacements, releaseView, files.ReadOptional)
 	want := `replace in package.json: replacements[0].find: no match for /"version": "[^"]*"/`
 	if err == nil || err.Error() != want {
 		t.Errorf("PlanReplacements = %v, want %q", err, want)
@@ -209,7 +210,7 @@ func TestAMissingFileStopsThePlan(t *testing.T) {
 	t.Chdir(root)
 	project := mustProject(t, root, "replacements: ["+packageVersion+"]")
 
-	_, err := PlanReplacements(project.Replacements, releaseView)
+	_, err := PlanReplacements(project.Replacements, releaseView, files.ReadOptional)
 	if err == nil || err.Error() != "replace in package.json: no such file" {
 		t.Errorf("PlanReplacements = %v", err)
 	}

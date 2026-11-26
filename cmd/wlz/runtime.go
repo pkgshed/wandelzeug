@@ -27,15 +27,23 @@ type runtime struct {
 	// stderr. Each leaves the text plain when its stream is no terminal.
 	painter       terminal.Painter
 	stderrPainter terminal.Painter
-	asker         changes.Asker
-	now           func() time.Time
-	getenv        func(string) string
+	// stdoutIsTerminal reports whether stdout is a terminal, which gets
+	// indented JSON even when NO_COLOR keeps the colours off.
+	stdoutIsTerminal bool
+	asker            changes.Asker
+	now              func() time.Time
+	getenv           func(string) string
 	// directory is the directory that -C names, or empty.
 	directory string
 }
 
 func (rt *runtime) println(line string) {
 	fmt.Fprintln(rt.stdout, line)
+}
+
+// note prints a note on stderr, such as why a command has nothing to do.
+func (rt *runtime) note(message string) {
+	fmt.Fprintln(rt.stderr, rt.errorPalette().noteLabel("note:")+" "+message)
 }
 
 // printLines prints each line on standard output.
@@ -63,9 +71,10 @@ func (rt *runtime) openProject() (*project.Project, error) {
 	return project.Open(rt.workingDirectory())
 }
 
-// today is the date in the local time zone, for releases without --date.
+// today is the date in UTC, for releases without --date. UTC keeps the
+// date of a release the same on every machine, whatever its time zone.
 func (rt *runtime) today() versions.IsoDate {
-	return versions.DateOf(rt.now())
+	return versions.DateOf(rt.now().UTC())
 }
 
 // releaseDate is the date that --date names, or today.
@@ -98,12 +107,13 @@ func programVersion() string {
 
 func defaultRuntime() *runtime {
 	return &runtime{
-		stdout:        os.Stdout,
-		stderr:        os.Stderr,
-		stdin:         os.Stdin,
-		painter:       terminal.PainterFor(os.Stdout, os.Getenv),
-		stderrPainter: terminal.PainterFor(os.Stderr, os.Getenv),
-		now:           time.Now,
-		getenv:        os.Getenv,
+		stdout:           os.Stdout,
+		stderr:           os.Stderr,
+		stdin:            os.Stdin,
+		painter:          terminal.PainterFor(os.Stdout, os.Getenv),
+		stderrPainter:    terminal.PainterFor(os.Stderr, os.Getenv),
+		stdoutIsTerminal: terminal.IsTerminal(os.Stdout),
+		now:              time.Now,
+		getenv:           os.Getenv,
 	}
 }
