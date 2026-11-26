@@ -142,6 +142,7 @@ A release orchestrator can leave the version to wandelzeug. It asks for the next
 | Latest | `wlz latest --json` |
 | Write | `wlz batch --expect-state STATE [--expect-version VERSION] --json` |
 | Notes | `wlz notes VERSION` |
+| Check | `wlz check --since REF` |
 
 An orchestrator never works out a version or a bump on its own. When it overrides the bump, it passes the same override, such as `minor`, to every command.
 
@@ -193,6 +194,10 @@ The same inputs give the same changelog, byte for byte. `wlz batch VERSION` with
 ### Render the notes of a release
 
 `wlz notes VERSION` renders the notes of a release from its data block, so it works after `batch` deleted the change files. `--format markdown`, the default, suits the description of a release on a forge, and `--format tag` the message of a tag. A version without a data block fails with exit status 1, see [Show the notes of a release](changelog.md#show-the-notes-of-a-release).
+
+### Check the release branch
+
+`wlz check --since REF` accepts a branch that releases the changes: one whose commits delete change files and add releases that hold exactly their entries, see [Release diffs](changes.md#release-diffs). So the release branch of a bot passes the same check as every other branch.
 
 ### State token
 
