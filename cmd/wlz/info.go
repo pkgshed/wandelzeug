@@ -130,7 +130,7 @@ type notesCmd struct {
 }
 
 func (notesCmd) Help() string {
-	return "Renders the notes of a release from its data block with the current configuration, as render does, so it works after batch removed the change files. It never reads the notes as the changelog shows them, which show prints. markdown is the default, because the description of a release on a forge, its main use, renders Markdown."
+	return "Renders the notes of a release from its data block with the current configuration, as render does, so it works after batch removed the change files. It never reads the notes as the changelog shows them, which show prints. markdown is the default, because the description of a release on a forge, its main use, renders Markdown. A version that the changelog lacks, and a release without a data block, fail with exit status 7."
 }
 
 // importHelp says how to give a release a data block.
@@ -143,12 +143,12 @@ func notesSection(p *project.Project, document changelog.Document, release chang
 	if !found {
 		isBaseline := document.Baseline != nil && versions.Compare(document.Baseline.Version, release.Version) == 0
 		if isBaseline {
-			return section, &reportedError{err: fmt.Errorf("notes: release %s predates wandelzeug and has no data block", release.Name), help: importHelp}
+			return section, &noNotesError{message: fmt.Sprintf("notes: release %s predates wandelzeug and has no data block", release.Name), help: importHelp}
 		}
-		return section, fmt.Errorf("notes: no release %s in %s", release.Name, display(p.ChangelogPath()))
+		return section, &noNotesError{message: fmt.Sprintf("notes: no release %s in %s", release.Name, display(p.ChangelogPath()))}
 	}
 	if section.Data == nil {
-		return section, &reportedError{err: fmt.Errorf("notes: release %s has no data block", release.Name), help: importHelp}
+		return section, &noNotesError{message: fmt.Sprintf("notes: release %s has no data block", release.Name), help: importHelp}
 	}
 	return section, nil
 }

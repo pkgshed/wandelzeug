@@ -89,7 +89,7 @@ To render the notes of a release from its data block instead, run `wlz notes 1.6
 - `--format markdown`, the default, renders through `releaseTemplate` and ends with the link definitions that the notes use, which it generates from the configuration. It suits the description of a release on a forge, which renders Markdown, the main use of the notes.
 - `--format tag` renders through `tagTemplate`, as for the message of a tag, see [Tag messages](releases.md#tag-messages).
 
-A version that the changelog lacks, a release from before wandelzeug, and a release without a data block make `notes` fail, so it never guesses from the Markdown. So does a release with changes of a kind that the configuration no longer lists, whose notes would leave them out.
+A version that the changelog lacks, a release from before wandelzeug, and a release without a data block make `notes` fail with exit status 7, so it never guesses from the Markdown. A release with changes of a kind that the configuration no longer lists fails too, with exit status 1, because its notes would leave them out.
 
 ## Links
 

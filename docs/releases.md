@@ -193,7 +193,7 @@ The same inputs give the same changelog, byte for byte. wandelzeug dates the rel
 
 ### Render the notes of a release
 
-`wlz notes VERSION` renders the notes of a release from its data block, so it works after `batch` deleted the change files. `--format markdown`, the default, suits the description of a release on a forge, and `--format tag` the message of a tag. A version without a data block fails with exit status 1, see [Show the notes of a release](changelog.md#show-the-notes-of-a-release).
+`wlz notes VERSION` renders the notes of a release from its data block, so it works after `batch` deleted the change files. `--format markdown`, the default, suits the description of a release on a forge, and `--format tag` the message of a tag. A version that the changelog lacks, and a release without a data block, fail with exit status 7, see [Show the notes of a release](changelog.md#show-the-notes-of-a-release).
 
 ### Check the release branch
 
@@ -214,3 +214,4 @@ The state token, such as `wlz1:OUhjG2e8jv3KpN0xGd5gq4fR7uDqXbSs1-L9mA2cZtY`, is 
 | 4 | `batch` found another state than `--expect-state` names |
 | 5 | `batch` would release another version than `--expect-version` names |
 | 6 | `next`, `batch`, or `release` got an explicit bump below the bump that the unreleased changes need |
+| 7 | `notes` found no release of the version, or one without a data block |
