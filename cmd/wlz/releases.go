@@ -12,7 +12,7 @@ import (
 
 type batchCmd struct {
 	Target targetValue `arg:"" name:"target" placeholder:"VERSION" complete:"major,minor,patch,auto" help:"A semantic version, or a bump: major, minor, patch, or auto."`
-	Date   *dateValue  `placeholder:"DATE" help:"Release date as YYYY-MM-DD (default: today)."`
+	Date   *dateValue  `placeholder:"DATE" help:"Release date as YYYY-MM-DD (default: today in UTC)."`
 	Keep   bool        `help:"Keep the change files after the release."`
 	DryRun bool        `short:"n" name:"dry-run" help:"Print the release instead of adding it."`
 }
@@ -66,7 +66,7 @@ func (c *batchCmd) Run(rt *runtime) error {
 
 type releaseCmd struct {
 	Bump   string     `arg:"" name:"bump" enum:"major,minor,patch,auto" placeholder:"BUMP" help:"major, minor, patch, or auto for the largest bump among the kinds of the unreleased changes."`
-	Date   *dateValue `placeholder:"DATE" help:"Release date as YYYY-MM-DD (default: today)."`
+	Date   *dateValue `placeholder:"DATE" help:"Release date as YYYY-MM-DD (default: today in UTC)."`
 	DryRun bool       `short:"n" name:"dry-run" help:"Check the tag and print the release, but change nothing."`
 }
 

@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/pkgshed/wandelzeug/internal/changelog"
 	"github.com/pkgshed/wandelzeug/internal/jsontext"
@@ -28,6 +29,19 @@ func TestBatchLabelsABreakingChangeAndRecordsItInTheDataBlock(t *testing.T) {
 	w.mustRun("render")
 	if after := w.read("CHANGELOG.md"); after != text {
 		t.Errorf("render changed the changelog:\n%s", after)
+	}
+}
+
+func TestAReleaseIsDatedTodayInUTC(t *testing.T) {
+	w := newWorkspace(t)
+	w.mustRun("init")
+	w.mustRun("new", "-k", "Added", "-b", "* Feature")
+	// 23:30 west of Greenwich is the next day in UTC.
+	w.now = time.Date(2026, 11, 17, 23, 30, 0, 0, time.FixedZone("UTC-5", -5*60*60))
+
+	got := w.mustRun("batch", "minor", "--dry-run")
+	if !strings.Contains(got.stdout, "## [0.1.0] (2026-11-18)") {
+		t.Errorf("batch --dry-run = %q, want the date 2026-11-18", got.stdout)
 	}
 }
 

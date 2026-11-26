@@ -63,9 +63,10 @@ func (rt *runtime) openProject() (*project.Project, error) {
 	return project.Open(rt.workingDirectory())
 }
 
-// today is the date in the local time zone, for releases without --date.
+// today is the date in UTC, for releases without --date. UTC keeps the
+// date of a release the same on every machine, whatever its time zone.
 func (rt *runtime) today() versions.IsoDate {
-	return versions.DateOf(rt.now())
+	return versions.DateOf(rt.now().UTC())
 }
 
 // releaseDate is the date that --date names, or today.

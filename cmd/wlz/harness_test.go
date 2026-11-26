@@ -50,6 +50,8 @@ type workspace struct {
 	// painter paints the output of runs, as on a terminal, or leaves it
 	// plain, which is its zero value.
 	painter terminal.Painter
+	// now is the moment that runs take as now, or testNow when it is zero.
+	now time.Time
 }
 
 // testNow is the moment that runs of wlz take as now.
@@ -86,12 +88,20 @@ func (w *workspace) run(args ...string) result {
 		painter:       w.painter,
 		stderrPainter: w.painter,
 		asker:         noTerminal{},
-		now:           func() time.Time { return testNow },
+		now:           w.clock,
 		getenv:        func(name string) string { return w.env[name] },
 	}
 	w.stdin = ""
 	status := run(args, rt)
 	return result{stdout: stdout.String(), stderr: stderr.String(), status: status}
+}
+
+// clock returns the moment that runs take as now.
+func (w *workspace) clock() time.Time {
+	if w.now.IsZero() {
+		return testNow
+	}
+	return w.now
 }
 
 // mustRun runs wlz and fails the test unless it succeeds.
