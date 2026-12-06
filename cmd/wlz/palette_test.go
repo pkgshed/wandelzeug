@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/pkgshed/wandelzeug/internal/terminal"
+	"github.com/pkgshed/grundzeug/terminal"
 )
 
 // painted paints text as the reports do on a terminal.

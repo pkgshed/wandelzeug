@@ -24,12 +24,10 @@ package main
 
 import (
 	"os"
-
-	"github.com/pkgshed/wandelzeug/internal/prompts"
 )
 
 func main() {
 	rt := defaultRuntime()
-	rt.asker = prompts.Terminal{}
+	rt.asker = terminalAsker{}
 	os.Exit(run(os.Args[1:], rt))
 }

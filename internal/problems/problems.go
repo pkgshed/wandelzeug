@@ -3,7 +3,7 @@
 // can list them one per line below a count.
 package problems
 
-import "strings"
+import "github.com/pkgshed/wandelzeug/internal/plural"
 
 // Error is a file with problems. Hint says how to get past them, if
 // anything does.
@@ -14,13 +14,19 @@ type Error struct {
 	Hint     string
 }
 
-// Error lists the problems, each on a line of its own after the path.
+// Error counts the problems, such as "2 problems". Lines lists them.
 func (e *Error) Error() string {
+	return plural.Count(len(e.Problems), "problem")
+}
+
+// Lines lists the problems, each after the path, such as
+// "CHANGELOG.md: line 3: unknown wlz marker".
+func (e *Error) Lines() []string {
 	lines := make([]string, len(e.Problems))
 	for index, problem := range e.Problems {
 		lines[index] = e.Path + ": " + problem
 	}
-	return strings.Join(lines, "\n")
+	return lines
 }
 
 // Help returns the hint.

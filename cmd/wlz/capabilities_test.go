@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/pkgshed/wandelzeug/internal/terminal"
+	"github.com/pkgshed/grundzeug/terminal"
 )
 
 func TestCapabilitiesJSONPrintsTheInputsCompactly(t *testing.T) {

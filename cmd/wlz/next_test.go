@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/pkgshed/wandelzeug/internal/terminal"
+	"github.com/pkgshed/grundzeug/terminal"
 )
 
 // onBaseline sets up a project whose changelog has the baseline 1.4.2.

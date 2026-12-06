@@ -96,9 +96,9 @@ func (c *batchCmd) Run(rt *runtime) error {
 	}
 	if c.DryRun {
 		if c.JSON {
-			return rt.printJSON(newReleaseJSON(plan.Values, plan.Bump, state))
+			return rt.PrintJSON(newReleaseJSON(plan.Values, plan.Bump, state))
 		}
-		printPlannedRelease(rt.stdout, plan)
+		printPlannedRelease(rt.Stdout, plan)
 		return nil
 	}
 
@@ -111,15 +111,15 @@ func (c *batchCmd) Run(rt *runtime) error {
 		}
 	}
 	if c.JSON {
-		return rt.printJSON(newReleaseJSON(plan.Values, plan.Bump, state))
+		return rt.PrintJSON(newReleaseJSON(plan.Values, plan.Bump, state))
 	}
 	paint := rt.palette()
-	rt.println(fmt.Sprintf("%s %s from %s", paint.change("updated"), paint.path(plan.Path), paint.count(len(plan.Fragments), "change")))
+	rt.Println(fmt.Sprintf("%s %s from %s", paint.Change("updated"), paint.path(plan.Path), paint.count(len(plan.Fragments), "change")))
 	if !c.Keep && len(plan.EmptyChanges) > 0 {
-		rt.println(paint.removal("removed") + " " + paint.count(len(plan.EmptyChanges), "empty change"))
+		rt.Println(paint.Removal("removed") + " " + paint.count(len(plan.EmptyChanges), "empty change"))
 	}
 	for _, update := range plan.Updates {
-		rt.println(paint.change("updated") + " " + paint.path(update.Path))
+		rt.Println(paint.Change("updated") + " " + paint.path(update.Path))
 	}
 	return nil
 }
@@ -153,7 +153,7 @@ func (c *releaseCmd) Run(rt *runtime) error {
 		if err := release.Check(p, plan); err != nil {
 			return err
 		}
-		printPlannedRelease(rt.stdout, plan)
+		printPlannedRelease(rt.Stdout, plan)
 		return nil
 	}
 	result, err := release.ReleaseAndTag(p, plan)
@@ -161,7 +161,7 @@ func (c *releaseCmd) Run(rt *runtime) error {
 		return err
 	}
 	paint := rt.palette()
-	rt.println(fmt.Sprintf("%s %s in commit %s", paint.success("released"), paint.number(result.Name), paint.literal(result.Commit)))
+	rt.Println(fmt.Sprintf("%s %s in commit %s", paint.Success("released"), paint.Number(result.Name), paint.Literal(result.Commit)))
 	return nil
 }
 
@@ -178,9 +178,9 @@ func (renderCmd) Help() string {
 func keptDescription(paint palette, plan changelog.RenderPlan) string {
 	switch plan.KeptLinks {
 	case changelog.KeptForReleaseWithoutData:
-		return fmt.Sprintf("%s %s without a data block and the link definitions as they are", paint.muted("kept"), paint.count(plan.WithoutData, "release"))
+		return fmt.Sprintf("%s %s without a data block and the link definitions as they are", paint.Muted("kept"), paint.count(plan.WithoutData, "release"))
 	case changelog.KeptForEmptyRepositoryURL:
-		return paint.muted("kept") + " the link definitions as they are, because repositoryUrl is empty"
+		return paint.Muted("kept") + " the link definitions as they are, because repositoryUrl is empty"
 	}
 	return ""
 }
@@ -195,7 +195,7 @@ func (c *renderCmd) Run(rt *runtime) error {
 		return err
 	}
 	if c.DryRun {
-		_, err := io.WriteString(rt.stdout, plan.Content)
+		_, err := io.WriteString(rt.Stdout, plan.Content)
 		return err
 	}
 
@@ -203,9 +203,9 @@ func (c *renderCmd) Run(rt *runtime) error {
 		return err
 	}
 	paint := rt.palette()
-	rt.println(fmt.Sprintf("%s %s in %s", paint.change("rendered"), paint.count(plan.Rendered, "release"), paint.path(plan.Path)))
+	rt.Println(fmt.Sprintf("%s %s in %s", paint.Change("rendered"), paint.count(plan.Rendered, "release"), paint.path(plan.Path)))
 	if kept := keptDescription(paint, plan); kept != "" {
-		rt.println(kept)
+		rt.Println(kept)
 	}
 	return nil
 }

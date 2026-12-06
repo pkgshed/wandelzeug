@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/pkgshed/wandelzeug/internal/terminal"
+	"github.com/pkgshed/grundzeug/terminal"
 )
 
 func TestVersionPrintsTheVersion(t *testing.T) {

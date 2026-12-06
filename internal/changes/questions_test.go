@@ -6,8 +6,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/pkgshed/grundzeug/cliapp"
 	"github.com/pkgshed/wandelzeug/internal/config"
-	"github.com/pkgshed/wandelzeug/internal/usage"
 )
 
 // scriptedAsker answers questions from a script and records them.
@@ -134,13 +134,13 @@ func TestWithoutATerminalTheOptionsMustSaySoUp(t *testing.T) {
 		options ChangeOptions
 		message string
 	}{
-		{ChangeOptions{}, "missing --kind, and stdin is not a terminal to ask for it"},
-		{ChangeOptions{Kind: &changed}, "missing --body, and stdin is not a terminal to ask for it"},
-		{ChangeOptions{Kind: &changed, Body: &body}, `missing --breaking or --no-breaking for kind "Changed", and stdin is not a terminal to ask for it`},
+		{ChangeOptions{}, "missing --kind, and there is no terminal to ask for it"},
+		{ChangeOptions{Kind: &changed}, "missing --body, and there is no terminal to ask for it"},
+		{ChangeOptions{Kind: &changed, Body: &body}, `missing --breaking or --no-breaking for kind "Changed", and there is no terminal to ask for it`},
 	}
 	for _, test := range tests {
 		_, err := AskChange(&scriptedAsker{}, config.Default(), test.options)
-		if err == nil || err.Error() != test.message || !usage.Is(err) {
+		if err == nil || err.Error() != test.message || !cliapp.IsUsage(err) {
 			t.Errorf("AskChange = %v, want the usage error %q", err, test.message)
 		}
 	}

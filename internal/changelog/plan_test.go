@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/pkgshed/wandelzeug/internal/changes"
+	"github.com/pkgshed/wandelzeug/internal/problems"
 	"github.com/pkgshed/wandelzeug/internal/project"
 	"github.com/pkgshed/wandelzeug/internal/snapshot"
 )
@@ -171,8 +172,9 @@ func TestBatchNeedsTheAnchorInTheChangelog(t *testing.T) {
 	}
 	parsed, _ := ParseTarget("patch")
 	_, err := planFromDisk(t, p, parsed)
-	if err == nil || !strings.Contains(err.Error(), "CHANGELOG.md: no <!-- wlz:releases --> anchor") {
-		t.Errorf("PlanRelease = %v", err)
+	inFile, ok := errors.AsType[*problems.Error](err)
+	if !ok || !strings.Contains(strings.Join(inFile.Lines(), "\n"), "CHANGELOG.md: no <!-- wlz:releases --> anchor") {
+		t.Errorf("PlanRelease = %v, want the problem of the missing anchor", err)
 	}
 }
 
