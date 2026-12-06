@@ -123,8 +123,12 @@ func TestNewResumeRecoversADraftThatHadProblems(t *testing.T) {
 	w.editorWriting("---\nkind: Fixed\n---\n* Crash\n")
 
 	failed := w.run("new", "--edit")
-	assertFails(t, failed, 1, `missing required field "pr"`)
-	assertFails(t, failed, 1, `The draft stays in .changes/.draft.md. Run "wlz new --resume" to continue it.`)
+	want := "wlz: error: new: 1 problem\n" +
+		"  .changes/.draft.md: missing required field \"pr\"\n" +
+		"  help: the draft stays in .changes/.draft.md, continue it with \"wlz new --resume\"\n"
+	if failed.status != 1 || failed.stderr != want {
+		t.Errorf("new --edit = %d, stderr %q, want 1 and %q", failed.status, failed.stderr, want)
+	}
 	if draft := w.read(".changes/.draft.md"); draft != "---\nkind: Fixed\n---\n* Crash\n" {
 		t.Errorf("draft = %q", draft)
 	}
@@ -146,8 +150,11 @@ func TestNewEditKeepsTheDraftWhenTheEditorFails(t *testing.T) {
 	w.mustRun("init")
 	w.env["EDITOR"] = "false"
 	got := w.run("new", "--edit", "-k", "fixed")
-	assertFails(t, got, 1, `run editor "false": exit status 1`)
-	assertFails(t, got, 1, `Run "wlz new --resume" to continue it.`)
+	want := "wlz: error: new: run editor \"false\": exit status 1\n" +
+		"  help: the draft stays in .changes/.draft.md, continue it with \"wlz new --resume\"\n"
+	if got.status != 1 || got.stderr != want {
+		t.Errorf("new --edit = %d, stderr %q, want 1 and %q", got.status, got.stderr, want)
+	}
 	if draft := w.read(".changes/.draft.md"); !strings.Contains(draft, "kind: Fixed\n") {
 		t.Errorf("draft = %q", draft)
 	}

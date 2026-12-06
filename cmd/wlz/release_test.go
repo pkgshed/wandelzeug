@@ -174,7 +174,7 @@ func TestAFailedCreationNamesTheCommitKeepsTheMessageAndShowsTheCommand(t *testi
 	w.projectWithFakeHelper()
 	t.Setenv("FAIL_TAG", "1")
 	got := w.run("release", "minor")
-	pattern := regexp.MustCompile(`The release commit [0-9a-f]+ stays untagged, and the tag message stays in (\S+message\.txt)\. Fix the problem, then tag the commit, for example with: sh \S+helper\.sh create minor v0\.1\.0 [0-9a-f]{40} \S+message\.txt`)
+	pattern := regexp.MustCompile(`\n  help: the release commit [0-9a-f]+ stays untagged, and the tag message stays in (\S+message\.txt)\. Fix the problem, then tag the commit, for example with: sh \S+helper\.sh create minor v0\.1\.0 [0-9a-f]{40} \S+message\.txt`)
 	match := pattern.FindStringSubmatch(got.stderr)
 	if got.status != 1 || match == nil {
 		t.Fatalf("result = %d, %q", got.status, got.stderr)

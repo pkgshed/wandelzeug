@@ -3,7 +3,6 @@ package changes
 import (
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,6 +10,7 @@ import (
 
 	"github.com/pkgshed/wandelzeug/internal/config"
 	"github.com/pkgshed/wandelzeug/internal/files"
+	"github.com/pkgshed/wandelzeug/internal/problems"
 	"github.com/pkgshed/wandelzeug/internal/project"
 	"github.com/pkgshed/wandelzeug/internal/usage"
 )
@@ -176,17 +176,19 @@ func runEditor(editor, path string) error {
 type Editing struct {
 	Editor string
 	Asker  Asker
-	// Problems receives the problems of a draft before the question
+	// ShowProblems shows the problems of a draft before the question
 	// whether to edit it again.
-	Problems io.Writer
+	ShowProblems func(problems []string)
 }
 
-// askToEditAgain asks whether to reopen a draft with problems. Without a
-// terminal, the answer is no.
-func (e Editing) askToEditAgain() (bool, error) {
+// askToEditAgain shows the problems of a draft and asks whether to reopen
+// it. Without a terminal, the answer is no, and the error that ends new
+// lists the problems instead.
+func (e Editing) askToEditAgain(problems []string) (bool, error) {
 	if !e.Asker.Interactive() {
 		return false, nil
 	}
+	e.ShowProblems(problems)
 	return e.Asker.YesNo("Edit the change again?", true)
 }
 
@@ -206,10 +208,7 @@ func (e Editing) editDraft(settings config.Config, path string) (DraftOutcome, e
 			return outcome, nil
 		}
 
-		for _, problem := range outcome.Problems {
-			fmt.Fprintln(e.Problems, problem)
-		}
-		again, err := e.askToEditAgain()
+		again, err := e.askToEditAgain(outcome.Problems)
 		if err != nil || !again {
 			return outcome, err
 		}
@@ -217,15 +216,26 @@ func (e Editing) editDraft(settings config.Config, path string) (DraftOutcome, e
 }
 
 func resumeHint(path string) string {
-	return fmt.Sprintf(`The draft stays in %s. Run "wlz new --resume" to continue it.`, files.Display(path))
+	return fmt.Sprintf(`the draft stays in %s, continue it with "wlz new --resume"`, files.Display(path))
 }
+
+// KeptDraftError is a step of new that failed after the draft was
+// written. The draft stays, and the help says how to continue it.
+type KeptDraftError struct {
+	Err  error
+	Path string
+}
+
+func (e *KeptDraftError) Error() string { return e.Err.Error() }
+func (e *KeptDraftError) Unwrap() error { return e.Err }
+func (e *KeptDraftError) Help() string  { return resumeHint(e.Path) }
 
 // keepingDraft points to the kept draft when a step fails.
 func keepingDraft(path string, err error) error {
 	if err == nil {
 		return nil
 	}
-	return fmt.Errorf("%w\n%s", err, resumeHint(path))
+	return &KeptDraftError{Err: err, Path: path}
 }
 
 // StartDraft starts a draft from the options. It never replaces a draft
@@ -270,7 +280,7 @@ func RecordFromDraft(p *project.Project, editing Editing, path string) (string, 
 
 	switch outcome.Status {
 	case InvalidDraft:
-		return "", fmt.Errorf("the change has problems\n%s", resumeHint(path))
+		return "", &problems.Error{Path: files.Display(path), Problems: outcome.Problems, Hint: resumeHint(path)}
 	case EmptyDraft:
 		if err := os.Remove(path); err != nil {
 			return "", err

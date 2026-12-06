@@ -120,7 +120,10 @@ func (c *newCmd) editing(rt *runtime) (changes.Editing, error) {
 	if err != nil {
 		return changes.Editing{}, err
 	}
-	return changes.Editing{Editor: editor, Asker: rt.asker, Problems: rt.stderr}, nil
+	showProblems := func(problems []string) {
+		rt.noteLines("the draft has problems", problems)
+	}
+	return changes.Editing{Editor: editor, Asker: rt.asker, ShowProblems: showProblems}, nil
 }
 
 func (c *newCmd) resumeDraft(rt *runtime, p *project.Project) (string, error) {

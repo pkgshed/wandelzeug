@@ -184,8 +184,12 @@ func TestAHandEditStopsRenderUntilForceRendersOverIt(t *testing.T) {
 
 	assertFails(t, w.run("check"), 1, problem)
 	refused := w.run("render")
-	assertFails(t, refused, 1, problem)
-	assertFails(t, refused, 1, "pass --force")
+	want := "wlz: error: render: 1 problem\n" +
+		"  CHANGELOG.md: line 9: " + problem + "\n" +
+		"  help: to keep a hand edit, put it into the data block of the release, then pass --force to render over the edited notes\n"
+	if refused.status != 1 || refused.stderr != want {
+		t.Errorf("render = %d, stderr %q, want 1 and %q", refused.status, refused.stderr, want)
+	}
 	if w.read("CHANGELOG.md") != edited {
 		t.Error("the refused render changed the changelog")
 	}

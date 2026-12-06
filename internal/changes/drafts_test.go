@@ -1,6 +1,8 @@
 package changes
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"regexp"
 	"strings"
@@ -133,6 +135,35 @@ func TestAValidDraftYieldsAChangeWithTypedFields(t *testing.T) {
 	want := change("Fixed", "* Crash on start", meta("pr", 42, "area", "cli", "notes", "First line\nSecond line"))
 	if outcome.Status != ValidDraft || !reflect.DeepEqual(outcome.Change, want) {
 		t.Errorf("InterpretDraft = %+v, want %+v", outcome, want)
+	}
+}
+
+func TestTheProblemsOfADraftShowOnlyBeforeTheQuestionToEditItAgain(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".draft.md")
+	if err := os.WriteFile(path, []byte("---\nkind: Nope\n---\n* Crash\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, interactive := range []bool{true, false} {
+		var shown [][]string
+		asker := &scriptedAsker{interactive: interactive, answers: []any{false}}
+		editing := Editing{Editor: "true", Asker: asker, ShowProblems: func(problems []string) {
+			shown = append(shown, problems)
+		}}
+
+		outcome, err := editing.editDraft(config.Default(), path)
+		if err != nil || outcome.Status != InvalidDraft {
+			t.Fatalf("interactive %v: editDraft = %+v, %v", interactive, outcome, err)
+		}
+		wantShown := 0
+		if interactive {
+			wantShown = 1
+		}
+		if len(shown) != wantShown || len(asker.questions) != wantShown {
+			t.Errorf("interactive %v: shown %q and asked %q, want %d of each", interactive, shown, asker.questions, wantShown)
+		}
+		if wantShown == 1 && !reflect.DeepEqual(shown[0], outcome.Problems) {
+			t.Errorf("shown %q, want the problems %q", shown[0], outcome.Problems)
+		}
 	}
 }
 

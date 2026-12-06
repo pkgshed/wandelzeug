@@ -3,8 +3,11 @@ package main
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/pkgshed/wandelzeug/internal/changelog"
+	"github.com/pkgshed/wandelzeug/internal/plural"
+	"github.com/pkgshed/wandelzeug/internal/problems"
 )
 
 // usageHelp is the help below a mistake in how the command line was used.
@@ -165,17 +168,49 @@ func labelled(label, component, text string) string {
 	return messagePrefix + label + " " + component + ": " + text
 }
 
+// messageLines formats a message of wlz on stderr: its first line behind
+// the prefix, the label, and the component, and each further line
+// indented below it. So every line that wlz writes there either starts
+// with the prefix or belongs to the message above it.
+func messageLines(label, component string, text []string) []string {
+	lines := []string{labelled(label, component, text[0])}
+	for _, line := range text[1:] {
+		lines = append(lines, "  "+line)
+	}
+	return lines
+}
+
+// problemsOf splits an error into its message and the problems that it
+// lists, one per line below the message. A file with problems counts them
+// in the message, as check does.
+func problemsOf(err error) (string, []problem) {
+	var reported *reportedError
+	if errors.As(err, &reported) {
+		return err.Error(), reported.problems
+	}
+	var inFile *problems.Error
+	if errors.As(err, &inFile) {
+		listed := make([]problem, len(inFile.Problems))
+		for index, message := range inFile.Problems {
+			listed[index] = problem{path: inFile.Path, message: message}
+		}
+		return plural.Count(len(listed), "problem"), listed
+	}
+	return err.Error(), nil
+}
+
 // describeError describes an error as cargo does: the error behind an
 // "error:" label and its component, the problems behind it, and help on
 // how to fix them behind a "help:" label.
 func describeError(paint palette, command string, err error) []string {
-	component := componentOf(err, command)
-	lines := []string{labelled(paint.errorLabel("error:"), component, paint.commands(err.Error()))}
-	var reported *reportedError
-	if errors.As(err, &reported) {
-		for _, found := range reported.problems {
-			lines = append(lines, fmt.Sprintf("  %s: %s", paint.path(found.path), paint.commands(found.message)))
-		}
+	message, listed := problemsOf(err)
+	var text []string
+	for line := range strings.SplitSeq(message, "\n") {
+		text = append(text, paint.commands(line))
+	}
+	lines := messageLines(paint.errorLabel("error:"), componentOf(err, command), text)
+	for _, found := range listed {
+		lines = append(lines, fmt.Sprintf("  %s: %s", paint.path(found.path), paint.commands(found.message)))
 	}
 	help := ""
 	var helping helpingError
