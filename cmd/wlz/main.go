@@ -23,11 +23,15 @@
 package main
 
 import (
-	"os"
+	"context"
+
+	"github.com/pkgshed/grundzeug/cliapp"
 )
 
 func main() {
-	rt := defaultRuntime()
-	rt.asker = terminalAsker{}
-	os.Exit(run(os.Args[1:], rt))
+	cliapp.Main(func(ctx context.Context, args []string) int {
+		rt := defaultRuntime()
+		rt.asker = terminalAsker{ctx: ctx}
+		return run(ctx, args, rt)
+	})
 }

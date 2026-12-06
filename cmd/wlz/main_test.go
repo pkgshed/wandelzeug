@@ -11,9 +11,7 @@ const runAsWlz = "WLZ_TEST_RUN_AS_WLZ"
 
 func TestMain(m *testing.M) {
 	if os.Getenv(runAsWlz) == "1" {
-		rt := defaultRuntime()
-		rt.asker = terminalAsker{}
-		os.Exit(run(os.Args[1:], rt))
+		main()
 	}
 	os.Exit(m.Run())
 }
