@@ -448,7 +448,7 @@ type NothingToReleaseError struct {
 }
 
 func (e *NothingToReleaseError) Error() string {
-	return "batch: " + e.Reason
+	return e.Reason
 }
 
 func nothingToRelease(p *project.Project, empty int) error {

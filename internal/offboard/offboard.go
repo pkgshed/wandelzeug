@@ -230,7 +230,7 @@ func RefusePendingWork(plan Plan) error {
 	if plan.Pending.Draft != "" {
 		ways = append(ways, `record the draft with "wlz new --resume"`)
 	}
-	return fmt.Errorf("offboard: %s holds %s. To keep that work, %s first. To delete it, pass --force",
+	return fmt.Errorf("%s holds %s. To keep that work, %s first. To delete it, pass --force",
 		files.Display(plan.ChangesPath), pending, strings.Join(ways, " and "))
 }
 

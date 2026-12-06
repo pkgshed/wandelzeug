@@ -17,8 +17,8 @@ const (
 	exitUsage   = 2
 	// exitNothingToRelease is a batch without notable changes.
 	exitNothingToRelease = 3
-	// exitStateMismatch is a batch whose inputs changed since the state
-	// token that it expects.
+	// exitStateMismatch is a batch whose change data changed since the
+	// state token that it expects.
 	exitStateMismatch = 4
 	// exitVersionMismatch is a batch that would release another version
 	// than the one that it expects.
@@ -71,15 +71,15 @@ func (e *noNotesError) Help() string  { return e.help }
 // replanHelp says how to recover from a batch whose plan went stale.
 const replanHelp = `plan again with "wlz next --json", and pass on its state and version`
 
-// stateMismatchError is a batch whose inputs no longer match the state
-// token that it expects.
+// stateMismatchError is a batch whose change data no longer matches the
+// state token that it expects.
 type stateMismatchError struct {
 	expected string
 	found    string
 }
 
 func (e *stateMismatchError) Error() string {
-	return fmt.Sprintf("batch: the inputs changed since the plan, the state is %s instead of %s", e.found, e.expected)
+	return fmt.Sprintf("the change data changed since the plan, the state is %s instead of %s", e.found, e.expected)
 }
 
 func (e *stateMismatchError) Help() string { return replanHelp }
@@ -92,7 +92,7 @@ type versionMismatchError struct {
 }
 
 func (e *versionMismatchError) Error() string {
-	return fmt.Sprintf("batch: the release would be %s instead of %s", e.found, e.expected)
+	return fmt.Sprintf("the release would be %s instead of %s", e.found, e.expected)
 }
 
 func (e *versionMismatchError) Help() string { return replanHelp }
@@ -133,11 +133,44 @@ type helpingError interface {
 	Help() string
 }
 
+// componentError is an error that names the part of wlz that reports it,
+// when that part is not the command that runs, such as the tag helper.
+type componentError interface {
+	error
+	Component() string
+}
+
+// componentOf names the part of wlz that reports an error: the outermost
+// error in the chain that names its component, or else the command that
+// runs. Before the parser knows the command, there is none.
+func componentOf(err error, command string) string {
+	var named componentError
+	if errors.As(err, &named) {
+		return named.Component()
+	}
+	return command
+}
+
+// messagePrefix starts each message of wlz on stderr. git, the tag helper,
+// and the editor write there too, and so does freigabezeug when it runs
+// wlz, so the prefix tells the messages of wlz from theirs.
+const messagePrefix = "wlz: "
+
+// labelled formats the first line of a message of wlz on stderr: the
+// prefix, the label, and the component in front of the text.
+func labelled(label, component, text string) string {
+	if component == "" {
+		return messagePrefix + label + " " + text
+	}
+	return messagePrefix + label + " " + component + ": " + text
+}
+
 // describeError describes an error as cargo does: the error behind an
-// "error:" label, the problems behind it, and help on how to fix them
-// behind a "help:" label.
-func describeError(paint palette, err error) []string {
-	lines := []string{paint.errorLabel("error:") + " " + paint.commands(err.Error())}
+// "error:" label and its component, the problems behind it, and help on
+// how to fix them behind a "help:" label.
+func describeError(paint palette, command string, err error) []string {
+	component := componentOf(err, command)
+	lines := []string{labelled(paint.errorLabel("error:"), component, paint.commands(err.Error()))}
 	var reported *reportedError
 	if errors.As(err, &reported) {
 		for _, found := range reported.problems {

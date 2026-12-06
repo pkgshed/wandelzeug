@@ -40,7 +40,7 @@ func TestPendingWorkCountsChangesButNotEmptyChanges(t *testing.T) {
 		t.Errorf("pending = %q", got)
 	}
 	err = RefusePendingWork(plan)
-	want := `offboard: .changes holds 2 unreleased changes and a draft. To keep that work, release the changes with "wlz batch" or "wlz release" and record the draft with "wlz new --resume" first. To delete it, pass --force`
+	want := `.changes holds 2 unreleased changes and a draft. To keep that work, release the changes with "wlz batch" or "wlz release" and record the draft with "wlz new --resume" first. To delete it, pass --force`
 	if err == nil || err.Error() != want {
 		t.Errorf("RefusePendingWork = %v", err)
 	}

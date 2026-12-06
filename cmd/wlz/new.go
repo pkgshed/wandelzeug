@@ -49,8 +49,8 @@ func (c *newCmd) contentOptions() []string {
 	return given
 }
 
-// Validate rejects options that do not go together. kong puts the name of
-// the command in front of the message. A kept draft holds the
+// Validate rejects options that do not go together. The message names
+// new as its component, as any error of new does. A kept draft holds the
 // whole change already, and an empty change has no content, so --resume
 // and --empty take no content options.
 func (c *newCmd) Validate() error {

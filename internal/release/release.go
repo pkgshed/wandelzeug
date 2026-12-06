@@ -54,7 +54,7 @@ func checkReleaseFiles(p *project.Project, plan changelog.ReleasePlan) error {
 		}
 	}
 	if len(changed) > 0 {
-		return fmt.Errorf("release: commit or undo the changes to %s first", strings.Join(changed, ", "))
+		return fmt.Errorf("commit or undo the changes to %s first", strings.Join(changed, ", "))
 	}
 	return nil
 }
@@ -63,7 +63,7 @@ func checkReleaseFiles(p *project.Project, plan changelog.ReleasePlan) error {
 func checkTagIsNew(p *project.Project, plan changelog.ReleasePlan) error {
 	tag := plan.Values.Tag
 	if git.Succeeds(p.Root, "rev-parse", "--verify", "--quiet", "refs/tags/"+tag) {
-		return fmt.Errorf("release: the tag %s exists already", tag)
+		return fmt.Errorf("the tag %s exists already", tag)
 	}
 	return nil
 }
@@ -93,6 +93,19 @@ func renderArguments(args []*templates.Template, values templates.View) []string
 	return rendered
 }
 
+// TagHelperError is a step of the tag helper that failed, such as check or
+// create. The tag helper is a program of the project that wandelzeug runs
+// as a part of its own, so the error names the tag helper as its
+// component instead of the command that runs it.
+type TagHelperError struct {
+	Step string
+	Err  error
+}
+
+func (e *TagHelperError) Error() string     { return e.Step + ": " + e.Err.Error() }
+func (e *TagHelperError) Unwrap() error     { return e.Err }
+func (e *TagHelperError) Component() string { return "tag helper" }
+
 // runStep runs a step of the tag helper in the project root, without a
 // shell, with its environment variables on top of those of wandelzeug.
 func runStep(p *project.Project, step string, args []*templates.Template, values templates.View) error {
@@ -113,9 +126,10 @@ func runStep(p *project.Project, step string, args []*templates.Template, values
 	case err == nil:
 		return nil
 	case errors.As(err, &exitError):
-		return fmt.Errorf("tag helper %s: %s exited with status %d", step, jsontext.Quote(command[0]), exitError.ExitCode())
+		reason := fmt.Errorf("%s exited with status %d", jsontext.Quote(command[0]), exitError.ExitCode())
+		return &TagHelperError{Step: step, Err: reason}
 	}
-	return fmt.Errorf("tag helper %s: run %s: %w", step, jsontext.Quote(command[0]), err)
+	return &TagHelperError{Step: step, Err: fmt.Errorf("run %s: %w", jsontext.Quote(command[0]), err)}
 }
 
 // runChecks runs the checks of wandelzeug, then the check step of the tag

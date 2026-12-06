@@ -84,7 +84,7 @@ func TestAChangeAddedAfterThePlanFailsWithStatus4AndChangesNothing(t *testing.T)
 	before := w.files()
 
 	got := w.run("batch", "--expect-state", release.State, "--json", "--date", "2026-11-17")
-	if got.status != 4 || got.stdout != "" || !strings.Contains(got.stderr, "batch: the inputs changed since the plan") || !strings.Contains(got.stderr, `help: plan again with "wlz next --json"`) {
+	if got.status != 4 || got.stdout != "" || !strings.Contains(got.stderr, "wlz: error: batch: the change data changed since the plan") || !strings.Contains(got.stderr, `help: plan again with "wlz next --json"`) {
 		t.Errorf("batch = %+v", got)
 	}
 	if after := w.files(); !reflect.DeepEqual(after, before) {
@@ -96,7 +96,7 @@ func TestAnUnexpectedVersionFailsWithStatus5AndChangesNothing(t *testing.T) {
 	w := withTwoChanges(t)
 	before := w.files()
 	got := w.run("batch", "--expect-version", "9.9.9", "--date", "2026-11-17")
-	if got.status != 5 || got.stdout != "" || !strings.Contains(got.stderr, "batch: the release would be 1.5.0 instead of 9.9.9") {
+	if got.status != 5 || got.stdout != "" || !strings.Contains(got.stderr, "wlz: error: batch: the release would be 1.5.0 instead of 9.9.9\n") {
 		t.Errorf("batch = %+v", got)
 	}
 	if after := w.files(); !reflect.DeepEqual(after, before) {
@@ -107,7 +107,7 @@ func TestAnUnexpectedVersionFailsWithStatus5AndChangesNothing(t *testing.T) {
 func TestBatchWithNothingToReleaseFailsWithStatus3(t *testing.T) {
 	w := newWorkspace(t)
 	w.mustRun("init")
-	assertFails(t, w.run("batch", "--json"), 3, "batch: no unreleased changes in .changes/unreleased")
+	assertFails(t, w.run("batch", "--json"), 3, "wlz: error: batch: no unreleased changes in .changes/unreleased\n")
 }
 
 func TestBatchIsByteForByteDeterministic(t *testing.T) {
@@ -129,8 +129,8 @@ func TestBatchChecksTheStateBeforeNothingToRelease(t *testing.T) {
 	w := newWorkspace(t)
 	w.mustRun("init")
 	release, _ := w.planned()
-	assertFails(t, w.run("batch", "--expect-state", "wlz1:stale"), 4, "batch: the inputs changed since the plan")
-	assertFails(t, w.run("batch", "--expect-state", release.State), 3, "batch: no unreleased changes")
+	assertFails(t, w.run("batch", "--expect-state", "wlz1:stale"), 4, "wlz: error: batch: the change data changed since the plan")
+	assertFails(t, w.run("batch", "--expect-state", release.State), 3, "wlz: error: batch: no unreleased changes in .changes/unreleased\n")
 }
 
 func TestBatchForceWritesTheForcedReleaseThatNextPlanned(t *testing.T) {
@@ -159,7 +159,7 @@ func TestForceRemovesOnlyTheCheckOfTheFloorFromBatch(t *testing.T) {
 			name:    "a stale state comes first, with --force too",
 			args:    []string{"batch", "patch", "--force", "--expect-state", "wlz1:stale", "--json"},
 			status:  4,
-			message: "batch: the inputs changed since the plan",
+			message: "wlz: error: batch: the change data changed since the plan",
 		},
 		{
 			name:    "without --force, the floor comes before the version",
@@ -171,7 +171,7 @@ func TestForceRemovesOnlyTheCheckOfTheFloorFromBatch(t *testing.T) {
 			name:    "with --force, the version is the one of the forced bump",
 			args:    []string{"batch", "patch", "--force", "--expect-state", state, "--expect-version", "1.5.0", "--json"},
 			status:  5,
-			message: "batch: the release would be 1.4.3 instead of 1.5.0",
+			message: "wlz: error: batch: the release would be 1.4.3 instead of 1.5.0\n",
 		},
 	}
 	for _, test := range tests {
@@ -188,6 +188,6 @@ func TestForceRemovesOnlyTheCheckOfTheFloorFromBatch(t *testing.T) {
 
 	empty := newWorkspace(t)
 	empty.mustRun("init")
-	assertFails(t, empty.run("batch", "patch", "--force", "--expect-state", "wlz1:stale"), 4, "batch: the inputs changed since the plan")
-	assertFails(t, empty.run("batch", "patch", "--force", "--expect-state", empty.token()), 3, "batch: no unreleased changes")
+	assertFails(t, empty.run("batch", "patch", "--force", "--expect-state", "wlz1:stale"), 4, "wlz: error: batch: the change data changed since the plan")
+	assertFails(t, empty.run("batch", "patch", "--force", "--expect-state", empty.token()), 3, "wlz: error: batch: no unreleased changes in .changes/unreleased\n")
 }

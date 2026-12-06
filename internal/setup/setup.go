@@ -246,7 +246,7 @@ func planChangelogSetup(path, baseline string) (changelogSetup, error) {
 	hasMarkers := changelog.HasAnchor(existing) || changelog.HasLinksMarker(existing)
 	if hasMarkers {
 		if baseline != "" {
-			return changelogSetup{}, usage.Errorf("init: %s has wlz markers already, change its baseline there", files.Display(path))
+			return changelogSetup{}, usage.Errorf("%s has wlz markers already, change its baseline there", files.Display(path))
 		}
 		return changelogSetup{Result: Result{Path: path, Action: Kept, Facts: []Fact{{words("it has wlz markers already")}}}}, nil
 	}
@@ -265,7 +265,7 @@ func applyChangelogSetup(setup changelogSetup) (Result, error) {
 	case setup.Action == Created:
 		created, err := files.WriteNew(setup.Path, setup.content)
 		if err == nil && !created {
-			err = fmt.Errorf("init: %s appeared while init ran", files.Display(setup.Path))
+			err = fmt.Errorf("%s appeared while init ran", files.Display(setup.Path))
 		}
 		return setup.Result, err
 	}
@@ -324,7 +324,7 @@ func createIfMissing(path, content string) (Result, error) {
 // It fails when a configuration exists already, before it writes anything.
 func InitProject(directory string, options Options) ([]Result, error) {
 	if err := config.CheckOldName(directory); err != nil {
-		return nil, fmt.Errorf("init: %w", err)
+		return nil, err
 	}
 	configPath := filepath.Join(directory, config.ConfigFile)
 	exists, err := files.Exists(configPath)
@@ -332,7 +332,7 @@ func InitProject(directory string, options Options) ([]Result, error) {
 		return nil, err
 	}
 	if exists {
-		return nil, fmt.Errorf("init: %s exists already", files.Display(configPath))
+		return nil, fmt.Errorf("%s exists already", files.Display(configPath))
 	}
 
 	repository := findRepositoryURL(directory, options.RepositoryURL)

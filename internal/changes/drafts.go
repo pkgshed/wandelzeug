@@ -155,7 +155,7 @@ func EditorCommand(getenv func(string) string) (string, error) {
 			return editor, nil
 		}
 	}
-	return "", errors.New("new: set VISUAL or EDITOR to choose an editor")
+	return "", errors.New("set VISUAL or EDITOR to choose an editor")
 }
 
 // runEditor opens a file in the editor and waits for it to close. Like
@@ -240,7 +240,7 @@ func StartDraft(p *project.Project, options ChangeOptions) (string, error) {
 		return "", err
 	}
 	if !created {
-		return "", usage.Errorf("new: an earlier draft waits in %s, continue it with --resume or delete it", files.Display(path))
+		return "", usage.Errorf("an earlier draft waits in %s, continue it with --resume or delete it", files.Display(path))
 	}
 	return path, nil
 }
@@ -253,7 +253,7 @@ func FindKeptDraft(p *project.Project) (string, error) {
 		return "", err
 	}
 	if !exists {
-		return "", usage.Errorf("new --resume: no draft in %s", files.Display(path))
+		return "", usage.Errorf("--resume: no draft in %s", files.Display(path))
 	}
 	return path, nil
 }
@@ -270,12 +270,12 @@ func RecordFromDraft(p *project.Project, editing Editing, path string) (string, 
 
 	switch outcome.Status {
 	case InvalidDraft:
-		return "", fmt.Errorf("new: the change has problems\n%s", resumeHint(path))
+		return "", fmt.Errorf("the change has problems\n%s", resumeHint(path))
 	case EmptyDraft:
 		if err := os.Remove(path); err != nil {
 			return "", err
 		}
-		return "", errors.New("new: empty change, nothing recorded")
+		return "", errors.New("empty change, nothing recorded")
 	}
 
 	recorded, err := RecordChange(p, outcome.Change)

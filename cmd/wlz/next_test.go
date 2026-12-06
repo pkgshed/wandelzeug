@@ -59,7 +59,7 @@ func TestNothingToReleaseIsAValue(t *testing.T) {
 	}
 
 	human := based.run("next")
-	if human.status != 0 || human.stdout != "" || human.stderr != "note: nothing to release, no notable changes in .changes/unreleased, only 1 empty change\n" {
+	if human.status != 0 || human.stdout != "" || human.stderr != "wlz: note: next: nothing to release, no notable changes in .changes/unreleased, only 1 empty change\n" {
 		t.Errorf("next = %+v", human)
 	}
 }
@@ -124,7 +124,7 @@ func TestLatestJSONPrintsTheLatestReleaseWithItsTag(t *testing.T) {
 	empty := newWorkspace(t)
 	empty.mustRun("init")
 	assertResult(t, empty.run("latest", "--json"), 0, `{"version":null,"tag":null,"date":null,"bump":null,"previousVersion":null,"previousTag":null}`+"\n")
-	assertFails(t, empty.run("latest"), 1, "latest: no release and no baseline in CHANGELOG.md")
+	assertFails(t, empty.run("latest"), 1, "wlz: error: latest: no release and no baseline in CHANGELOG.md\n")
 }
 
 func TestLatestJSONAfterBatchRepeatsTheReleaseThatBatchPrinted(t *testing.T) {

@@ -99,10 +99,46 @@ func run(args []string, rt *runtime) (status int) {
 
 	ctx, err := parser.Parse(args)
 	if err != nil {
-		return report(rt, usageError{err})
+		rt.command = parsedCommand(err)
+		return report(rt, parseFailure(err))
 	}
 	rt.directory = grammar.Directory
+	rt.command = commandOf(ctx)
 	return report(rt, ctx.Run(rt))
+}
+
+// commandOf names the command that the parser selected, or nothing before
+// it selected one.
+func commandOf(ctx *kong.Context) string {
+	name := ""
+	for _, path := range ctx.Path {
+		if path.Command != nil {
+			name = path.Command.Name
+		}
+	}
+	return name
+}
+
+// parseFailure is the error to report for a command line that the parser
+// rejected. The parser puts the name of a command in front of the error of
+// its Validate method, which the component of the message names already,
+// so such an error is reported as the method returned it.
+func parseFailure(err error) error {
+	var fromValidate *usage.Error
+	if errors.As(err, &fromValidate) {
+		return fromValidate
+	}
+	return usageError{err}
+}
+
+// parsedCommand names the command that the parser selected before it
+// failed, if any.
+func parsedCommand(err error) string {
+	var parseError *kong.ParseError
+	if !errors.As(err, &parseError) || parseError.Context == nil {
+		return ""
+	}
+	return commandOf(parseError.Context)
 }
 
 // usageError marks an error of the parser as a mistake in how the command
@@ -127,7 +163,7 @@ func report(rt *runtime, err error) int {
 	if err == nil {
 		return 0
 	}
-	for _, line := range describeError(rt.errorPalette(), err) {
+	for _, line := range describeError(rt.errorPalette(), rt.command, err) {
 		fmt.Fprintln(rt.stderr, line)
 	}
 	return exitStatus(err)

@@ -156,7 +156,7 @@ func TestEditorCommandTreatsAnEmptyVariableAsUnset(t *testing.T) {
 		t.Errorf("EditorCommand = %q, %v", editor, err)
 	}
 	_, err := EditorCommand(func(string) string { return "" })
-	if err == nil || err.Error() != "new: set VISUAL or EDITOR to choose an editor" {
+	if err == nil || err.Error() != "set VISUAL or EDITOR to choose an editor" {
 		t.Errorf("EditorCommand without editor = %v", err)
 	}
 }

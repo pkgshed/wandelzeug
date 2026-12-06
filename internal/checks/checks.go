@@ -134,7 +134,7 @@ type UnresolvedRefError struct {
 }
 
 func (e *UnresolvedRefError) Error() string {
-	return fmt.Sprintf("check --since: resolve %s: %v", e.Ref, e.Err)
+	return fmt.Sprintf("--since: resolve %s: %v", e.Ref, e.Err)
 }
 
 func (e *UnresolvedRefError) Unwrap() error { return e.Err }
@@ -151,7 +151,7 @@ type NoMergeBaseError struct {
 }
 
 func (e *NoMergeBaseError) Error() string {
-	return fmt.Sprintf("check --since: %s and HEAD share no history", e.Ref)
+	return fmt.Sprintf("--since: %s and HEAD share no history", e.Ref)
 }
 
 // Help says what usually hides the shared history.

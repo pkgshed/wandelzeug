@@ -41,7 +41,7 @@ func TestCheckSinceRejectsAReleaseThatDropsAnEntry(t *testing.T) {
 	w.commitAll("release 0.1.0 without the fix")
 
 	got := w.run("check", "--since", "main")
-	want := "error: check: 1 problem\n  .changes/unreleased/002-bbbbb-fixed-crash.md: deleted, but release 0.1.0 lacks its entry\n"
+	want := "wlz: error: check: 1 problem\n  .changes/unreleased/002-bbbbb-fixed-crash.md: deleted, but release 0.1.0 lacks its entry\n"
 	if got.status != 1 || got.stderr != want {
 		t.Errorf("check = %d, stderr %q, want 1 and %q", got.status, got.stderr, want)
 	}
@@ -55,7 +55,7 @@ func TestCheckSinceRejectsAReleaseThatAltersAnEntry(t *testing.T) {
 
 	got := w.run("check", "--since", "main")
 	for _, message := range []string{
-		"error: check: 2 problems\n",
+		"wlz: error: check: 2 problems\n",
 		`  CHANGELOG.md: line 9: release 0.1.0 holds an entry of kind "Added" that no deleted change file records: "* Support for TOML"` + "\n",
 		"  .changes/unreleased/001-aaaaa-added-toml.md: deleted, but release 0.1.0 lacks its entry\n",
 	} {
@@ -78,7 +78,7 @@ func TestCheckSinceStillAsksForAChangeFileWhenChangeFilesGoWithoutARelease(t *te
 func TestCheckSinceFailsForARevisionThatDoesNotResolve(t *testing.T) {
 	w := releaseBranch(t)
 	got := w.run("check", "--since", "nope")
-	assertFails(t, got, 1, "error: check --since: resolve nope: git merge-base nope HEAD: ")
+	assertFails(t, got, 1, "wlz: error: check: --since: resolve nope: git merge-base nope HEAD: ")
 	assertFails(t, got, 1, "help: name a revision that exists here, and fetch its history, as with fetch-depth: 0 in actions/checkout")
 }
 
@@ -91,7 +91,7 @@ func TestCheckSinceFailsForARevisionWithoutSharedHistory(t *testing.T) {
 	w.git("switch", "--quiet", "release")
 
 	got := w.run("check", "--since", "lonely")
-	want := "error: check --since: lonely and HEAD share no history\n  help: fetch the full history, as with fetch-depth: 0 in actions/checkout\n"
+	want := "wlz: error: check: --since: lonely and HEAD share no history\n  help: fetch the full history, as with fetch-depth: 0 in actions/checkout\n"
 	if got.status != 1 || got.stderr != want {
 		t.Errorf("check = %d, stderr %q, want 1 and %q", got.status, got.stderr, want)
 	}
