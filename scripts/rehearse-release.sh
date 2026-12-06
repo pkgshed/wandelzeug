@@ -2,8 +2,9 @@
 # Rehearses a release of wandelzeug from the current commit in a copy of the
 # checkout, so neither the release commit nor the tag reaches the
 # repository. It records a change when none is pending, releases it with
-# the tag helper of the configuration, prepares the assets of the GitHub
-# release, and shows what the release workflow would publish.
+# frz and the wlz of the checkout as its engine, prepares the assets of the
+# GitHub release, and shows what the release workflow would publish. frz
+# and the tag helper of .changes/freigabezeug.yaml must be on PATH.
 set -euo pipefail
 
 work="$(mktemp -d)"
@@ -26,7 +27,8 @@ if ! compgen -G ".changes/unreleased/*.md" >/dev/null; then
   git commit --quiet --message "record a change for the rehearsal"
 fi
 
-dist/wlz release auto
+# frz runs the wlz on PATH as its engine, which is the build of this checkout.
+PATH="${PWD}/dist:${PATH}" frz release
 tag="v$(dist/wlz latest)"
 just release-assets "${tag}"
 scripts/create-github-release.sh --dry-run "${tag}"
