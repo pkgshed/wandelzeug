@@ -30,7 +30,7 @@ wandelzeug records each change as its own small Markdown file and turns the coll
 
 ## Install
 
-To install the `wlz` command with [Go](https://go.dev) 1.26 or later, run the following command:
+To install the `wlz` command with [Go](https://go.dev) 1.27 or later, run the following command:
 
 ```sh
 go install github.com/pkgshed/wandelzeug/cmd/wlz@latest
