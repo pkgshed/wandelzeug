@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/pkgshed/grundzeug/cli"
+	"github.com/pkgshed/grundzeug/cliapp"
 	"github.com/pkgshed/wandelzeug/internal/config"
 	"github.com/pkgshed/wandelzeug/internal/jsontext"
 	"github.com/pkgshed/wandelzeug/internal/slugs"
@@ -206,7 +206,7 @@ func askMissingFields(asker Asker, fields []config.ExtraField, givenKeys []strin
 func completeChange(settings config.Config, change Change) (Change, error) {
 	metadata, problems := ApplyExtraFields(settings.ExtraFields, change.Metadata)
 	if len(problems) > 0 {
-		return Change{}, cli.Usagef("%s", strings.Join(problems, ", "))
+		return Change{}, cliapp.Usagef("%s", strings.Join(problems, ", "))
 	}
 	change.Metadata = metadata
 	return change, nil
@@ -242,7 +242,7 @@ func askChangeOfKind(asker Asker, settings config.Config, options ChangeOptions,
 		return Change{}, err
 	}
 	if IsBlankBody(body) {
-		return Change{}, cli.Usagef("empty change body")
+		return Change{}, cliapp.Usagef("empty change body")
 	}
 
 	breaking := options.Breaking == Breaks

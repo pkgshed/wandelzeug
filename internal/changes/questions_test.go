@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/pkgshed/grundzeug/cli"
+	"github.com/pkgshed/grundzeug/cliapp"
 	"github.com/pkgshed/wandelzeug/internal/config"
 )
 
@@ -140,7 +140,7 @@ func TestWithoutATerminalTheOptionsMustSaySoUp(t *testing.T) {
 	}
 	for _, test := range tests {
 		_, err := AskChange(&scriptedAsker{}, config.Default(), test.options)
-		if err == nil || err.Error() != test.message || !cli.IsUsage(err) {
+		if err == nil || err.Error() != test.message || !cliapp.IsUsage(err) {
 			t.Errorf("AskChange = %v, want the usage error %q", err, test.message)
 		}
 	}

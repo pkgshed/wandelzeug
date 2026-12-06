@@ -1,9 +1,10 @@
 package main
 
 import (
+	"slices"
 	"strings"
 
-	"github.com/pkgshed/grundzeug/cli"
+	"github.com/pkgshed/grundzeug/cliapp"
 	"github.com/pkgshed/wandelzeug/internal/changes"
 	"github.com/pkgshed/wandelzeug/internal/project"
 )
@@ -49,6 +50,22 @@ func (c *newCmd) contentOptions() []string {
 	return given
 }
 
+// ExcludedFlags leaves out of the completion the modes of new that the
+// given flags rule out.
+func (*newCmd) ExcludedFlags(given []string) []string {
+	modes := []string{"resume", "empty", "reason"}
+	content := []string{"kind", "body", "meta", "breaking", "no-breaking", "edit"}
+	switch {
+	case slices.Contains(given, "resume"):
+		return append(modes, content...)
+	case slices.Contains(given, "empty") || slices.Contains(given, "reason"):
+		return append([]string{"resume"}, content...)
+	case slices.ContainsFunc(given, func(name string) bool { return slices.Contains(content, name) }):
+		return modes
+	}
+	return nil
+}
+
 // Validate rejects options that do not go together. The message names
 // new as its component, as any error of new does. A kept draft holds the
 // whole change already, and an empty change has no content, so --resume
@@ -57,17 +74,17 @@ func (c *newCmd) Validate() error {
 	content := c.contentOptions()
 	switch {
 	case c.Resume && c.Empty:
-		return cli.Usagef("--resume and --empty do not go together")
+		return cliapp.Usagef("--resume and --empty do not go together")
 	case c.Resume && c.Reason != nil:
-		return cli.Usagef("--resume takes no --reason")
+		return cliapp.Usagef("--resume takes no --reason")
 	case c.Resume && len(content) > 0:
-		return cli.Usagef("--resume takes no %s", content[0])
+		return cliapp.Usagef("--resume takes no %s", content[0])
 	case c.Empty && len(content) > 0:
-		return cli.Usagef("--empty takes no %s", content[0])
+		return cliapp.Usagef("--empty takes no %s", content[0])
 	case c.Reason != nil && !c.Empty:
-		return cli.Usagef("--reason goes with --empty only")
+		return cliapp.Usagef("--reason goes with --empty only")
 	case c.Edit && c.Body != nil && *c.Body == "-":
-		return cli.Usagef("the editor needs the terminal, so --body cannot read stdin")
+		return cliapp.Usagef("the editor needs the terminal, so --body cannot read stdin")
 	}
 	return nil
 }

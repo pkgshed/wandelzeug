@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/pkgshed/grundzeug/cli"
+	"github.com/pkgshed/grundzeug/cliapp"
 	"github.com/pkgshed/wandelzeug/internal/changelog"
 	"github.com/pkgshed/wandelzeug/internal/config"
 	"github.com/pkgshed/wandelzeug/internal/files"
@@ -246,7 +246,7 @@ func planChangelogSetup(path, baseline string) (changelogSetup, error) {
 	hasMarkers := changelog.HasAnchor(existing) || changelog.HasLinksMarker(existing)
 	if hasMarkers {
 		if baseline != "" {
-			return changelogSetup{}, cli.Usagef("%s has wlz markers already, change its baseline there", files.Display(path))
+			return changelogSetup{}, cliapp.Usagef("%s has wlz markers already, change its baseline there", files.Display(path))
 		}
 		return changelogSetup{Result: Result{Path: path, Action: Kept, Facts: []Fact{{words("it has wlz markers already")}}}}, nil
 	}

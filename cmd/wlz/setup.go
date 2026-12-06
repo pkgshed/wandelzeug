@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/pkgshed/grundzeug/cli"
+	"github.com/pkgshed/grundzeug/cliapp"
 	"github.com/pkgshed/wandelzeug/internal/changelog"
 	"github.com/pkgshed/wandelzeug/internal/config"
 	"github.com/pkgshed/wandelzeug/internal/files"
@@ -75,7 +75,7 @@ func formatFact(paint palette, fact setup.Fact) string {
 
 func (c *initCmd) Run(rt *runtime) error {
 	if c.Import && c.Baseline != nil {
-		return cli.Usagef("--import picks the baseline itself, so it takes no --baseline")
+		return cliapp.Usagef("--import picks the baseline itself, so it takes no --baseline")
 	}
 	directory, err := rt.AbsoluteDirectory()
 	if err != nil {

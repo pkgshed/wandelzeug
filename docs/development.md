@@ -22,7 +22,7 @@ wandelzeug keeps its own changelog with wandelzeug. To record a change that user
 
 The entry point lives in `cmd/wlz`, and the packages below `internal/` hold the rest, each with its tests next to it:
 
-- `cmd/wlz` holds the command line grammar with [kong](https://github.com/alecthomas/kong), the help through [kong-help](https://github.com/0x5a17ed/kong-help), the shell completion, and one file for each group of commands. Its tests run the commands in temporary projects, and the questions of `new` in a pseudo-terminal.
+- `cmd/wlz` holds the command line grammar with [kong](https://github.com/alecthomas/kong), and one file for each group of commands. Its tests run the commands in temporary projects, and the questions of `new` in a pseudo-terminal.
 - `internal/config` reads the configuration and reports every problem with the path of its setting.
 - `internal/project` finds the project root and compiles the templates, the replacements, and the link fields.
 - `internal/changes` reads, writes, and records change files, checks extra fields, and holds the questions and drafts of `new`.
@@ -31,7 +31,7 @@ The entry point lives in `cmd/wlz`, and the packages below `internal/` hold the 
 - `internal/checks`, `internal/offboard`, `internal/release`, and `internal/setup` hold `check`, `offboard`, `release`, and `init`.
 - `internal/templates`, `internal/markdown`, `internal/yamlvalue`, `internal/slugs`, and `internal/versions` hold Mustache templates, Markdown with [goldmark](https://github.com/yuin/goldmark), YAML, slugs, and versions.
 
-What wlz shares with [freigabezeug](https://github.com/pkgshed/freigabezeug) comes from the [grundzeug](https://github.com/pkgshed/grundzeug) module: the terminal and its painter, the questions on the terminal, and the runtime of the program with its palette, the layout of errors and notes on stderr, JSON output, and usage errors. `cmd/wlz` adds what only wlz needs, such as its exit statuses and the problems that it lists below an error.
+What wlz shares with [freigabezeug](https://github.com/pkgshed/freigabezeug) comes from the [grundzeug](https://github.com/pkgshed/grundzeug) module: the terminal and its painter, the questions on the terminal, the runtime of the program with its palette, the layout of errors and notes on stderr, JSON output, and usage errors, and the runner of the command line with the `help` and `completion` commands. `cmd/wlz` adds what only wlz needs, such as its exit statuses and the problems that it lists below an error.
 
 The TypeScript versions up to 0.4.0 wrote the changelogs and change files that projects hold, so some packages keep their output byte for byte. `internal/templates` follows mustache.js, and `internal/yamlvalue` writes scalars as `Bun.YAML.stringify` did. Their tests compare with fixtures in `testdata` that those libraries produced.
 

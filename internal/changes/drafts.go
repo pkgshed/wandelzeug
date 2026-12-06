@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/pkgshed/grundzeug/cli"
+	"github.com/pkgshed/grundzeug/cliapp"
 	"github.com/pkgshed/wandelzeug/internal/config"
 	"github.com/pkgshed/wandelzeug/internal/files"
 	"github.com/pkgshed/wandelzeug/internal/problems"
@@ -250,7 +250,7 @@ func StartDraft(p *project.Project, options ChangeOptions) (string, error) {
 		return "", err
 	}
 	if !created {
-		return "", cli.Usagef("an earlier draft waits in %s, continue it with --resume or delete it", files.Display(path))
+		return "", cliapp.Usagef("an earlier draft waits in %s, continue it with --resume or delete it", files.Display(path))
 	}
 	return path, nil
 }
@@ -263,7 +263,7 @@ func FindKeptDraft(p *project.Project) (string, error) {
 		return "", err
 	}
 	if !exists {
-		return "", cli.Usagef("--resume: no draft in %s", files.Display(path))
+		return "", cliapp.Usagef("--resume: no draft in %s", files.Display(path))
 	}
 	return path, nil
 }

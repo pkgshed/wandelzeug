@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/pkgshed/grundzeug/cli"
+	"github.com/pkgshed/grundzeug/cliapp"
 	"github.com/pkgshed/wandelzeug/internal/config"
 	"github.com/pkgshed/wandelzeug/internal/jsontext"
 )
@@ -44,10 +44,10 @@ type ChangeOptions struct {
 func CheckBreakingOption(kind config.Kind, breaking BreakingAnswer) error {
 	label := jsontext.Quote(kind.Label)
 	if breaking == Breaks && kind.Breaking == config.NeverBreaks {
-		return cli.Usagef("--breaking contradicts kind %s, which never breaks", label)
+		return cliapp.Usagef("--breaking contradicts kind %s, which never breaks", label)
 	}
 	if breaking == DoesNotBreak && kind.Breaking == config.AlwaysBreaks {
-		return cli.Usagef("--no-breaking contradicts kind %s, which always breaks", label)
+		return cliapp.Usagef("--no-breaking contradicts kind %s, which always breaks", label)
 	}
 	return nil
 }
@@ -133,7 +133,7 @@ func ReadChangeOptions(kinds []config.Kind, input NewChangeInput, stdin io.Reade
 // a terminal to ask it.
 func requireTerminal(asker Asker, option string) error {
 	if !asker.Interactive() {
-		return cli.Usagef("missing %s, and there is no terminal to ask for it", option)
+		return cliapp.Usagef("missing %s, and there is no terminal to ask for it", option)
 	}
 	return nil
 }

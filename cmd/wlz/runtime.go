@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/pkgshed/grundzeug/cli"
+	"github.com/pkgshed/grundzeug/cliapp"
 
 	"github.com/pkgshed/wandelzeug/internal/changes"
 	"github.com/pkgshed/wandelzeug/internal/files"
@@ -14,7 +14,7 @@ import (
 // environment, and the terminal for the questions of new. Tests replace
 // it.
 type runtime struct {
-	*cli.Runtime
+	*cliapp.Runtime
 	asker changes.Asker
 }
 
@@ -47,16 +47,16 @@ func display(path string) string {
 var version = ""
 
 func programVersion() string {
-	return cli.Version(version)
+	return cliapp.Version(version)
 }
 
 // newRuntime builds the runtime of wlz around the runtime of the process.
 // Messages also paint the commands of git that they quote.
-func newRuntime(process *cli.Runtime) *runtime {
+func newRuntime(process *cliapp.Runtime) *runtime {
 	process.PaintedPrograms = []string{"git"}
 	return &runtime{Runtime: process}
 }
 
 func defaultRuntime() *runtime {
-	return newRuntime(cli.NewRuntime("wlz"))
+	return newRuntime(cliapp.NewRuntime("wlz"))
 }

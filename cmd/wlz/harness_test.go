@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/pkgshed/grundzeug/cli"
+	"github.com/pkgshed/grundzeug/cliapp"
 	"github.com/pkgshed/grundzeug/terminal"
 	"github.com/pkgshed/wandelzeug/internal/files"
 	"github.com/pkgshed/wandelzeug/internal/project"
@@ -86,7 +86,7 @@ func newWorkspace(t *testing.T) *workspace {
 func (w *workspace) run(args ...string) result {
 	w.t.Helper()
 	var stdout, stderr bytes.Buffer
-	rt := newRuntime(&cli.Runtime{
+	rt := newRuntime(&cliapp.Runtime{
 		Program:          "wlz",
 		Stdout:           &stdout,
 		Stderr:           &stderr,

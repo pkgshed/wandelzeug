@@ -3,7 +3,7 @@ package main
 import (
 	"strconv"
 
-	"github.com/pkgshed/grundzeug/cli"
+	"github.com/pkgshed/grundzeug/cliapp"
 
 	"github.com/pkgshed/wandelzeug/internal/plural"
 )
@@ -12,7 +12,7 @@ import (
 // programs of pkgshed share, and adds what only wlz paints: paths in the
 // form that messages show, and counts with their nouns.
 type palette struct {
-	cli.Palette
+	cliapp.Palette
 }
 
 func (rt *runtime) palette() palette {

@@ -4,14 +4,14 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/pkgshed/grundzeug/cli"
+	"github.com/pkgshed/grundzeug/cliapp"
 
 	"github.com/pkgshed/wandelzeug/internal/changelog"
 	"github.com/pkgshed/wandelzeug/internal/problems"
 )
 
 // The exit statuses of wlz besides those that every program shares:
-// cli.ExitFailure for any other failure, and cli.ExitUsage for a mistake
+// cliapp.ExitFailure for any other failure, and cliapp.ExitUsage for a mistake
 // in the command line. Orchestrators branch on them, so they stay stable.
 const (
 	// exitNothingToRelease is a batch without notable changes.
@@ -40,8 +40,8 @@ func exitStatus(err error) int {
 		noNotes         *noNotesError
 	)
 	switch {
-	case cli.IsUsage(err):
-		return cli.ExitUsage
+	case cliapp.IsUsage(err):
+		return cliapp.ExitUsage
 	case errors.As(err, &nothing):
 		return exitNothingToRelease
 	case errors.As(err, &stateMismatch):
@@ -53,7 +53,7 @@ func exitStatus(err error) int {
 	case errors.As(err, &noNotes):
 		return exitNoNotes
 	}
-	return cli.ExitFailure
+	return cliapp.ExitFailure
 }
 
 // noNotesError is a version that notes cannot render: one that the
@@ -128,7 +128,7 @@ func (e *reportedError) Help() string  { return e.help }
 // problemLines lists the problems behind an error, one line each after
 // the path of its file: those that a command found, such as check, and
 // those of a file, such as the marker problems of the changelog.
-func problemLines(paint cli.Palette, err error) []string {
+func problemLines(paint cliapp.Palette, err error) []string {
 	if reported, ok := errors.AsType[*reportedError](err); ok {
 		lines := make([]string, len(reported.problems))
 		for index, found := range reported.problems {
@@ -149,7 +149,7 @@ func problemLines(paint cli.Palette, err error) []string {
 // explainer is what wlz knows about its errors, which their messages need:
 // its exit statuses, and the problems behind an error. wlz lists every
 // problem, as check finds them.
-var explainer = cli.Explainer{
+var explainer = cliapp.Explainer{
 	ExitStatus: exitStatus,
 	Problems:   problemLines,
 }
