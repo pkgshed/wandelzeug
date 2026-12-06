@@ -19,7 +19,7 @@ func TestVersionPrintsTheVersion(t *testing.T) {
 func TestHelpListsTheCommands(t *testing.T) {
 	w := newWorkspace(t)
 	got := w.run("--help")
-	if got.status != 0 || !strings.Contains(got.stdout, "Usage") || !strings.Contains(got.stdout, "release") || !strings.Contains(got.stdout, "Add the unreleased changes, commit, and tag the commit.") {
+	if got.status != 0 || !strings.Contains(got.stdout, "Usage") || !strings.Contains(got.stdout, "batch") || !strings.Contains(got.stdout, "Add the unreleased changes to the changelog.") {
 		t.Errorf("help =\n%s", got.stdout)
 	}
 }
@@ -48,7 +48,7 @@ func TestMalformedCommandLinesAreUsageErrors(t *testing.T) {
 		message string
 	}{
 		{[]string{"frobnicate"}, "unexpected argument frobnicate"},
-		{[]string{"relase", "minor"}, `did you mean "release"?`},
+		{[]string{"bacth", "minor"}, `did you mean "batch"?`},
 		{[]string{"batch", "1.0"}, `[<target>]: expected a semantic version or one of: major, minor, patch, auto, but got "1.0"`},
 		{[]string{"next", "huge"}, `[<bump>] must be one of "major","minor","patch","auto" but got "huge"`},
 		{[]string{"latest", "--nope"}, "unknown flag --nope"},
@@ -95,16 +95,31 @@ func TestAConfigurationUnderItsOldNameStopsCommandsAndInitWithTheRename(t *testi
 	}
 }
 
-func TestTheRemovedUnreleasedDirSettingStopsCommandsWithHelp(t *testing.T) {
-	w := newWorkspace(t)
-	w.mustRun("init")
-	w.write(".changes/wandelzeug.yaml", "unreleasedDir: unreleased\n"+w.read(".changes/wandelzeug.yaml"))
+func TestARemovedSettingStopsCommandsWithHelp(t *testing.T) {
+	tests := []struct {
+		setting string
+		want    string
+	}{
+		{
+			setting: "unreleasedDir: unreleased\n",
+			want: "wlz: error: latest: load .changes/wandelzeug.yaml: unreleasedDir: removed, unreleased changes always live in .changes/unreleased\n" +
+				"  help: delete the unreleasedDir line\n",
+		},
+		{
+			setting: "tagHelper:\n  create: [git, tag, '{{tag}}']\n",
+			want: "wlz: error: latest: load .changes/wandelzeug.yaml: tagHelper: removed, freigabezeug tags releases now\n" +
+				"  help: delete the tagHelper setting, or move it to .changes/freigabezeug.yaml when it does more than create an annotated git tag\n",
+		},
+	}
+	for _, test := range tests {
+		w := newWorkspace(t)
+		w.mustRun("init")
+		w.write(".changes/wandelzeug.yaml", test.setting+w.read(".changes/wandelzeug.yaml"))
 
-	got := w.run("latest")
-	want := "wlz: error: latest: load .changes/wandelzeug.yaml: unreleasedDir: removed, unreleased changes always live in .changes/unreleased\n" +
-		"  help: delete the unreleasedDir line\n"
-	if got.status != 1 || got.stderr != want {
-		t.Errorf("latest = %d, stderr %q, want 1 and %q", got.status, got.stderr, want)
+		got := w.run("latest")
+		if got.status != 1 || got.stderr != test.want {
+			t.Errorf("latest = %d, stderr %q, want 1 and %q", got.status, got.stderr, test.want)
+		}
 	}
 }
 
@@ -209,8 +224,8 @@ func TestCompletionSuggestsCommandsOptionsAndValues(t *testing.T) {
 		words []string
 		want  []string
 	}{
-		{[]string{"re"}, []string{"release", "render"}},
-		{[]string{"release", "m"}, []string{"major", "minor"}},
+		{[]string{"re"}, []string{"render"}},
+		{[]string{"next", "m"}, []string{"major", "minor"}},
 		{[]string{"batch", "p"}, []string{"patch"}},
 		{[]string{"new", "--k"}, []string{"--kind"}},
 		{[]string{"new", "--edit", "--r"}, nil},

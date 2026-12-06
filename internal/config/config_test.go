@@ -149,11 +149,16 @@ func TestExtraFieldsTakeTheirKeyAsPromptAndKeepTheirSettings(t *testing.T) {
 	}
 }
 
-func TestTheTagHelperKeepsTheOrderOfItsVariables(t *testing.T) {
-	config := mustParseYAML(t, "tagHelper:\n  create: [x, '{{tag}}']\n  env:\n    B: one\n    A: two\n")
-	want := TagHelper{Create: []string{"x", "{{tag}}"}, Env: []EnvVar{{"B", "one"}, {"A", "two"}}}
-	if !reflect.DeepEqual(config.TagHelper, want) {
-		t.Errorf("tag helper = %+v, want %+v", config.TagHelper, want)
+func TestTheRemovedTagHelperSettingFailsWithHelp(t *testing.T) {
+	_, err := parseYAML(t, "tagHelper:\n  create: [git, tag, '{{tag}}']\n")
+	var parseError *ParseError
+	if !errors.As(err, &parseError) {
+		t.Fatalf("Parse = %v, want a *ParseError", err)
+	}
+	wantProblem := "tagHelper: removed, freigabezeug tags releases now"
+	wantHelp := "delete the tagHelper setting, or move it to .changes/freigabezeug.yaml when it does more than create an annotated git tag"
+	if !strings.Contains(err.Error(), wantProblem) || parseError.Help() != wantHelp {
+		t.Errorf("Parse = %v with help %q, want %q with help %q", err, parseError.Help(), wantProblem, wantHelp)
 	}
 }
 
@@ -209,10 +214,6 @@ func TestInvalidConfigurationsAreRejected(t *testing.T) {
 		{"extraFields: [{key: issue, url: 'https://x/{{issue}}'}]", "extraFields[0]: url needs a pattern, which finds the references in the notes"},
 		{"extraFields: [{key: notes, type: block, url: 'https://x'}]", `extraFields[0]: unknown setting "url" for type block`},
 		{"releaseData: yes", "releaseData: must be true or false"},
-		{"tagHelper: semverkzeug", "tagHelper: must be a mapping of the steps check and create, which replaced the command string of wandelzeug 0.1"},
-		{"tagHelper: {check: [x]}", "tagHelper.create: is required"},
-		{"tagHelper: {create: []}", "tagHelper.create: must be a non-empty list of arguments"},
-		{"tagHelper: {create: [x], env: {1BAD: x}}", "tagHelper.env.1BAD: must be letters, digits and underscores, not starting with a digit"},
 		{"replacements: {path: package.json}", "replacements: must be a list"},
 		{"replacements: [{path: package.json, find: x}]", "replacements[0].replace: is required"},
 		{"replacements: [{path: package.json, find: '', replace: ''}]", "replacements[0].find: must be a non-empty regular expression"},

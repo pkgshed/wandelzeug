@@ -17,7 +17,6 @@ type commandLine struct {
 	New          newCmd             `cmd:"" help:"Record a change in the unreleased directory."`
 	Check        checkCmd           `cmd:"" help:"Validate the unreleased changes and the changelog."`
 	Batch        batchCmd           `cmd:"" help:"Add the unreleased changes to the changelog."`
-	Release      releaseCmd         `cmd:"" help:"Add the unreleased changes, commit, and tag the commit."`
 	Render       renderCmd          `cmd:"" help:"Render the releases in the changelog again."`
 	Import       importCmd          `cmd:"" help:"Give data blocks to releases without one."`
 	Latest       latestCmd          `cmd:"" help:"Print the latest released version."`

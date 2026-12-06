@@ -50,14 +50,6 @@ func Run(directory string, args ...string) (string, error) {
 	return stdout.String(), nil
 }
 
-// Succeeds runs git in a directory and reports whether it exited with
-// status 0, as for "git rev-parse --verify".
-func Succeeds(directory string, args ...string) bool {
-	command := exec.Command("git", args...)
-	command.Dir = directory
-	return command.Run() == nil
-}
-
 // OriginURL reads the URL of the origin remote as the configuration spells
 // it. It reports false without git, a repository or an origin remote. It
 // reads the raw setting because "git remote get-url" applies insteadOf

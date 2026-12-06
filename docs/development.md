@@ -28,7 +28,7 @@ The entry point lives in `cmd/wlz`, and the packages below `internal/` hold the 
 - `internal/changes` reads, writes, and records change files, checks extra fields, and holds the questions and drafts of `new`.
 - `internal/changelog` holds the changelog markers, data blocks, releases, `render`, and `import`.
 - `internal/snapshot` reads the inputs of a release into memory once, so a release plans from exactly those bytes, and computes the state token over them.
-- `internal/checks`, `internal/offboard`, `internal/release`, and `internal/setup` hold `check`, `offboard`, `release`, and `init`.
+- `internal/checks`, `internal/offboard`, and `internal/setup` hold `check`, `offboard`, and `init`.
 - `internal/templates`, `internal/markdown`, `internal/yamlvalue`, `internal/slugs`, and `internal/versions` hold Mustache templates, Markdown with [goldmark](https://github.com/yuin/goldmark), YAML, slugs, and versions.
 
 What wlz shares with [freigabezeug](https://github.com/pkgshed/freigabezeug) comes from the [grundzeug](https://github.com/pkgshed/grundzeug) module: the terminal and its painter, the questions on the terminal, the runtime of the program with its palette, the layout of errors and notes on stderr, JSON output, and usage errors, and the runner of the command line with the `help` and `completion` commands. `cmd/wlz` adds what only wlz needs, such as its exit statuses and the problems that it lists below an error.

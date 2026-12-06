@@ -122,8 +122,10 @@ extraFields:
 		"[FOO-1234]: <https://jira.corp.com/browse/FOO-1234>",
 		"[!19]: <https://gitlab.corp.com/project-url/-/merge_requests/19>",
 	}, "\n")
-	if plan := planFor(t, p, "1.0.0"); plan.TagMessage != want {
-		t.Errorf("tag message =\n%s\nwant\n%s", plan.TagMessage, want)
+	plan := planFor(t, p, "1.0.0")
+	message, err := RenderTagMessage(p, plan.Values, []changes.Change{added}, p.FindReferences(plan.Notes))
+	if err != nil || message != want {
+		t.Errorf("tag message =\n%s\nwant\n%s\nerror: %v", message, want, err)
 	}
 }
 

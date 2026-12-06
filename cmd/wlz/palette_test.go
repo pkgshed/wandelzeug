@@ -52,17 +52,6 @@ func TestCommandsPaintTheirReportsForATerminal(t *testing.T) {
 	}
 }
 
-func TestReleasePaintsTheVersionAndTheCommit(t *testing.T) {
-	w := newWorkspace(t)
-	w.projectWithFakeHelper()
-	w.painter = terminal.ActivePainter()
-
-	got := w.mustRun("release", "auto", "--date", "2026-11-17")
-	commit := strings.TrimSpace(w.git("rev-parse", "--short", "HEAD"))
-	want := painted("released", terminal.Bold, terminal.Green) + " " + painted("0.1.0", terminal.Red) + " in commit " + painted(commit, terminal.Cyan) + "\n"
-	assertResult(t, got, 0, want)
-}
-
 func TestErrorsArePaintedForATerminal(t *testing.T) {
 	w := newWorkspace(t)
 	w.mustRun("init")

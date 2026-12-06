@@ -7,13 +7,11 @@ import (
 
 	"github.com/pkgshed/wandelzeug/internal/changelog"
 	"github.com/pkgshed/wandelzeug/internal/files"
-	"github.com/pkgshed/wandelzeug/internal/release"
 	"github.com/pkgshed/wandelzeug/internal/snapshot"
 )
 
-// releaseOptions are the options that next, batch, and release share.
-// For next and batch, they are the inputs of the engine contract of
-// freigabezeug, which stay out of the state token.
+// releaseOptions are the options that next and batch share: the inputs of
+// the engine contract of freigabezeug, which stay out of the state token.
 type releaseOptions struct {
 	Date  *dateValue `placeholder:"DATE" help:"Release date as YYYY-MM-DD (default: today in UTC)."`
 	Force bool       `help:"Apply an explicit bump even when it is below the bump that the unreleased changes need."`
@@ -121,47 +119,6 @@ func (c *batchCmd) Run(rt *runtime) error {
 	for _, update := range plan.Updates {
 		rt.Println(paint.Change("updated") + " " + paint.path(update.Path))
 	}
-	return nil
-}
-
-type releaseCmd struct {
-	Bump    string         `arg:"" name:"bump" enum:"major,minor,patch,auto" placeholder:"BUMP" help:"major, minor, patch, or auto for the largest bump among the kinds of the unreleased changes."`
-	Options releaseOptions `embed:""`
-	DryRun  bool           `short:"n" name:"dry-run" help:"Check the tag and print the release, but change nothing."`
-}
-
-func (releaseCmd) Help() string {
-	return "Tags through the tagHelper commands from the configuration, git tag by default. It first checks that the files of the release hold no uncommitted changes, that the tag is new, and whatever the check command of the tagHelper checks. Then it commits the changelog, the removed change files, and the files of the replacements, and tags that commit with the plain text message that the tagTemplate setting renders. " + bumpExplanation
-}
-
-func (c *releaseCmd) Run(rt *runtime) error {
-	p, err := rt.openProject()
-	if err != nil {
-		return err
-	}
-	inputs, err := snapshot.Read(p)
-	if err != nil {
-		return err
-	}
-	request := c.Options.request(rt, changelog.Target{Bump: changelog.BumpArgument(c.Bump)})
-	plan, err := changelog.PlanRelease(p, inputs, request)
-	if err != nil {
-		return withFloorHelp(err, "release with auto, or pass --force to release with the bump anyway")
-	}
-
-	if c.DryRun {
-		if err := release.Check(p, plan); err != nil {
-			return err
-		}
-		printPlannedRelease(rt.Stdout, plan)
-		return nil
-	}
-	result, err := release.ReleaseAndTag(p, plan)
-	if err != nil {
-		return err
-	}
-	paint := rt.palette()
-	rt.Println(fmt.Sprintf("%s %s in commit %s", paint.Success("released"), paint.Number(result.Name), paint.Literal(result.Commit)))
 	return nil
 }
 
