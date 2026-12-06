@@ -57,6 +57,7 @@ func TestMalformedCommandLinesAreUsageErrors(t *testing.T) {
 		{[]string{"show"}, `expected "<release>"`},
 		{[]string{"show", "latest"}, `<release>: expected a semantic version, but got "latest"`},
 		{[]string{"batch", "minor", "--date", "2026-13-01"}, `--date: expected a date as YYYY-MM-DD, but got "2026-13-01"`},
+		{[]string{"next", "--date", "2026-02-30", "--json"}, `--date: expected a date as YYYY-MM-DD, but got "2026-02-30"`},
 	}
 	for _, test := range tests {
 		w := newWorkspace(t)
