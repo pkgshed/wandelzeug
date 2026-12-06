@@ -1,7 +1,7 @@
-# The toolchain that records and renders the demo video: Go builds wlz,
-# Bun runs tcut and Remotion, and Debian supplies git, ffmpeg, the
-# JetBrains Mono font of the terminal, and the libraries of the headless
-# Chrome that Remotion downloads and that tcut renders through.
+# The toolchain that records and renders the demo video: Go builds wlz and
+# installs frz, Bun runs tcut and Remotion, and Debian supplies git,
+# ffmpeg, the JetBrains Mono font of the terminal, and the libraries of the
+# headless Chrome that Remotion downloads and that tcut renders through.
 FROM docker.io/library/golang:1.26.2-bookworm AS golang
 
 FROM docker.io/oven/bun:1.4.4-debian

@@ -1,9 +1,10 @@
 /**
- * Records the terminal clips of the demo: it builds wlz from this checkout,
- * then runs each scene in scenes/ through tcut, one after another, into
- * public/clips. Next to each clip, it writes the narration steps that the
- * scene marks as chapters. tcut renders through the headless Chrome of
- * Remotion, unless BUN_CHROME_PATH names another one.
+ * Records the terminal clips of the demo: it builds wlz from this checkout
+ * and installs the frz that the justfile pins, then runs each scene in
+ * scenes/ through tcut, one after another, into public/clips. Next to each
+ * clip, it writes the narration steps that the scene marks as chapters.
+ * tcut renders through the headless Chrome of Remotion, unless
+ * BUN_CHROME_PATH names another one.
  */
 
 import { $ } from "bun";
@@ -53,7 +54,25 @@ async function sceneFiles(): Promise<string[]> {
     .map((name) => join(demoDirectory, "scenes", name));
 }
 
-await $`scripts/build.sh ${join(demoDirectory, ".bin", "wlz")}`.cwd(repository);
+/**
+ * Reads the version of frz that the justfile pins for CI, so the demo
+ * releases with the same frz.
+ */
+async function pinnedFrzVersion(): Promise<string> {
+  const justfile = await Bun.file(join(repository, "justfile")).text();
+  const version = /^frz_version := "([^"]+)"$/m.exec(justfile)?.[1];
+  if (version === undefined) {
+    throw new Error("find frz_version in the justfile");
+  }
+  return version;
+}
+
+const bin = join(demoDirectory, ".bin");
+await $`scripts/build.sh ${join(bin, "wlz")}`.cwd(repository);
+// frz needs a newer Go than wlz, which GOTOOLCHAIN=auto downloads.
+await $`go install github.com/pkgshed/freigabezeug/cmd/frz@${await pinnedFrzVersion()}`
+  .cwd(repository)
+  .env({ ...process.env, GOBIN: bin, GOTOOLCHAIN: "auto" });
 const chrome = process.env.BUN_CHROME_PATH ?? (await headlessChrome());
 const only = process.argv.slice(2);
 

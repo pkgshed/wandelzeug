@@ -37,7 +37,7 @@ export const CLIP_SCENES: readonly ClipScene[] = [
     clip: "04-release",
     eyebrow: "Release",
     headline: "Release in one step",
-    subtitle: "wlz picks the version, writes the changelog, commits it, and tags it.",
+    subtitle: "wlz picks the version and writes the changelog, and freigabezeug commits and tags it.",
   },
   {
     clip: "05-render",
