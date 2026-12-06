@@ -1,16 +1,26 @@
 #!/usr/bin/env bash
-# Rehearses a release of wandelzeug from the current commit in a copy of the
-# checkout, so neither the release commit nor the tag reaches the
-# repository. It records a change when none is pending, releases it with
-# frz and the wlz of the checkout as its engine, prepares the assets of the
-# GitHub release, and shows what the release workflow would publish. frz
-# and the tag helper of .changes/freigabezeug.yaml must be on PATH.
+# Rehearses a release of wandelzeug from the current commit in a clone of
+# the repository, so neither the release commit, the tag, nor a setting
+# reaches the repository. It records a change when none is pending,
+# releases it with frz and the wlz of the checkout as its engine, prepares
+# the assets of the GitHub release, and shows what the release workflow
+# would publish. frz and the tag helper of .changes/freigabezeug.yaml must
+# be on PATH.
+#
+# The rehearsal clones instead of copying the checkout: in a worktree or a
+# submodule, .git is a file that points to the repository, so a copy would
+# commit, tag, and configure the repository itself.
 set -euo pipefail
 
+commit="$(git rev-parse HEAD)"
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
-cp -a . "${work}/"
+# --no-local transfers the objects into a pack of the clone's own instead
+# of linking the files of the repository, which semverkzeug may fail to
+# read.
+git clone --quiet --no-local . "${work}"
 cd "${work}"
+git checkout --quiet --detach "${commit}"
 
 # The commit and the tag of a rehearsal need an identity, but no signature.
 export GIT_AUTHOR_NAME="wandelzeug rehearsal"
