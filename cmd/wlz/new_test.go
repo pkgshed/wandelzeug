@@ -46,13 +46,13 @@ func TestNewWithoutATerminalNeedsWhatItWouldAsk(t *testing.T) {
 		{[]string{"new", "-b", "* Crash"}, "missing --kind"},
 		{[]string{"new", "-k", "Added", "--breaking", "-b", "* A"}, `--breaking contradicts kind "Added", which never breaks`},
 		{[]string{"new", "-k", "Removed", "--no-breaking", "-b", "* A"}, `--no-breaking contradicts kind "Removed", which always breaks`},
-		{[]string{"new", "-k", "Added", "--empty"}, "new: --empty takes no --kind"},
-		{[]string{"new", "--reason", "x"}, "new: --reason goes with --empty only"},
-		{[]string{"new", "--resume", "-k", "fixed"}, "new: --resume takes no --kind"},
+		{[]string{"new", "-k", "Added", "--empty"}, "wlz: error: new: --empty takes no --kind\n"},
+		{[]string{"new", "--reason", "x"}, "wlz: error: new: --reason goes with --empty only\n"},
+		{[]string{"new", "--resume", "-k", "fixed"}, "wlz: error: new: --resume takes no --kind\n"},
 		{[]string{"new", "--breaking", "--no-breaking", "-k", "Fixed"}, "--breaking and --no-breaking can't be used together"},
 		{[]string{"new", "-m", "pr"}, `--meta: expected KEY=VALUE, but got "pr"`},
 		{[]string{"new", "-m", "=7"}, `--meta: expected KEY=VALUE, but got "=7"`},
-		{[]string{"new", "--edit", "-b", "-"}, "new: the editor needs the terminal, so --body cannot read stdin"},
+		{[]string{"new", "--edit", "-b", "-"}, "wlz: error: new: the editor needs the terminal, so --body cannot read stdin\n"},
 	}
 	for _, test := range tests {
 		w := newWorkspace(t)
@@ -110,7 +110,7 @@ func TestNewEditRecordsNothingWhenTheBodyStaysEmpty(t *testing.T) {
 	w := newWorkspace(t)
 	w.mustRun("init")
 	w.env["EDITOR"] = "true"
-	assertFails(t, w.run("new", "--edit"), 1, "new: empty change, nothing recorded")
+	assertFails(t, w.run("new", "--edit"), 1, "wlz: error: new: empty change, nothing recorded\n")
 	if files := w.unreleasedFiles(); !reflect.DeepEqual(files, []string{".gitkeep"}) || w.exists(".changes/.draft.md") {
 		t.Errorf("files = %q", files)
 	}
@@ -123,8 +123,12 @@ func TestNewResumeRecoversADraftThatHadProblems(t *testing.T) {
 	w.editorWriting("---\nkind: Fixed\n---\n* Crash\n")
 
 	failed := w.run("new", "--edit")
-	assertFails(t, failed, 1, `missing required field "pr"`)
-	assertFails(t, failed, 1, `The draft stays in .changes/.draft.md. Run "wlz new --resume" to continue it.`)
+	want := "wlz: error: new: 1 problem\n" +
+		"  .changes/.draft.md: missing required field \"pr\"\n" +
+		"  help: the draft stays in .changes/.draft.md, continue it with \"wlz new --resume\"\n"
+	if failed.status != 1 || failed.stderr != want {
+		t.Errorf("new --edit = %d, stderr %q, want 1 and %q", failed.status, failed.stderr, want)
+	}
 	if draft := w.read(".changes/.draft.md"); draft != "---\nkind: Fixed\n---\n* Crash\n" {
 		t.Errorf("draft = %q", draft)
 	}
@@ -146,8 +150,11 @@ func TestNewEditKeepsTheDraftWhenTheEditorFails(t *testing.T) {
 	w.mustRun("init")
 	w.env["EDITOR"] = "false"
 	got := w.run("new", "--edit", "-k", "fixed")
-	assertFails(t, got, 1, `run editor "false": exit status 1`)
-	assertFails(t, got, 1, `Run "wlz new --resume" to continue it.`)
+	want := "wlz: error: new: run editor \"false\": exit status 1\n" +
+		"  help: the draft stays in .changes/.draft.md, continue it with \"wlz new --resume\"\n"
+	if got.status != 1 || got.stderr != want {
+		t.Errorf("new --edit = %d, stderr %q, want 1 and %q", got.status, got.stderr, want)
+	}
 	if draft := w.read(".changes/.draft.md"); !strings.Contains(draft, "kind: Fixed\n") {
 		t.Errorf("draft = %q", draft)
 	}
@@ -157,7 +164,7 @@ func TestNewResumeNeedsAKeptDraft(t *testing.T) {
 	w := newWorkspace(t)
 	w.mustRun("init")
 	w.env["EDITOR"] = "true"
-	assertFails(t, w.run("new", "--resume"), 2, "new --resume: no draft in .changes/.draft.md")
+	assertFails(t, w.run("new", "--resume"), 2, "wlz: error: new: --resume: no draft in .changes/.draft.md\n")
 }
 
 func TestNewEditNeedsAnEditor(t *testing.T) {

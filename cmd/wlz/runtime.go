@@ -35,15 +35,29 @@ type runtime struct {
 	getenv           func(string) string
 	// directory is the directory that -C names, or empty.
 	directory string
+	// command is the command that runs, once the parser knows it. It is
+	// the component of the messages of wlz, unless an error names
+	// another.
+	command string
 }
 
 func (rt *runtime) println(line string) {
 	fmt.Fprintln(rt.stdout, line)
 }
 
-// note prints a note on stderr, such as why a command has nothing to do.
+// note prints a note of the command on stderr, such as why it has
+// nothing to do.
 func (rt *runtime) note(message string) {
-	fmt.Fprintln(rt.stderr, rt.errorPalette().noteLabel("note:")+" "+message)
+	rt.noteLines(message, nil)
+}
+
+// noteLines prints a note of the command on stderr with lines that belong
+// to it indented below it, such as the problems of a draft.
+func (rt *runtime) noteLines(message string, below []string) {
+	text := append(strings.Split(message, "\n"), below...)
+	for _, line := range messageLines(rt.errorPalette().noteLabel("note:"), rt.command, text) {
+		fmt.Fprintln(rt.stderr, line)
+	}
 }
 
 // printLines prints each line on standard output.

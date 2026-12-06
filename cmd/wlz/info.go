@@ -44,7 +44,7 @@ func (c *latestCmd) Run(rt *runtime) error {
 		return rt.printJSON(newLatestJSON(p, document))
 	}
 	if len(releases) == 0 {
-		return fmt.Errorf("latest: no release and no baseline in %s", display(p.ChangelogPath()))
+		return fmt.Errorf("no release and no baseline in %s", display(p.ChangelogPath()))
 	}
 	rt.println(releases[0].Name)
 	return nil
@@ -132,9 +132,9 @@ type showCmd struct {
 func missingNotesError(p *project.Project, document changelog.Document, release changelog.Release) error {
 	isBaseline := document.Baseline != nil && versions.Compare(document.Baseline.Version, release.Version) == 0
 	if isBaseline {
-		return fmt.Errorf("show: release %s predates wandelzeug and has no markers", release.Name)
+		return fmt.Errorf("release %s predates wandelzeug and has no markers", release.Name)
 	}
-	return fmt.Errorf("show: no marked release %s in %s", release.Name, display(p.ChangelogPath()))
+	return fmt.Errorf("no marked release %s in %s", release.Name, display(p.ChangelogPath()))
 }
 
 func (c *showCmd) Run(rt *runtime) error {
@@ -175,12 +175,12 @@ func notesSection(p *project.Project, document changelog.Document, release chang
 	if !found {
 		isBaseline := document.Baseline != nil && versions.Compare(document.Baseline.Version, release.Version) == 0
 		if isBaseline {
-			return section, &noNotesError{message: fmt.Sprintf("notes: release %s predates wandelzeug and has no data block", release.Name), help: importHelp}
+			return section, &noNotesError{message: fmt.Sprintf("release %s predates wandelzeug and has no data block", release.Name), help: importHelp}
 		}
-		return section, &noNotesError{message: fmt.Sprintf("notes: no release %s in %s", release.Name, display(p.ChangelogPath()))}
+		return section, &noNotesError{message: fmt.Sprintf("no release %s in %s", release.Name, display(p.ChangelogPath()))}
 	}
 	if section.Data == nil {
-		return section, &noNotesError{message: fmt.Sprintf("notes: release %s has no data block", release.Name), help: importHelp}
+		return section, &noNotesError{message: fmt.Sprintf("release %s has no data block", release.Name), help: importHelp}
 	}
 	return section, nil
 }
@@ -200,7 +200,7 @@ func (c *notesCmd) Run(rt *runtime) error {
 	}
 	text, err := changelog.RenderNotes(p, document, section, changelog.NotesFormat(c.Format))
 	if err != nil {
-		return fmt.Errorf("notes: %w", err)
+		return err
 	}
 	_, err = io.WriteString(rt.stdout, strings.TrimRight(text, " \t\r\n")+"\n")
 	return err

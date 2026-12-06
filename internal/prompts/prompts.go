@@ -14,7 +14,7 @@ import (
 )
 
 // ErrCancelled reports a question that the user cancelled.
-var ErrCancelled = errors.New("new: cancelled, nothing recorded")
+var ErrCancelled = errors.New("cancelled, nothing recorded")
 
 // Terminal asks questions on the terminal of the process.
 type Terminal struct{}

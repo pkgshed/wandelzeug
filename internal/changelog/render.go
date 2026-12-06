@@ -1,7 +1,6 @@
 package changelog
 
 import (
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -10,6 +9,7 @@ import (
 	"github.com/pkgshed/wandelzeug/internal/config"
 	"github.com/pkgshed/wandelzeug/internal/files"
 	"github.com/pkgshed/wandelzeug/internal/jsontext"
+	"github.com/pkgshed/wandelzeug/internal/problems"
 	"github.com/pkgshed/wandelzeug/internal/project"
 	"github.com/pkgshed/wandelzeug/internal/versions"
 )
@@ -228,15 +228,14 @@ func linksKeptBecause(p *project.Project, withoutData int) KeptLinks {
 // renderFailure explains why releases cannot render, with a way out for
 // hand edits.
 func renderFailure(p *project.Project, kindProblems, edits []string) error {
-	path := files.Display(p.ChangelogPath())
-	var lines []string
-	for _, problem := range append(slices.Clone(kindProblems), edits...) {
-		lines = append(lines, path+": "+problem)
+	failure := &problems.Error{
+		Path:     files.Display(p.ChangelogPath()),
+		Problems: append(slices.Clone(kindProblems), edits...),
 	}
 	if len(edits) > 0 {
-		lines = append(lines, "render: to keep a hand edit, put it into the data block of the release, then pass --force to render over the edited notes")
+		failure.Hint = "to keep a hand edit, put it into the data block of the release, then pass --force to render over the edited notes"
 	}
-	return errors.New(strings.Join(lines, "\n"))
+	return failure
 }
 
 // RenderOptions controls "wlz render".

@@ -9,6 +9,7 @@ import (
 
 	"github.com/pkgshed/wandelzeug/internal/files"
 	"github.com/pkgshed/wandelzeug/internal/jsontext"
+	"github.com/pkgshed/wandelzeug/internal/problems"
 	"github.com/pkgshed/wandelzeug/internal/project"
 	"github.com/pkgshed/wandelzeug/internal/versions"
 )
@@ -263,13 +264,9 @@ func ParseDocument(content files.Content) (Document, error) {
 		return Document{}, fmt.Errorf("read %s: %s", files.Display(path), MissingChangelog)
 	}
 
-	document, problems := Parse(content.Text)
-	if len(problems) > 0 {
-		lines := make([]string, len(problems))
-		for index, problem := range problems {
-			lines[index] = files.Display(path) + ": " + problem
-		}
-		return Document{}, errors.New(strings.Join(lines, "\n"))
+	document, found := Parse(content.Text)
+	if len(found) > 0 {
+		return Document{}, &problems.Error{Path: files.Display(path), Problems: found}
 	}
 	return document, nil
 }

@@ -54,7 +54,7 @@ func checkReleaseFiles(p *project.Project, plan changelog.ReleasePlan) error {
 		}
 	}
 	if len(changed) > 0 {
-		return fmt.Errorf("release: commit or undo the changes to %s first", strings.Join(changed, ", "))
+		return fmt.Errorf("commit or undo the changes to %s first", strings.Join(changed, ", "))
 	}
 	return nil
 }
@@ -63,7 +63,7 @@ func checkReleaseFiles(p *project.Project, plan changelog.ReleasePlan) error {
 func checkTagIsNew(p *project.Project, plan changelog.ReleasePlan) error {
 	tag := plan.Values.Tag
 	if git.Succeeds(p.Root, "rev-parse", "--verify", "--quiet", "refs/tags/"+tag) {
-		return fmt.Errorf("release: the tag %s exists already", tag)
+		return fmt.Errorf("the tag %s exists already", tag)
 	}
 	return nil
 }
@@ -93,6 +93,36 @@ func renderArguments(args []*templates.Template, values templates.View) []string
 	return rendered
 }
 
+// TagHelperError is a step of the tag helper that failed, such as check or
+// create. The tag helper is a program of the project that wandelzeug runs
+// as a part of its own, so the error names the tag helper as its
+// component instead of the command that runs it.
+type TagHelperError struct {
+	Step string
+	Err  error
+}
+
+func (e *TagHelperError) Error() string     { return e.Step + ": " + e.Err.Error() }
+func (e *TagHelperError) Unwrap() error     { return e.Err }
+func (e *TagHelperError) Component() string { return "tag helper" }
+
+// UntaggedError is a release commit that the create step of the tag
+// helper failed to tag. The help says how to tag the commit by hand.
+type UntaggedError struct {
+	Err         error
+	Commit      string
+	MessageFile string
+	// Command is the create step as a shell command line.
+	Command string
+}
+
+func (e *UntaggedError) Error() string { return e.Err.Error() }
+func (e *UntaggedError) Unwrap() error { return e.Err }
+
+func (e *UntaggedError) Help() string {
+	return fmt.Sprintf("the release commit %s stays untagged, and the tag message stays in %s. Fix the problem, then tag the commit, for example with: %s", e.Commit, e.MessageFile, e.Command)
+}
+
 // runStep runs a step of the tag helper in the project root, without a
 // shell, with its environment variables on top of those of wandelzeug.
 func runStep(p *project.Project, step string, args []*templates.Template, values templates.View) error {
@@ -113,9 +143,10 @@ func runStep(p *project.Project, step string, args []*templates.Template, values
 	case err == nil:
 		return nil
 	case errors.As(err, &exitError):
-		return fmt.Errorf("tag helper %s: %s exited with status %d", step, jsontext.Quote(command[0]), exitError.ExitCode())
+		reason := fmt.Errorf("%s exited with status %d", jsontext.Quote(command[0]), exitError.ExitCode())
+		return &TagHelperError{Step: step, Err: reason}
 	}
-	return fmt.Errorf("tag helper %s: run %s: %w", step, jsontext.Quote(command[0]), err)
+	return &TagHelperError{Step: step, Err: fmt.Errorf("run %s: %w", jsontext.Quote(command[0]), err)}
 }
 
 // runChecks runs the checks of wandelzeug, then the check step of the tag
@@ -235,10 +266,12 @@ func ReleaseAndTag(p *project.Project, plan changelog.ReleasePlan) (Result, erro
 		for _, arg := range renderArguments(create, values) {
 			quoted = append(quoted, shellQuote(arg))
 		}
-		return Result{}, fmt.Errorf(
-			"%w\nThe release commit %s stays untagged, and the tag message stays in %s. Fix the problem, then tag the commit, for example with: %s",
-			err, released.short, messageFile, strings.Join(quoted, " "),
-		)
+		return Result{}, &UntaggedError{
+			Err:         err,
+			Commit:      released.short,
+			MessageFile: messageFile,
+			Command:     strings.Join(quoted, " "),
+		}
 	}
 	removeMessageFile(messageFile)
 	return Result{Name: plan.Values.Version, Commit: released.short}, nil

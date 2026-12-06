@@ -172,7 +172,7 @@ func TestInitProjectSetsUpAProjectOnce(t *testing.T) {
 	}
 
 	_, err = InitProject(root, Options{})
-	if err == nil || err.Error() != "init: .changes/wandelzeug.yaml exists already" {
+	if err == nil || err.Error() != ".changes/wandelzeug.yaml exists already" {
 		t.Errorf("second InitProject = %v", err)
 	}
 }

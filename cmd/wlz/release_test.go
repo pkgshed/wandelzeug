@@ -152,7 +152,7 @@ func TestACheckThatFailsChangesNothing(t *testing.T) {
 	w := newWorkspace(t)
 	helper := w.projectWithFakeHelper()
 	t.Setenv("FAIL_CHECK", "1")
-	assertFails(t, w.run("release", "minor"), 1, `tag helper check: "sh" exited with status 1`)
+	assertFails(t, w.run("release", "minor"), 1, "wlz: error: tag helper: check: \"sh\" exited with status 1\n")
 	if calls := helper.calls(t); len(calls) != 1 || w.headSubject() != "base" {
 		t.Errorf("calls = %q, subject = %q", calls, w.headSubject())
 	}
@@ -174,10 +174,13 @@ func TestAFailedCreationNamesTheCommitKeepsTheMessageAndShowsTheCommand(t *testi
 	w.projectWithFakeHelper()
 	t.Setenv("FAIL_TAG", "1")
 	got := w.run("release", "minor")
-	pattern := regexp.MustCompile(`The release commit [0-9a-f]+ stays untagged, and the tag message stays in (\S+message\.txt)\. Fix the problem, then tag the commit, for example with: sh \S+helper\.sh create minor v0\.1\.0 [0-9a-f]{40} \S+message\.txt`)
+	pattern := regexp.MustCompile(`\n  help: the release commit [0-9a-f]+ stays untagged, and the tag message stays in (\S+message\.txt)\. Fix the problem, then tag the commit, for example with: sh \S+helper\.sh create minor v0\.1\.0 [0-9a-f]{40} \S+message\.txt`)
 	match := pattern.FindStringSubmatch(got.stderr)
 	if got.status != 1 || match == nil {
 		t.Fatalf("result = %d, %q", got.status, got.stderr)
+	}
+	if first := "wlz: error: tag helper: create: \"sh\" exited with status 1\n"; !strings.HasPrefix(got.stderr, first) {
+		t.Errorf("stderr = %q, want it to start with %q", got.stderr, first)
 	}
 	message, err := os.ReadFile(match[1])
 	if err != nil || !strings.HasPrefix(string(message), "release v0.1.0\n") {
@@ -224,17 +227,24 @@ func TestAnExistingTagStopsTheReleaseBeforeAnythingChanges(t *testing.T) {
 	w := newWorkspace(t)
 	w.projectWithGitTag()
 	w.git("tag", "v0.1.0")
-	assertFails(t, w.run("release", "minor"), 1, "release: the tag v0.1.0 exists already")
+	assertFails(t, w.run("release", "minor"), 1, "wlz: error: release: the tag v0.1.0 exists already\n")
 	if subject := w.headSubject(); subject != "base" {
 		t.Errorf("subject = %q", subject)
 	}
+}
+
+func TestReleaseWithNothingToReleaseNamesItself(t *testing.T) {
+	w := newWorkspace(t)
+	w.mustRun("init")
+	w.startRepository()
+	assertFails(t, w.run("release", "minor"), 3, "wlz: error: release: no unreleased changes in .changes/unreleased\n")
 }
 
 func TestUncommittedChangesToTheChangelogStopTheRelease(t *testing.T) {
 	w := newWorkspace(t)
 	w.projectWithGitTag()
 	w.write("CHANGELOG.md", w.read("CHANGELOG.md")+"\nA note by hand.\n")
-	assertFails(t, w.run("release", "minor"), 1, "release: commit or undo the changes to CHANGELOG.md first")
+	assertFails(t, w.run("release", "minor"), 1, "wlz: error: release: commit or undo the changes to CHANGELOG.md first\n")
 	if subject := w.headSubject(); subject != "base" {
 		t.Errorf("subject = %q", subject)
 	}
@@ -245,7 +255,7 @@ func TestACheckProgramThatDoesNotExistNamesItself(t *testing.T) {
 	w.projectWithGitTag()
 	w.setTagHelper("tagHelper:\n  check: [no-such-checker]\n  create: [git, tag, \"{{tag}}\"]")
 	w.commitAll("check with a missing program")
-	assertFails(t, w.run("release", "minor"), 1, `tag helper check: run "no-such-checker":`)
+	assertFails(t, w.run("release", "minor"), 1, `wlz: error: tag helper: check: run "no-such-checker":`)
 	if subject := w.headSubject(); subject != "check with a missing program" {
 		t.Errorf("subject = %q", subject)
 	}

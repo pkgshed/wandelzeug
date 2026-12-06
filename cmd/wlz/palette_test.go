@@ -75,7 +75,7 @@ func TestErrorsArePaintedForATerminal(t *testing.T) {
 	command := func(command string) string { return `"` + painted(command, terminal.Cyan) + `"` }
 
 	got := w.run("check", "--since", "main")
-	want := errorLabel + " check: 1 problem\n" +
+	want := "wlz: " + errorLabel + " check: 1 problem\n" +
 		"  " + painted(".changes/unreleased", terminal.Cyan) + ": no change file added or modified since main\n" +
 		helpLabel + " record one with " + command("wlz new") + ", or an empty one with " + command("wlz new --empty") + "\n"
 	if got.status != 1 || got.stderr != want {
@@ -84,7 +84,7 @@ func TestErrorsArePaintedForATerminal(t *testing.T) {
 
 	misused := w.run("frobnicate")
 	wantHelp := helpLabel + " run " + command("wlz --help") + " for usage\n"
-	if misused.status != 2 || !strings.HasPrefix(misused.stderr, errorLabel+" ") || !strings.HasSuffix(misused.stderr, wantHelp) {
+	if misused.status != 2 || !strings.HasPrefix(misused.stderr, "wlz: "+errorLabel+" unexpected argument frobnicate\n") || !strings.HasSuffix(misused.stderr, wantHelp) {
 		t.Errorf("frobnicate = %d, stderr %q, want 2 with %q and %q", misused.status, misused.stderr, errorLabel, wantHelp)
 	}
 }

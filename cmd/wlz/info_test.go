@@ -37,7 +37,7 @@ func TestEachWayToAskShowsTheHelpOfNewAlone(t *testing.T) {
 func TestNoCommandIsAUsageError(t *testing.T) {
 	w := newWorkspace(t)
 	got := w.run()
-	if got.status != 2 || got.stderr != "error: missing command\n  help: run \"wlz --help\" for usage\n" {
+	if got.status != 2 || got.stderr != "wlz: error: missing command\n  help: run \"wlz --help\" for usage\n" {
 		t.Errorf("result = %+v", got)
 	}
 }
@@ -57,7 +57,7 @@ func TestMalformedCommandLinesAreUsageErrors(t *testing.T) {
 		{[]string{"show"}, `expected "<release>"`},
 		{[]string{"show", "latest"}, `<release>: expected a semantic version, but got "latest"`},
 		{[]string{"batch", "minor", "--date", "2026-13-01"}, `--date: expected a date as YYYY-MM-DD, but got "2026-13-01"`},
-		{[]string{"next", "--date", "2026-02-30", "--json"}, `--date: expected a date as YYYY-MM-DD, but got "2026-02-30"`},
+		{[]string{"next", "--date", "2026-02-30", "--json"}, `wlz: error: next: --date: expected a date as YYYY-MM-DD, but got "2026-02-30"` + "\n"},
 	}
 	for _, test := range tests {
 		w := newWorkspace(t)
@@ -81,8 +81,8 @@ func TestAConfigurationUnderItsOldNameStopsCommandsAndInitWithTheRename(t *testi
 		args []string
 		want string
 	}{
-		{[]string{"latest"}, "error: find .changes/wandelzeug.yaml: .changes/config.yaml is the old name of the configuration\n" + help},
-		{[]string{"init"}, "error: init: .changes/config.yaml is the old name of the configuration\n" + help},
+		{[]string{"latest"}, "wlz: error: latest: find .changes/wandelzeug.yaml: .changes/config.yaml is the old name of the configuration\n" + help},
+		{[]string{"init"}, "wlz: error: init: .changes/config.yaml is the old name of the configuration\n" + help},
 	}
 	for _, test := range tests {
 		got := w.run(test.args...)
@@ -101,7 +101,7 @@ func TestTheRemovedUnreleasedDirSettingStopsCommandsWithHelp(t *testing.T) {
 	w.write(".changes/wandelzeug.yaml", "unreleasedDir: unreleased\n"+w.read(".changes/wandelzeug.yaml"))
 
 	got := w.run("latest")
-	want := "error: load .changes/wandelzeug.yaml: unreleasedDir: removed, unreleased changes always live in .changes/unreleased\n" +
+	want := "wlz: error: latest: load .changes/wandelzeug.yaml: unreleasedDir: removed, unreleased changes always live in .changes/unreleased\n" +
 		"  help: delete the unreleasedDir line\n"
 	if got.status != 1 || got.stderr != want {
 		t.Errorf("latest = %d, stderr %q, want 1 and %q", got.status, got.stderr, want)
@@ -184,8 +184,8 @@ func TestShowPrintsTheNotesOfARelease(t *testing.T) {
 	w.mustRun("batch", "patch", "--date", "2026-11-17")
 	assertResult(t, w.run("latest"), 0, "1.0.1\n")
 	assertResult(t, w.run("show", "1.0.1"), 0, "## [1.0.1] (2026-11-17)\n\n### Fixed\n\n* Crash\n")
-	assertFails(t, w.run("show", "1.0.0"), 1, "show: release 1.0.0 predates wandelzeug and has no markers")
-	assertFails(t, w.run("show", "v9.9.9"), 1, "show: no marked release v9.9.9 in CHANGELOG.md")
+	assertFails(t, w.run("show", "1.0.0"), 1, "wlz: error: show: release 1.0.0 predates wandelzeug and has no markers\n")
+	assertFails(t, w.run("show", "v9.9.9"), 1, "wlz: error: show: no marked release v9.9.9 in CHANGELOG.md\n")
 }
 
 func TestCompletionPrintsAScriptForEachShell(t *testing.T) {

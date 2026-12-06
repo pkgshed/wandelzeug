@@ -26,7 +26,7 @@ func TestCheckListsTheProblemsOfEveryChange(t *testing.T) {
 		`.changes/unreleased/002-odd.md: unknown kind "Odd"`,
 		`.changes/unreleased/003-added.md: breaking: true contradicts kind "Added", which never breaks`,
 		`.changes/unreleased/004-empty.md: an empty change holds nothing besides its reason, found "kind"`,
-		"error: check: 4 problems",
+		"wlz: error: check: 4 problems",
 	} {
 		assertFails(t, got, 1, message)
 	}
@@ -38,7 +38,7 @@ func TestCheckSinceRequiresACommittedChangeOnTheBranch(t *testing.T) {
 	w.startRepository()
 	w.git("switch", "--quiet", "--create", "feature")
 	got := w.run("check", "--since", "main")
-	want := "error: check: 1 problem\n" +
+	want := "wlz: error: check: 1 problem\n" +
 		"  .changes/unreleased: no change file added or modified since main\n" +
 		"  help: record one with \"wlz new\", or an empty one with \"wlz new --empty\"\n"
 	if got.status != 1 || got.stdout != "" || got.stderr != want {
@@ -85,7 +85,7 @@ func TestBatchDropsEmptyChangesAndRefusesToReleaseOnlyThem(t *testing.T) {
 		t.Errorf("files = %q", files)
 	}
 	next := w.run("next")
-	if next.status != 0 || next.stdout != "" || next.stderr != "note: nothing to release, no notable changes in .changes/unreleased, only 1 empty change\n" {
+	if next.status != 0 || next.stdout != "" || next.stderr != "wlz: note: next: nothing to release, no notable changes in .changes/unreleased, only 1 empty change\n" {
 		t.Errorf("next = %+v", next)
 	}
 

@@ -39,7 +39,7 @@ func TestAnExplicitBumpBelowTheFloorFailsWithStatus6(t *testing.T) {
 	w.mustRun("new", "-k", "Added", "-b", "* Feature")
 
 	got := w.run("batch", "patch", "--date", "2026-11-17")
-	want := "error: the bump patch is below minor, which .changes/unreleased/001-<id>-added-feature.md needs as a change of kind \"Added\"\n" +
+	want := "wlz: error: batch: the bump patch is below minor, which .changes/unreleased/001-<id>-added-feature.md needs as a change of kind \"Added\"\n" +
 		"  help: leave the bump out for the bump that the changes need, or pass --force to apply the bump anyway\n"
 	if got.status != 6 || masked(got.stderr) != want {
 		t.Errorf("batch patch = %d, stderr %q, want 6 and %q", got.status, got.stderr, want)
@@ -184,8 +184,12 @@ func TestAHandEditStopsRenderUntilForceRendersOverIt(t *testing.T) {
 
 	assertFails(t, w.run("check"), 1, problem)
 	refused := w.run("render")
-	assertFails(t, refused, 1, problem)
-	assertFails(t, refused, 1, "pass --force")
+	want := "wlz: error: render: 1 problem\n" +
+		"  CHANGELOG.md: line 9: " + problem + "\n" +
+		"  help: to keep a hand edit, put it into the data block of the release, then pass --force to render over the edited notes\n"
+	if refused.status != 1 || refused.stderr != want {
+		t.Errorf("render = %d, stderr %q, want 1 and %q", refused.status, refused.stderr, want)
+	}
 	if w.read("CHANGELOG.md") != edited {
 		t.Error("the refused render changed the changelog")
 	}
@@ -216,7 +220,7 @@ func TestReleaseDataOffLeavesTheDataBlockOutUntilAnImport(t *testing.T) {
 		t.Error("a data block despite releaseData: false")
 	}
 
-	assertFails(t, w.run("import"), 1, "import: releaseData is off in .changes/wandelzeug.yaml, turn it on to give releases data blocks")
+	assertFails(t, w.run("import"), 1, "wlz: error: import: releaseData is off in .changes/wandelzeug.yaml, turn it on to give releases data blocks\n")
 	w.editConfig("releaseData: false", "releaseData: true")
 	assertResult(t, w.run("import"), 0, "imported 1 release: 0.1.0\n")
 	if !strings.Contains(w.read("CHANGELOG.md"), "* Feature\n\n<!-- wlz:data date=2026-11-17 hash=") {
@@ -397,7 +401,7 @@ func TestInitWithoutImportKeepsTheHistoryAsItIs(t *testing.T) {
 	if strings.Contains(got.stdout, "imported") || strings.Contains(w.read("CHANGELOG.md"), "BEGIN wlz:release") {
 		t.Errorf("init imported: %q", got.stdout)
 	}
-	assertFails(t, w.run("init", "--import", "--baseline", "1.0.0"), 2, "init: --import picks the baseline itself, so it takes no --baseline")
+	assertFails(t, w.run("init", "--import", "--baseline", "1.0.0"), 2, "wlz: error: init: --import picks the baseline itself, so it takes no --baseline\n")
 }
 
 func TestRenderKeepsTheLinkDefinitionsWhileRepositoryURLIsEmpty(t *testing.T) {

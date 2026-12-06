@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -79,7 +80,7 @@ func (c *checkCmd) Run(rt *runtime) error {
 	}
 	problems = append(problems, since.problems...)
 	if len(problems) > 0 {
-		summary := fmt.Errorf("check: %s", plural.Count(len(problems), "problem"))
+		summary := errors.New(plural.Count(len(problems), "problem"))
 		return &reportedError{err: summary, problems: problems, help: since.help}
 	}
 

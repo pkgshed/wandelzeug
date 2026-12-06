@@ -75,7 +75,7 @@ func formatFact(paint palette, fact setup.Fact) string {
 
 func (c *initCmd) Run(rt *runtime) error {
 	if c.Import && c.Baseline != nil {
-		return usage.Errorf("init: --import picks the baseline itself, so it takes no --baseline")
+		return usage.Errorf("--import picks the baseline itself, so it takes no --baseline")
 	}
 	directory, err := rt.absoluteDirectory()
 	if err != nil {
@@ -125,7 +125,7 @@ func (importCmd) Run(rt *runtime) error {
 // one, and reports what happened.
 func importReleases(rt *runtime, p *project.Project) error {
 	if !p.Config.ReleaseData {
-		return fmt.Errorf("import: releaseData is off in %s, turn it on to give releases data blocks", config.ConfigFile)
+		return fmt.Errorf("releaseData is off in %s, turn it on to give releases data blocks", config.ConfigFile)
 	}
 	document, err := changelog.Read(p)
 	if err != nil {

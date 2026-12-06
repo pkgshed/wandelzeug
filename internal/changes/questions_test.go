@@ -94,7 +94,7 @@ func TestNoNotableChangeRecordsAnEmptyChangeWithItsReason(t *testing.T) {
 }
 
 func TestContentOptionsLeaveNoNotableChangeOutOfTheKinds(t *testing.T) {
-	cancelled := errors.New("new: cancelled, nothing recorded")
+	cancelled := errors.New("cancelled, nothing recorded")
 	asker := &scriptedAsker{interactive: true, answers: []any{cancelled}}
 	body := "* Feature"
 	_, err := AskChange(asker, config.Default(), ChangeOptions{Body: &body})

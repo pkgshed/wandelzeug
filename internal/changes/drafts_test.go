@@ -1,6 +1,8 @@
 package changes
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"regexp"
 	"strings"
@@ -136,6 +138,35 @@ func TestAValidDraftYieldsAChangeWithTypedFields(t *testing.T) {
 	}
 }
 
+func TestTheProblemsOfADraftShowOnlyBeforeTheQuestionToEditItAgain(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".draft.md")
+	if err := os.WriteFile(path, []byte("---\nkind: Nope\n---\n* Crash\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, interactive := range []bool{true, false} {
+		var shown [][]string
+		asker := &scriptedAsker{interactive: interactive, answers: []any{false}}
+		editing := Editing{Editor: "true", Asker: asker, ShowProblems: func(problems []string) {
+			shown = append(shown, problems)
+		}}
+
+		outcome, err := editing.editDraft(config.Default(), path)
+		if err != nil || outcome.Status != InvalidDraft {
+			t.Fatalf("interactive %v: editDraft = %+v, %v", interactive, outcome, err)
+		}
+		wantShown := 0
+		if interactive {
+			wantShown = 1
+		}
+		if len(shown) != wantShown || len(asker.questions) != wantShown {
+			t.Errorf("interactive %v: shown %q and asked %q, want %d of each", interactive, shown, asker.questions, wantShown)
+		}
+		if wantShown == 1 && !reflect.DeepEqual(shown[0], outcome.Problems) {
+			t.Errorf("shown %q, want the problems %q", shown[0], outcome.Problems)
+		}
+	}
+}
+
 func TestInvalidDraftsNameTheirProblems(t *testing.T) {
 	tests := map[string]string{
 		"---\nkind: Improved\npr: 1\n---\n* Crash\n": `unknown kind "Improved"`,
@@ -156,7 +187,7 @@ func TestEditorCommandTreatsAnEmptyVariableAsUnset(t *testing.T) {
 		t.Errorf("EditorCommand = %q, %v", editor, err)
 	}
 	_, err := EditorCommand(func(string) string { return "" })
-	if err == nil || err.Error() != "new: set VISUAL or EDITOR to choose an editor" {
+	if err == nil || err.Error() != "set VISUAL or EDITOR to choose an editor" {
 		t.Errorf("EditorCommand without editor = %v", err)
 	}
 }
