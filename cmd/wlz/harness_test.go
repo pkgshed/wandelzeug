@@ -99,7 +99,7 @@ func (w *workspace) run(args ...string) result {
 	})
 	rt.asker = noTerminal{}
 	w.stdin = ""
-	status := run(args, rt)
+	status := run(w.t.Context(), args, rt)
 	return result{stdout: stdout.String(), stderr: stderr.String(), status: status}
 }
 

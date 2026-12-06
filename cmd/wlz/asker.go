@@ -12,10 +12,12 @@ import (
 var errCancelled = fmt.Errorf("%w, nothing recorded", prompts.ErrCancelled)
 
 // terminalAsker asks the questions of new on the terminal of the process,
-// with the questions that the programs of pkgshed share. Those take a
-// context, which wlz has no use for: Ctrl+C ends a question as an answer
-// would, and nothing else cancels one.
+// with the questions that the programs of pkgshed share. It holds the
+// context of the process, which a signal cancels, because the questions
+// of new take none: so a termination signal ends an open question too.
+// Ctrl+C ends a question as an answer would.
 type terminalAsker struct {
+	ctx      context.Context
 	terminal prompts.Terminal
 }
 
@@ -33,26 +35,26 @@ func (a terminalAsker) Interactive() bool {
 }
 
 func (a terminalAsker) Text(message, placeholder string, validate func(string) error) (string, error) {
-	answer, err := a.terminal.Text(context.Background(), message, placeholder, validate)
+	answer, err := a.terminal.Text(a.ctx, message, placeholder, validate)
 	return answer, recorded(err)
 }
 
 func (a terminalAsker) Lines(message string, validate func(string) error) (string, error) {
-	answer, err := a.terminal.Lines(context.Background(), message, validate)
+	answer, err := a.terminal.Lines(a.ctx, message, validate)
 	return answer, recorded(err)
 }
 
 func (a terminalAsker) Choice(message string, labels []string) (int, error) {
-	index, err := a.terminal.Choice(context.Background(), message, labels)
+	index, err := a.terminal.Choice(a.ctx, message, labels)
 	return index, recorded(err)
 }
 
 func (a terminalAsker) Choices(message string, labels []string, required bool) ([]int, error) {
-	indices, err := a.terminal.Choices(context.Background(), message, labels, required)
+	indices, err := a.terminal.Choices(a.ctx, message, labels, required)
 	return indices, recorded(err)
 }
 
 func (a terminalAsker) YesNo(message string, initial bool) (bool, error) {
-	answer, err := a.terminal.YesNo(context.Background(), message, initial)
+	answer, err := a.terminal.YesNo(a.ctx, message, initial)
 	return answer, recorded(err)
 }

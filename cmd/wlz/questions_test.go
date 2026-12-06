@@ -9,8 +9,10 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -324,5 +326,25 @@ func TestAnExtraFieldAsksAgainUntilItsAnswerFits(t *testing.T) {
 	}
 	if text := w.createdFromScreen(session.screen()); text != "---\nkind: Added\npr: 42\n---\n* Feature\n" {
 		t.Errorf("change file = %q", text)
+	}
+}
+
+func TestATerminationSignalEndsAnOpenQuestion(t *testing.T) {
+	w := newWorkspace(t)
+	w.mustRun("init")
+	session := runInTerminal(t, w.root, "new", "--body", "* Feature")
+	session.waitFor("Security")
+	if err := session.command.Process.Signal(syscall.SIGTERM); err != nil {
+		t.Fatal(err)
+	}
+
+	if status := session.exitStatus(); status != 1 {
+		t.Errorf("status = %d, want 1:\n%s", status, session.screen())
+	}
+	if !strings.Contains(session.screen(), "wlz: error: new: cancelled, nothing recorded") {
+		t.Errorf("screen:\n%s", session.screen())
+	}
+	if files := w.unreleasedFiles(); !slices.Equal(files, []string{".gitkeep"}) {
+		t.Errorf("unreleased files = %q, want none besides .gitkeep", files)
 	}
 }

@@ -38,8 +38,9 @@ const description = `Records changes as Markdown files with YAML front matter an
 Run "wlz COMMAND --help" for the options and arguments of a command.`
 
 // run runs the command line and returns the exit status. Commands get the
-// runtime of wlz as an argument of their Run method.
-func run(args []string, rt *runtime) int {
+// runtime of wlz as an argument of their Run method, and the context of
+// the process if they take one.
+func run(ctx context.Context, args []string, rt *runtime) int {
 	program := kongrun.Program[commandLine]{
 		Description: description,
 		Version:     strings.TrimPrefix(programVersion(), "v"),
@@ -47,5 +48,5 @@ func run(args []string, rt *runtime) int {
 		Parsed:      func(grammar *commandLine) { rt.Directory = grammar.Directory },
 		Explainer:   explainer,
 	}
-	return kongrun.Run(context.Background(), rt.Runtime, args, program)
+	return kongrun.Run(ctx, rt.Runtime, args, program)
 }
