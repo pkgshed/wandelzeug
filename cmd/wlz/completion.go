@@ -25,10 +25,10 @@ func (c *completionCmd) Run(rt *runtime, app *kong.Kong) error {
 		words = words[1:]
 	}
 	if len(c.Words) == 0 {
-		rt.println(completionScripts[c.Shell])
+		rt.Println(completionScripts[c.Shell])
 		return nil
 	}
-	rt.printLines(suggest(app.Model.Node, words))
+	rt.PrintLines(suggest(app.Model.Node, words))
 	return nil
 }
 

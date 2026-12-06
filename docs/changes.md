@@ -29,7 +29,7 @@ wandelzeug never reads, checks, creates, or deletes any other entry of `.changes
 
 ## Record a change
 
-`new` takes the kind, the body, and metadata from its options. When stdin is a terminal, it asks for whatever the options leave out: the kind, a one-line body, whether the change breaks when its kind leaves that open, and each extra field. You pick the kind and the options of `enum` and `enums` fields from a list, and `new` checks each answer before it moves on. The list of kinds ends with "No notable change", which records an [empty change](#record-an-empty-change) instead. A body line without a list marker becomes a `* ` item. To cancel, press Ctrl+C, and nothing gets recorded.
+`new` takes the kind, the body, and metadata from its options. When stdin and stderr are a terminal, it asks for whatever the options leave out: the kind, a one-line body, whether the change breaks when its kind leaves that open, and each extra field. You pick the kind and the options of `enum` and `enums` fields from a list, and `new` checks each answer before it moves on. The list of kinds ends with "No notable change", which records an [empty change](#record-an-empty-change) instead. A body line without a list marker becomes a `* ` item. To cancel, press Ctrl+C, and nothing gets recorded. The questions draw on stderr, so stdout keeps only what `new` prints.
 
 To write a longer change, pass `--edit`. The command writes a draft to `.changes/.draft.md`, filled in from the options, with comments that list the kinds and the open extra fields, and opens it in `$VISUAL` or `$EDITOR`. After the editor closes, `new` checks the draft. When it has problems, the command asks whether to edit it again. An empty body cancels the change.
 

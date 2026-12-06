@@ -8,7 +8,7 @@ import (
 	konghelp "github.com/0x5a17ed/kong-help"
 	"github.com/alecthomas/kong"
 
-	"github.com/pkgshed/wandelzeug/internal/usage"
+	"github.com/pkgshed/grundzeug/cli"
 )
 
 // versionFlag prints the version of wandelzeug and exits.
@@ -25,8 +25,8 @@ func (versionFlag) BeforeReset(app *kong.Kong) error {
 	return nil
 }
 
-// cli is the command line grammar of wlz.
-type cli struct {
+// commandLine is the command line grammar of wlz.
+type commandLine struct {
 	Directory string      `short:"C" name:"directory" placeholder:"DIR" complete:"dirs" help:"Run as if started in DIR."`
 	Version   versionFlag `name:"version" help:"Print the version and quit."`
 
@@ -63,12 +63,12 @@ type exitRequest struct {
 
 // newParser builds the parser of the grammar with the streams of the
 // runtime.
-func newParser(grammar *cli, rt *runtime) (*kong.Kong, error) {
+func newParser(grammar *commandLine, rt *runtime) (*kong.Kong, error) {
 	return kong.New(grammar,
 		kong.Name("wlz"),
 		kong.Description(description),
 		konghelp.Help(),
-		kong.Writers(rt.stdout, rt.stderr),
+		kong.Writers(rt.Stdout, rt.Stderr),
 		kong.Exit(func(status int) { panic(exitRequest{status: status}) }),
 		kong.Bind(rt),
 	)
@@ -88,22 +88,22 @@ func run(args []string, rt *runtime) (status int) {
 		status = request.status
 	}()
 
-	var grammar cli
+	var grammar commandLine
 	parser, err := newParser(&grammar, rt)
 	if err != nil {
 		return report(rt, err)
 	}
 	if len(args) == 0 {
-		return report(rt, usage.Errorf("missing command"))
+		return report(rt, cli.Usagef("missing command"))
 	}
 
 	ctx, err := parser.Parse(args)
 	if err != nil {
-		rt.command = parsedCommand(err)
+		rt.Command = parsedCommand(err)
 		return report(rt, parseFailure(err))
 	}
-	rt.directory = grammar.Directory
-	rt.command = commandOf(ctx)
+	rt.Directory = grammar.Directory
+	rt.Command = commandOf(ctx)
 	return report(rt, ctx.Run(rt))
 }
 
@@ -124,11 +124,11 @@ func commandOf(ctx *kong.Context) string {
 // its Validate method, which the component of the message names already,
 // so such an error is reported as the method returned it.
 func parseFailure(err error) error {
-	var fromValidate *usage.Error
+	var fromValidate *cli.UsageError
 	if errors.As(err, &fromValidate) {
 		return fromValidate
 	}
-	return usageError{err}
+	return &cli.UsageError{Err: err}
 }
 
 // parsedCommand names the command that the parser selected before it
@@ -141,32 +141,10 @@ func parsedCommand(err error) string {
 	return commandOf(parseError.Context)
 }
 
-// usageError marks an error of the parser as a mistake in how the command
-// line was used.
-type usageError struct {
-	err error
-}
-
-func (e usageError) Error() string { return e.err.Error() }
-func (e usageError) Unwrap() error { return e.err }
-
-// isUsageError reports whether an error is a mistake in how the command
-// line was used.
-func isUsageError(err error) bool {
-	var parseError usageError
-	return usage.Is(err) || errors.As(err, &parseError)
-}
-
 // report prints an error on stderr and returns the exit status: 0 without
 // an error, and the status that exitStatus picks otherwise.
 func report(rt *runtime, err error) int {
-	if err == nil {
-		return 0
-	}
-	for _, line := range describeError(rt.errorPalette(), rt.command, err) {
-		fmt.Fprintln(rt.stderr, line)
-	}
-	return exitStatus(err)
+	return rt.Report(err, explainer)
 }
 
 // helpCmd shows the help of a command, as "wlz COMMAND --help" does.
@@ -175,7 +153,7 @@ type helpCmd struct {
 }
 
 func (c *helpCmd) Run(rt *runtime) error {
-	var grammar cli
+	var grammar commandLine
 	parser, err := newParser(&grammar, rt)
 	if err != nil {
 		return err

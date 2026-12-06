@@ -3,21 +3,17 @@ package main
 import (
 	"errors"
 	"fmt"
-	"strings"
+
+	"github.com/pkgshed/grundzeug/cli"
 
 	"github.com/pkgshed/wandelzeug/internal/changelog"
-	"github.com/pkgshed/wandelzeug/internal/plural"
 	"github.com/pkgshed/wandelzeug/internal/problems"
 )
 
-// usageHelp is the help below a mistake in how the command line was used.
-const usageHelp = `run "wlz --help" for usage`
-
-// The exit statuses of wlz. Orchestrators branch on them, so they stay
-// stable.
+// The exit statuses of wlz besides those that every program shares:
+// cli.ExitFailure for any other failure, and cli.ExitUsage for a mistake
+// in the command line. Orchestrators branch on them, so they stay stable.
 const (
-	exitFailure = 1
-	exitUsage   = 2
 	// exitNothingToRelease is a batch without notable changes.
 	exitNothingToRelease = 3
 	// exitStateMismatch is a batch whose change data changed since the
@@ -44,8 +40,8 @@ func exitStatus(err error) int {
 		noNotes         *noNotesError
 	)
 	switch {
-	case isUsageError(err):
-		return exitUsage
+	case cli.IsUsage(err):
+		return cli.ExitUsage
 	case errors.As(err, &nothing):
 		return exitNothingToRelease
 	case errors.As(err, &stateMismatch):
@@ -57,7 +53,7 @@ func exitStatus(err error) int {
 	case errors.As(err, &noNotes):
 		return exitNoNotes
 	}
-	return exitFailure
+	return cli.ExitFailure
 }
 
 // noNotesError is a version that notes cannot render: one that the
@@ -129,99 +125,31 @@ func (e *reportedError) Error() string { return e.err.Error() }
 func (e *reportedError) Unwrap() error { return e.err }
 func (e *reportedError) Help() string  { return e.help }
 
-// helpingError is an error that says how to fix it, such as a
-// configuration under its old name.
-type helpingError interface {
-	error
-	Help() string
-}
-
-// componentError is an error that names the part of wlz that reports it,
-// when that part is not the command that runs, such as the tag helper.
-type componentError interface {
-	error
-	Component() string
-}
-
-// componentOf names the part of wlz that reports an error: the outermost
-// error in the chain that names its component, or else the command that
-// runs. Before the parser knows the command, there is none.
-func componentOf(err error, command string) string {
-	var named componentError
-	if errors.As(err, &named) {
-		return named.Component()
-	}
-	return command
-}
-
-// messagePrefix starts each message of wlz on stderr. git, the tag helper,
-// and the editor write there too, and so does freigabezeug when it runs
-// wlz, so the prefix tells the messages of wlz from theirs.
-const messagePrefix = "wlz: "
-
-// labelled formats the first line of a message of wlz on stderr: the
-// prefix, the label, and the component in front of the text.
-func labelled(label, component, text string) string {
-	if component == "" {
-		return messagePrefix + label + " " + text
-	}
-	return messagePrefix + label + " " + component + ": " + text
-}
-
-// messageLines formats a message of wlz on stderr: its first line behind
-// the prefix, the label, and the component, and each further line
-// indented below it. So every line that wlz writes there either starts
-// with the prefix or belongs to the message above it.
-func messageLines(label, component string, text []string) []string {
-	lines := []string{labelled(label, component, text[0])}
-	for _, line := range text[1:] {
-		lines = append(lines, "  "+line)
-	}
-	return lines
-}
-
-// problemsOf splits an error into its message and the problems that it
-// lists, one per line below the message. A file with problems counts them
-// in the message, as check does.
-func problemsOf(err error) (string, []problem) {
-	var reported *reportedError
-	if errors.As(err, &reported) {
-		return err.Error(), reported.problems
-	}
-	var inFile *problems.Error
-	if errors.As(err, &inFile) {
-		listed := make([]problem, len(inFile.Problems))
-		for index, message := range inFile.Problems {
-			listed[index] = problem{path: inFile.Path, message: message}
+// problemLines lists the problems behind an error, one line each after
+// the path of its file: those that a command found, such as check, and
+// those of a file, such as the marker problems of the changelog.
+func problemLines(paint cli.Palette, err error) []string {
+	if reported, ok := errors.AsType[*reportedError](err); ok {
+		lines := make([]string, len(reported.problems))
+		for index, found := range reported.problems {
+			lines[index] = paint.Literal(display(found.path)) + ": " + paint.Commands(found.message)
 		}
-		return plural.Count(len(listed), "problem"), listed
-	}
-	return err.Error(), nil
-}
-
-// describeError describes an error as cargo does: the error behind an
-// "error:" label and its component, the problems behind it, and help on
-// how to fix them behind a "help:" label.
-func describeError(paint palette, command string, err error) []string {
-	message, listed := problemsOf(err)
-	var text []string
-	for line := range strings.SplitSeq(message, "\n") {
-		text = append(text, paint.commands(line))
-	}
-	lines := messageLines(paint.errorLabel("error:"), componentOf(err, command), text)
-	for _, found := range listed {
-		lines = append(lines, fmt.Sprintf("  %s: %s", paint.path(found.path), paint.commands(found.message)))
-	}
-	help := ""
-	var helping helpingError
-	if errors.As(err, &helping) {
-		help = helping.Help()
-	}
-	if isUsageError(err) {
-		help = usageHelp
-	}
-	if help == "" {
 		return lines
 	}
-	return append(lines, "  "+paint.helpLabel("help:")+" "+paint.commands(help))
+	if inFile, ok := errors.AsType[*problems.Error](err); ok {
+		lines := make([]string, len(inFile.Problems))
+		for index, message := range inFile.Problems {
+			lines[index] = paint.Literal(inFile.Path) + ": " + paint.Commands(message)
+		}
+		return lines
+	}
+	return nil
+}
+
+// explainer is what wlz knows about its errors, which their messages need:
+// its exit statuses, and the problems behind an error. wlz lists every
+// problem, as check finds them.
+var explainer = cli.Explainer{
+	ExitStatus: exitStatus,
+	Problems:   problemLines,
 }

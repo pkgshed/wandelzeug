@@ -12,10 +12,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/pkgshed/grundzeug/cli"
+	"github.com/pkgshed/grundzeug/terminal"
 	"github.com/pkgshed/wandelzeug/internal/files"
 	"github.com/pkgshed/wandelzeug/internal/project"
 	"github.com/pkgshed/wandelzeug/internal/snapshot"
-	"github.com/pkgshed/wandelzeug/internal/terminal"
 )
 
 // result is what a run of wlz printed, and its exit status.
@@ -85,17 +86,18 @@ func newWorkspace(t *testing.T) *workspace {
 func (w *workspace) run(args ...string) result {
 	w.t.Helper()
 	var stdout, stderr bytes.Buffer
-	rt := &runtime{
-		stdout:           &stdout,
-		stderr:           &stderr,
-		stdin:            strings.NewReader(w.stdin),
-		painter:          w.painter,
-		stderrPainter:    w.painter,
-		stdoutIsTerminal: w.terminal,
-		asker:            noTerminal{},
-		now:              w.clock,
-		getenv:           func(name string) string { return w.env[name] },
-	}
+	rt := newRuntime(&cli.Runtime{
+		Program:          "wlz",
+		Stdout:           &stdout,
+		Stderr:           &stderr,
+		Stdin:            strings.NewReader(w.stdin),
+		Painter:          w.painter,
+		StderrPainter:    w.painter,
+		StdoutIsTerminal: w.terminal,
+		Now:              w.clock,
+		Getenv:           func(name string) string { return w.env[name] },
+	})
+	rt.asker = noTerminal{}
 	w.stdin = ""
 	status := run(args, rt)
 	return result{stdout: stdout.String(), stderr: stderr.String(), status: status}

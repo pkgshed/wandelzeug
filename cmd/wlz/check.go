@@ -89,13 +89,13 @@ func (c *checkCmd) Run(rt *runtime) error {
 	if report.EmptyChanges > 0 {
 		empty = " and " + paint.count(report.EmptyChanges, "empty change")
 	}
-	rt.println(paint.success("checked") + " " + paint.count(report.Changes, "change") + empty)
+	rt.Println(paint.Success("checked") + " " + paint.count(report.Changes, "change") + empty)
 	if since.release.IsRelease() {
 		names := make([]string, len(since.release.Releases))
 		for index, name := range since.release.Releases {
-			names[index] = paint.number(name)
+			names[index] = paint.Number(name)
 		}
-		rt.println(fmt.Sprintf("%s the release of %s against %s", paint.success("checked"), strings.Join(names, ", "), paint.count(since.release.Deleted, "deleted change file")))
+		rt.Println(fmt.Sprintf("%s the release of %s against %s", paint.Success("checked"), strings.Join(names, ", "), paint.count(since.release.Deleted, "deleted change file")))
 	}
 	return nil
 }

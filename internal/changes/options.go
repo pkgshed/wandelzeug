@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/pkgshed/grundzeug/cli"
 	"github.com/pkgshed/wandelzeug/internal/config"
 	"github.com/pkgshed/wandelzeug/internal/jsontext"
-	"github.com/pkgshed/wandelzeug/internal/usage"
 )
 
 // MetaEntry is a --meta option split at its first "=", such as pr and 42.
@@ -44,10 +44,10 @@ type ChangeOptions struct {
 func CheckBreakingOption(kind config.Kind, breaking BreakingAnswer) error {
 	label := jsontext.Quote(kind.Label)
 	if breaking == Breaks && kind.Breaking == config.NeverBreaks {
-		return usage.Errorf("--breaking contradicts kind %s, which never breaks", label)
+		return cli.Usagef("--breaking contradicts kind %s, which never breaks", label)
 	}
 	if breaking == DoesNotBreak && kind.Breaking == config.AlwaysBreaks {
-		return usage.Errorf("--no-breaking contradicts kind %s, which always breaks", label)
+		return cli.Usagef("--no-breaking contradicts kind %s, which always breaks", label)
 	}
 	return nil
 }
@@ -133,7 +133,7 @@ func ReadChangeOptions(kinds []config.Kind, input NewChangeInput, stdin io.Reade
 // a terminal to ask it.
 func requireTerminal(asker Asker, option string) error {
 	if !asker.Interactive() {
-		return usage.Errorf("missing %s, and stdin is not a terminal to ask for it", option)
+		return cli.Usagef("missing %s, and there is no terminal to ask for it", option)
 	}
 	return nil
 }

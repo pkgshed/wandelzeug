@@ -41,12 +41,12 @@ func (c *latestCmd) Run(rt *runtime) error {
 	}
 	releases := document.KnownReleases()
 	if c.JSON {
-		return rt.printJSON(newLatestJSON(p, document))
+		return rt.PrintJSON(newLatestJSON(p, document))
 	}
 	if len(releases) == 0 {
 		return fmt.Errorf("no release and no baseline in %s", display(p.ChangelogPath()))
 	}
-	rt.println(releases[0].Name)
+	rt.Println(releases[0].Name)
 	return nil
 }
 
@@ -92,13 +92,13 @@ func (c *nextCmd) Run(rt *runtime) error {
 		return withFloorHelp(err, floorHelp)
 	}
 	if c.JSON {
-		return rt.printJSON(newReleaseJSON(upcoming.Values, upcoming.Bump, inputs.Token(engine())))
+		return rt.PrintJSON(newReleaseJSON(upcoming.Values, upcoming.Bump, inputs.Token(engine())))
 	}
 	if !upcoming.Pending {
-		rt.note("nothing to release, " + changelog.NothingToRelease(p, upcoming.EmptyChanges))
+		rt.Note("nothing to release, " + changelog.NothingToRelease(p, upcoming.EmptyChanges))
 		return nil
 	}
-	rt.println(upcoming.Values.Version)
+	rt.Println(upcoming.Values.Version)
 	return nil
 }
 
@@ -118,9 +118,9 @@ type capabilitiesJSON struct {
 
 func (c *capabilitiesCmd) Run(rt *runtime) error {
 	if c.JSON {
-		return rt.printJSON(capabilitiesJSON{Inputs: takenInputs})
+		return rt.PrintJSON(capabilitiesJSON{Inputs: takenInputs})
 	}
-	rt.println("inputs: " + strings.Join(takenInputs, ", "))
+	rt.Println("inputs: " + strings.Join(takenInputs, ", "))
 	return nil
 }
 
@@ -152,7 +152,7 @@ func (c *showCmd) Run(rt *runtime) error {
 	}
 	definitions := changelog.UsedDefinitions(p, document, notes)
 	text := strings.TrimRight(changelog.WithDefinitions(notes, definitions), " \t\r\n")
-	_, err = io.WriteString(rt.stdout, text+"\n")
+	_, err = io.WriteString(rt.Stdout, text+"\n")
 	return err
 }
 
@@ -202,6 +202,6 @@ func (c *notesCmd) Run(rt *runtime) error {
 	if err != nil {
 		return err
 	}
-	_, err = io.WriteString(rt.stdout, strings.TrimRight(text, " \t\r\n")+"\n")
+	_, err = io.WriteString(rt.Stdout, strings.TrimRight(text, " \t\r\n")+"\n")
 	return err
 }

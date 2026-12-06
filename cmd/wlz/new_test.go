@@ -40,9 +40,9 @@ func TestNewWithoutATerminalNeedsWhatItWouldAsk(t *testing.T) {
 		args    []string
 		message string
 	}{
-		{[]string{"new", "-k", "Fixed", "-b", "* Crash"}, `missing --breaking or --no-breaking for kind "Fixed", and stdin is not a terminal to ask for it`},
-		{[]string{"new"}, "missing --kind, and stdin is not a terminal to ask for it"},
-		{[]string{"new", "-C", "."}, "missing --kind, and stdin is not a terminal to ask for it"},
+		{[]string{"new", "-k", "Fixed", "-b", "* Crash"}, `missing --breaking or --no-breaking for kind "Fixed", and there is no terminal to ask for it`},
+		{[]string{"new"}, "missing --kind, and there is no terminal to ask for it"},
+		{[]string{"new", "-C", "."}, "missing --kind, and there is no terminal to ask for it"},
 		{[]string{"new", "-b", "* Crash"}, "missing --kind"},
 		{[]string{"new", "-k", "Added", "--breaking", "-b", "* A"}, `--breaking contradicts kind "Added", which never breaks`},
 		{[]string{"new", "-k", "Removed", "--no-breaking", "-b", "* A"}, `--no-breaking contradicts kind "Removed", which always breaks`},

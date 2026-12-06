@@ -3,9 +3,9 @@ package main
 import (
 	"strings"
 
+	"github.com/pkgshed/grundzeug/cli"
 	"github.com/pkgshed/wandelzeug/internal/changes"
 	"github.com/pkgshed/wandelzeug/internal/project"
-	"github.com/pkgshed/wandelzeug/internal/usage"
 )
 
 type newCmd struct {
@@ -21,7 +21,7 @@ type newCmd struct {
 }
 
 func (newCmd) Help() string {
-	return "When stdin is a terminal, new asks for whatever the options leave out: the kind, or no notable change for an empty change, the body, whether the change breaks when its kind has breaking: ask, and each extra field. Without a terminal, such a kind needs --breaking or --no-breaking. To leave an optional field empty without a question, pass --meta with an empty value, such as pr=. With --edit, the draft stays in .changes/.draft.md until the change is recorded, so --resume can reopen it after a problem."
+	return "When stdin and stderr are a terminal, new asks for whatever the options leave out: the kind, or no notable change for an empty change, the body, whether the change breaks when its kind has breaking: ask, and each extra field. Without a terminal, such a kind needs --breaking or --no-breaking. To leave an optional field empty without a question, pass --meta with an empty value, such as pr=. With --edit, the draft stays in .changes/.draft.md until the change is recorded, so --resume can reopen it after a problem."
 }
 
 // contentOptions names the options that give the content of a change and
@@ -57,17 +57,17 @@ func (c *newCmd) Validate() error {
 	content := c.contentOptions()
 	switch {
 	case c.Resume && c.Empty:
-		return usage.Errorf("--resume and --empty do not go together")
+		return cli.Usagef("--resume and --empty do not go together")
 	case c.Resume && c.Reason != nil:
-		return usage.Errorf("--resume takes no --reason")
+		return cli.Usagef("--resume takes no --reason")
 	case c.Resume && len(content) > 0:
-		return usage.Errorf("--resume takes no %s", content[0])
+		return cli.Usagef("--resume takes no %s", content[0])
 	case c.Empty && len(content) > 0:
-		return usage.Errorf("--empty takes no %s", content[0])
+		return cli.Usagef("--empty takes no %s", content[0])
 	case c.Reason != nil && !c.Empty:
-		return usage.Errorf("--reason goes with --empty only")
+		return cli.Usagef("--reason goes with --empty only")
 	case c.Edit && c.Body != nil && *c.Body == "-":
-		return usage.Errorf("the editor needs the terminal, so --body cannot read stdin")
+		return cli.Usagef("the editor needs the terminal, so --body cannot read stdin")
 	}
 	return nil
 }
@@ -97,7 +97,7 @@ func (c *newCmd) Run(rt *runtime) error {
 		return err
 	}
 	paint := rt.palette()
-	rt.println(paint.success("created") + " " + paint.path(path))
+	rt.Println(paint.Success("created") + " " + paint.path(path))
 	return nil
 }
 
@@ -116,12 +116,12 @@ func (c *newCmd) record(rt *runtime, p *project.Project) (string, error) {
 }
 
 func (c *newCmd) editing(rt *runtime) (changes.Editing, error) {
-	editor, err := changes.EditorCommand(rt.getenv)
+	editor, err := changes.EditorCommand(rt.Getenv)
 	if err != nil {
 		return changes.Editing{}, err
 	}
 	showProblems := func(problems []string) {
-		rt.noteLines("the draft has problems", problems)
+		rt.Note("the draft has problems", problems...)
 	}
 	return changes.Editing{Editor: editor, Asker: rt.asker, ShowProblems: showProblems}, nil
 }
@@ -143,7 +143,7 @@ func (c *newCmd) recordWithEditor(rt *runtime, p *project.Project) (string, erro
 	if err != nil {
 		return "", err
 	}
-	options, err := changes.ReadChangeOptions(p.Config.Kinds, c.input(), rt.stdin)
+	options, err := changes.ReadChangeOptions(p.Config.Kinds, c.input(), rt.Stdin)
 	if err != nil {
 		return "", err
 	}
@@ -155,7 +155,7 @@ func (c *newCmd) recordWithEditor(rt *runtime, p *project.Project) (string, erro
 }
 
 func (c *newCmd) recordWithQuestions(rt *runtime, p *project.Project) (string, error) {
-	options, err := changes.ReadChangeOptions(p.Config.Kinds, c.input(), rt.stdin)
+	options, err := changes.ReadChangeOptions(p.Config.Kinds, c.input(), rt.Stdin)
 	if err != nil {
 		return "", err
 	}

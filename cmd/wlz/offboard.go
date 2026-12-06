@@ -35,11 +35,11 @@ var (
 func describeChangelogOutcome(paint palette, outcome offboard.ChangelogOutcome, words offboardWording) []string {
 	switch outcome.Action {
 	case offboard.KeepMarkers:
-		return []string{fmt.Sprintf("%s the markers in %s, which %s removes", paint.muted(words.keep), paint.path(outcome.Path), paint.literal("--strip-markers"))}
+		return []string{fmt.Sprintf("%s the markers in %s, which %s removes", paint.Muted(words.keep), paint.path(outcome.Path), paint.Literal("--strip-markers"))}
 	case offboard.StripMarkers:
 		markers := paint.count(outcome.Stripped.Markers, "marker")
 		dataBlocks := paint.count(outcome.Stripped.DataBlocks, "data block")
-		return []string{fmt.Sprintf("%s %s (%s %s and %s)", paint.change(words.update), paint.path(outcome.Path), words.removeDetail, markers, dataBlocks)}
+		return []string{fmt.Sprintf("%s %s (%s %s and %s)", paint.Change(words.update), paint.path(outcome.Path), words.removeDetail, markers, dataBlocks)}
 	}
 	return nil
 }
@@ -54,14 +54,14 @@ func describeOffboarding(paint palette, plan offboard.Plan, words offboardWordin
 
 	lines := describeChangelogOutcome(paint, plan.Changelog, words)
 	if len(plan.Others) == 0 {
-		return append(lines, paint.removal(words.remove)+" "+paint.path(plan.ChangesPath)+withPending)
+		return append(lines, paint.Removal(words.remove)+" "+paint.path(plan.ChangesPath)+withPending)
 	}
-	lines = append(lines, fmt.Sprintf("%s the entries of wandelzeug in %s%s", paint.removal(words.remove), paint.path(plan.ChangesPath), withPending))
+	lines = append(lines, fmt.Sprintf("%s the entries of wandelzeug in %s%s", paint.Removal(words.remove), paint.path(plan.ChangesPath), withPending))
 	others := make([]string, len(plan.Others))
 	for index, name := range plan.Others {
-		others[index] = paint.literal(name)
+		others[index] = paint.Literal(name)
 	}
-	return append(lines, fmt.Sprintf("%s %s for the entries of other tools: %s", paint.muted(words.keep), paint.path(plan.ChangesPath), strings.Join(others, ", ")))
+	return append(lines, fmt.Sprintf("%s %s for the entries of other tools: %s", paint.Muted(words.keep), paint.path(plan.ChangesPath), strings.Join(others, ", ")))
 }
 
 func (c *offboardCmd) Run(rt *runtime) error {
@@ -79,13 +79,13 @@ func (c *offboardCmd) Run(rt *runtime) error {
 		}
 	}
 	if c.DryRun {
-		rt.printLines(describeOffboarding(rt.palette(), plan, offboardPlanned))
+		rt.PrintLines(describeOffboarding(rt.palette(), plan, offboardPlanned))
 		return nil
 	}
 
 	if err := offboard.Apply(plan); err != nil {
 		return err
 	}
-	rt.printLines(describeOffboarding(rt.palette(), plan, offboardDone))
+	rt.PrintLines(describeOffboarding(rt.palette(), plan, offboardDone))
 	return nil
 }

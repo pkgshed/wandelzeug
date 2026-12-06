@@ -5,16 +5,16 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/pkgshed/grundzeug/cli"
 	"github.com/pkgshed/wandelzeug/internal/config"
 	"github.com/pkgshed/wandelzeug/internal/jsontext"
 	"github.com/pkgshed/wandelzeug/internal/slugs"
-	"github.com/pkgshed/wandelzeug/internal/usage"
 )
 
 // Asker asks questions on the terminal. A question that the user cancels,
 // such as with Ctrl+C, returns an error, so nothing gets recorded.
 type Asker interface {
-	// Interactive reports whether stdin is a terminal to ask questions on.
+	// Interactive reports whether there is a terminal to ask questions on.
 	Interactive() bool
 	// Text asks for one line of text.
 	Text(message, placeholder string, validate func(string) error) (string, error)
@@ -180,7 +180,7 @@ func askEnums(asker Asker, message string, field config.ExtraField) (string, err
 }
 
 // askMissingFields asks for the fields that --meta left out, but only when
-// stdin is a terminal.
+// there is a terminal to ask on.
 func askMissingFields(asker Asker, fields []config.ExtraField, givenKeys []string) (Metadata, error) {
 	var answers Metadata
 	if !asker.Interactive() {
@@ -206,7 +206,7 @@ func askMissingFields(asker Asker, fields []config.ExtraField, givenKeys []strin
 func completeChange(settings config.Config, change Change) (Change, error) {
 	metadata, problems := ApplyExtraFields(settings.ExtraFields, change.Metadata)
 	if len(problems) > 0 {
-		return Change{}, usage.Errorf("%s", strings.Join(problems, ", "))
+		return Change{}, cli.Usagef("%s", strings.Join(problems, ", "))
 	}
 	change.Metadata = metadata
 	return change, nil
@@ -242,7 +242,7 @@ func askChangeOfKind(asker Asker, settings config.Config, options ChangeOptions,
 		return Change{}, err
 	}
 	if IsBlankBody(body) {
-		return Change{}, usage.Errorf("empty change body")
+		return Change{}, cli.Usagef("empty change body")
 	}
 
 	breaking := options.Breaking == Breaks

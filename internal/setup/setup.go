@@ -11,12 +11,12 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/pkgshed/grundzeug/cli"
 	"github.com/pkgshed/wandelzeug/internal/changelog"
 	"github.com/pkgshed/wandelzeug/internal/config"
 	"github.com/pkgshed/wandelzeug/internal/files"
 	"github.com/pkgshed/wandelzeug/internal/git"
 	"github.com/pkgshed/wandelzeug/internal/project"
-	"github.com/pkgshed/wandelzeug/internal/usage"
 	"github.com/pkgshed/wandelzeug/internal/versions"
 	"github.com/pkgshed/wandelzeug/internal/yamlvalue"
 )
@@ -246,7 +246,7 @@ func planChangelogSetup(path, baseline string) (changelogSetup, error) {
 	hasMarkers := changelog.HasAnchor(existing) || changelog.HasLinksMarker(existing)
 	if hasMarkers {
 		if baseline != "" {
-			return changelogSetup{}, usage.Errorf("%s has wlz markers already, change its baseline there", files.Display(path))
+			return changelogSetup{}, cli.Usagef("%s has wlz markers already, change its baseline there", files.Display(path))
 		}
 		return changelogSetup{Result: Result{Path: path, Action: Kept, Facts: []Fact{{words("it has wlz markers already")}}}}, nil
 	}
