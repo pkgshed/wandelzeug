@@ -497,10 +497,11 @@ type Upcoming struct {
 }
 
 // PlanNext predicts the next release from the inputs of the snapshot, as
-// PlanRelease would plan it on the date, without rendering anything.
-// Without changes to release, the prediction says so instead of failing,
-// and names the latest release as the one that the next would follow.
-func PlanNext(p *project.Project, inputs snapshot.Snapshot, bump BumpArgument, date versions.IsoDate) (Upcoming, error) {
+// PlanRelease would plan it for the same request, without rendering
+// anything. Without changes to release, the prediction says so instead of
+// failing, and names the latest release as the one that the next would
+// follow.
+func PlanNext(p *project.Project, inputs snapshot.Snapshot, request ReleaseRequest) (Upcoming, error) {
 	unreleased, err := changes.ParseUnreleased(p, inputs.Changes)
 	if err != nil {
 		return Upcoming{}, err
@@ -514,12 +515,11 @@ func PlanNext(p *project.Project, inputs snapshot.Snapshot, bump BumpArgument, d
 		return Upcoming{Values: latestValues(p.Config, releases), EmptyChanges: len(unreleased.Empty)}, nil
 	}
 
-	request := ReleaseRequest{Target: Target{Bump: bump}}
 	version, resolved, err := releaseVersion(p, unreleased.Fragments, releases, request)
 	if err != nil {
 		return Upcoming{}, err
 	}
-	return Upcoming{Pending: true, Values: NewReleaseValues(p.Config, version, date, releases), Bump: resolved}, nil
+	return Upcoming{Pending: true, Values: NewReleaseValues(p.Config, version, request.Date, releases), Bump: resolved}, nil
 }
 
 // LatestRelease is the newest release in the changelog as "wlz latest"
@@ -609,7 +609,8 @@ type ReleaseRequest struct {
 	Target Target
 	Date   versions.IsoDate
 	// BelowFloor lets an explicit bump go below the bump that the
-	// unreleased changes need, as "wlz release --force" does.
+	// unreleased changes need, as --force does for next, batch, and
+	// release.
 	BelowFloor bool
 }
 

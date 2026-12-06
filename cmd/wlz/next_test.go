@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -164,4 +165,66 @@ func TestLatestJSONTakesTheDateFromTheHeadingWithoutADataBlock(t *testing.T) {
 	w.mustRun("new", "-k", "Fixed", "--no-breaking", "-b", "* Crash")
 	w.mustRun("batch", "--date", "2026-11-13")
 	assertResult(t, w.run("latest", "--json"), 0, `{"version":"0.1.1","tag":"v0.1.1","date":null,"bump":"patch","previousVersion":"0.1.0","previousTag":"v0.1.0"}`+"\n")
+}
+
+func TestNextDateDatesTheReleaseAsBatchWithTheSameDate(t *testing.T) {
+	w := withTwoChanges(t)
+	release, plan := w.planned("--date", "2026-01-02")
+	if release.Date == nil || *release.Date != "2026-01-02" {
+		t.Errorf("date = %v, want 2026-01-02", release.Date)
+	}
+	got := w.run("batch", "--date", "2026-01-02", "--expect-state", release.State, "--expect-version", *release.Version, "--json")
+	if got.status != 0 || got.stdout != plan {
+		t.Errorf("batch --date 2026-01-02 = %+v, want the plan %q", got, plan)
+	}
+	if !strings.Contains(w.read("CHANGELOG.md"), "## [1.5.0] (2026-01-02)") {
+		t.Errorf("the changelog lacks the date:\n%s", w.read("CHANGELOG.md"))
+	}
+}
+
+func TestNextDateWithNothingToReleaseLeavesTheDateNull(t *testing.T) {
+	w := onBaseline(t)
+	release, _ := w.planned("--date", "2026-01-02")
+	if release.Version != nil || release.Date != nil {
+		t.Errorf("version = %v, date = %v, want null for both", release.Version, release.Date)
+	}
+}
+
+func TestNextForceAppliesABumpBelowTheFloor(t *testing.T) {
+	w := onBaseline(t)
+	w.mustRun("new", "-k", "Added", "-b", "* Feature")
+	assertFails(t, w.run("next", "patch", "--json"), 6, "help: leave the bump out for the bump that the changes need, or pass --force to apply the bump anyway")
+	release, _ := w.planned("patch", "--force")
+	if *release.Version != "1.4.3" || *release.Bump != "patch" {
+		t.Errorf("next patch --force = %s with the bump %s, want 1.4.3 with patch", *release.Version, *release.Bump)
+	}
+	assertResult(t, w.run("next", "patch", "--force"), 0, "1.4.3\n")
+}
+
+func TestForceWithoutAnOverrideChangesNothing(t *testing.T) {
+	w := withTwoChanges(t)
+	_, plan := w.planned()
+	for _, args := range [][]string{{"--force"}, {"auto", "--force"}} {
+		if _, forced := w.planned(args...); forced != plan {
+			t.Errorf("next %v --json = %q, want %q", args, forced, plan)
+		}
+		batch := w.mustRun(slices.Concat([]string{"batch"}, args, []string{"--dry-run", "--json"})...)
+		if batch.stdout != plan {
+			t.Errorf("batch %v --dry-run --json = %q, want %q", args, batch.stdout, plan)
+		}
+	}
+}
+
+func TestTheDateAndForceStayOutOfTheStateToken(t *testing.T) {
+	w := withTwoChanges(t)
+	state := w.token()
+	for _, args := range [][]string{nil, {"--date", "2026-01-02"}, {"--force"}, {"patch", "--force"}, {"patch", "--date", "2026-01-02", "--force"}} {
+		if release, _ := w.planned(args...); release.State != state {
+			t.Errorf("next %v --json has the state %s, want %s", args, release.State, state)
+		}
+		batch := w.mustRun(slices.Concat([]string{"batch"}, args, []string{"--dry-run", "--json"})...)
+		if !strings.HasSuffix(batch.stdout, `"state":"`+state+`"}`+"\n") {
+			t.Errorf("batch %v --dry-run --json = %q, want the state %s", args, batch.stdout, state)
+		}
+	}
 }

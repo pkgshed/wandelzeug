@@ -132,3 +132,62 @@ func TestBatchChecksTheStateBeforeNothingToRelease(t *testing.T) {
 	assertFails(t, w.run("batch", "--expect-state", "wlz1:stale"), 4, "batch: the inputs changed since the plan")
 	assertFails(t, w.run("batch", "--expect-state", release.State), 3, "batch: no unreleased changes")
 }
+
+func TestBatchForceWritesTheForcedReleaseThatNextPlanned(t *testing.T) {
+	w := withTwoChanges(t)
+	release, plan := w.planned("patch", "--force")
+	got := w.run("batch", "patch", "--force", "--expect-state", release.State, "--expect-version", *release.Version, "--json", "--date", "2026-11-17")
+	if got.status != 0 || got.stdout != plan {
+		t.Errorf("batch patch --force = %+v, want the plan %q", got, plan)
+	}
+	if !strings.Contains(w.read("CHANGELOG.md"), "## [1.4.3] (2026-11-17)") {
+		t.Errorf("the changelog lacks 1.4.3:\n%s", w.read("CHANGELOG.md"))
+	}
+}
+
+func TestForceRemovesOnlyTheCheckOfTheFloorFromBatch(t *testing.T) {
+	// On the baseline 1.4.2, the two changes need a minor bump, so patch is
+	// below the floor and yields 1.4.3.
+	state := withTwoChanges(t).token()
+	tests := []struct {
+		name    string
+		args    []string
+		status  int
+		message string
+	}{
+		{
+			name:    "a stale state comes first, with --force too",
+			args:    []string{"batch", "patch", "--force", "--expect-state", "wlz1:stale", "--json"},
+			status:  4,
+			message: "batch: the inputs changed since the plan",
+		},
+		{
+			name:    "without --force, the floor comes before the version",
+			args:    []string{"batch", "patch", "--expect-state", state, "--expect-version", "9.9.9", "--json"},
+			status:  6,
+			message: "the bump patch is below minor",
+		},
+		{
+			name:    "with --force, the version is the one of the forced bump",
+			args:    []string{"batch", "patch", "--force", "--expect-state", state, "--expect-version", "1.5.0", "--json"},
+			status:  5,
+			message: "batch: the release would be 1.4.3 instead of 1.5.0",
+		},
+	}
+	for _, test := range tests {
+		w := withTwoChanges(t)
+		before := w.files()
+		got := w.run(test.args...)
+		if got.status != test.status || got.stdout != "" || !strings.Contains(got.stderr, test.message) {
+			t.Errorf("%s: %v = %+v, want %d with %q", test.name, test.args, got, test.status, test.message)
+		}
+		if after := w.files(); !reflect.DeepEqual(after, before) {
+			t.Errorf("%s: the failed batch changed files", test.name)
+		}
+	}
+
+	empty := newWorkspace(t)
+	empty.mustRun("init")
+	assertFails(t, empty.run("batch", "patch", "--force", "--expect-state", "wlz1:stale"), 4, "batch: the inputs changed since the plan")
+	assertFails(t, empty.run("batch", "patch", "--force", "--expect-state", empty.token()), 3, "batch: no unreleased changes")
+}

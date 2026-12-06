@@ -68,8 +68,9 @@ func newLatestJSON(p *project.Project, document changelog.Document) latestJSON {
 }
 
 type nextCmd struct {
-	Bump string `arg:"" optional:"" name:"bump" enum:"major,minor,patch,auto" default:"auto" placeholder:"BUMP" help:"An override of the bump: major, minor, or patch. Without one, the unreleased changes decide, as auto does."`
-	JSON bool   `name:"json" help:"Print the next release as one JSON object, dated today in UTC, as the engine contract of freigabezeug defines it."`
+	Bump    string         `arg:"" optional:"" name:"bump" enum:"major,minor,patch,auto" default:"auto" placeholder:"BUMP" help:"An override of the bump: major, minor, or patch. Without one, the unreleased changes decide, as auto does."`
+	Options releaseOptions `embed:""`
+	JSON    bool           `name:"json" help:"Print the next release as one JSON object, as the engine contract of freigabezeug defines it."`
 }
 
 func (nextCmd) Help() string {
@@ -85,9 +86,10 @@ func (c *nextCmd) Run(rt *runtime) error {
 	if err != nil {
 		return err
 	}
-	upcoming, err := changelog.PlanNext(p, inputs, changelog.BumpArgument(c.Bump), rt.today())
+	request := c.Options.request(rt, changelog.Target{Bump: changelog.BumpArgument(c.Bump)})
+	upcoming, err := changelog.PlanNext(p, inputs, request)
 	if err != nil {
-		return withFloorHelp(err, "leave the bump out for the bump that the changes need")
+		return withFloorHelp(err, floorHelp)
 	}
 	if c.JSON {
 		return rt.printJSON(newReleaseJSON(upcoming.Values, upcoming.Bump, inputs.Token(engine())))
@@ -97,6 +99,28 @@ func (c *nextCmd) Run(rt *runtime) error {
 		return nil
 	}
 	rt.println(upcoming.Values.Version)
+	return nil
+}
+
+type capabilitiesCmd struct {
+	JSON bool `name:"json" help:"Print the capabilities as one JSON object, as the engine contract of freigabezeug defines it."`
+}
+
+func (capabilitiesCmd) Help() string {
+	return "Prints the inputs of the engine contract of freigabezeug that next and batch take: date for --date, and force for --force."
+}
+
+// capabilitiesJSON is what "capabilities --json" prints. Its fields follow
+// the engine contract of freigabezeug.
+type capabilitiesJSON struct {
+	Inputs []string `json:"inputs"`
+}
+
+func (c *capabilitiesCmd) Run(rt *runtime) error {
+	if c.JSON {
+		return rt.printJSON(capabilitiesJSON{Inputs: takenInputs})
+	}
+	rt.println("inputs: " + strings.Join(takenInputs, ", "))
 	return nil
 }
 
