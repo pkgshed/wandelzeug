@@ -40,7 +40,9 @@ changeFormat: "{{marker}}{{#breaking}}{{^kindBreaks}}**Breaking:** {{/kindBreaks
 # The whole release. It places the three formats above as the partials
 # {{> version}}, {{> kind}} and {{> change}}, each as whole lines, and
 # loops over kinds, which hold a kind and its changes. To change a detail,
-# edit a format. To change the layout, replace this template.
+# edit a format. To change the layout, replace this template. wandelzeug
+# lists the breaking changes of each kind first: it loops over the changes
+# twice, once for those that break and once for the others.
 releaseTemplate: |
   {{> version}}
   {{#kinds}}
@@ -48,9 +50,40 @@ releaseTemplate: |
   {{> kind}}
 
   {{#changes}}
+  {{#breaking}}
   {{> change}}
+  {{/breaking}}
+  {{/changes}}
+  {{#changes}}
+  {{^breaking}}
+  {{> change}}
+  {{/breaking}}
   {{/changes}}
   {{/kinds}}
+
+# The message of the tag of a release, which "wlz notes --format tag"
+# renders, as for the tag that freigabezeug creates. It lists the breaking
+# changes of each kind first, as releaseTemplate does.
+tagTemplate: |
+  release {{tag}}
+  {{#kinds}}
+
+  {{kind}}:
+  {{#changes}}
+  {{#breaking}}
+  {{> change}}
+  {{/breaking}}
+  {{/changes}}
+  {{#changes}}
+  {{^breaking}}
+  {{> change}}
+  {{/breaking}}
+  {{/changes}}
+  {{/kinds}}
+
+  {{#references}}
+  [{{label}}]: <{{url}}>
+  {{/references}}
 
 # Link definition of a release, below the <!-- wlz:links --> anchor. It
 # compares the tag with the previous tag, or links the tag of a first

@@ -144,6 +144,30 @@ releaseTemplate: |
 
 To change a detail, such as a link after each change, edit a format. To change the layout, replace `releaseTemplate`. It can still place the formats, or it can write everything itself. wandelzeug rejects unknown values in `versionFormat` and `kindFormat`, partials outside `releaseTemplate`, and unknown partials, because Mustache would otherwise render them as empty without a trace.
 
+The changes of a kind come in the order of their change files. To list the breaking changes of each kind first, loop over the changes twice, once for the changes that break and once for the others:
+
+```yaml
+releaseTemplate: |
+  {{> version}}
+  {{#kinds}}
+
+  {{> kind}}
+
+  {{#changes}}
+  {{#breaking}}
+  {{> change}}
+  {{/breaking}}
+  {{/changes}}
+  {{#changes}}
+  {{^breaking}}
+  {{> change}}
+  {{/breaking}}
+  {{/changes}}
+  {{/kinds}}
+```
+
+Give each section tag a line of its own, because Mustache removes a line that holds a single tag, while two tags on one line leave a blank line in the notes. `tagTemplate` loops over the changes in the same way for the message of a tag. Run `wlz render` afterwards to sort the past releases too.
+
 The file that `init` writes explains every other setting, including the paths and the list of kinds.
 
 ## Onboard an existing changelog
