@@ -132,7 +132,7 @@ The settings work together:
 - `label` is a Mustache template for the text in brackets, which places the value once between fixed text, such as `#{{pr}}` or `!{{mr}}`. It defaults to the value itself. A label with fixed text keeps ordinary brackets, such as `[1]`, from passing for references.
 - A `string` field with a `url` needs a `pattern`, which tells wandelzeug which labels belong to the field. An `int` field matches digits.
 
-`batch` adds a definition for each new reference between the `wlz:links` markers, and `render` rebuilds them. `wlz show` ends with every link definition that its notes use, so the links work outside the changelog too. The tag message of `wlz release` gets them through `tagTemplate`, see [Tag messages](releases.md#tag-messages). Brackets in code, escaped brackets, and links that have a target already don't count as references.
+`batch` adds a definition for each new reference between the `wlz:links` markers, and `render` rebuilds them. `wlz show` ends with every link definition that its notes use, so the links work outside the changelog too. The tag message that `wlz notes --format tag` renders gets them through `tagTemplate`, see [Tag messages](releases.md#tag-messages). Brackets in code, escaped brackets, and links that have a target already don't count as references.
 
 ## Check changes in CI
 
@@ -171,7 +171,7 @@ Refactoring only
 
 Reviewers see the empty change in the pull request, so the decision gets a review like any other change. The reason never shows in the changelog. An empty change takes no kind, body, or extra fields, and `check` reports a file that holds `empty: true` together with anything else.
 
-`batch` and `release` delete the empty changes along with the changes that they release. Empty changes alone are nothing to release, so they wait for the next release with a notable change. `offboard` deletes them without asking for `--force`, because they hold no recorded work.
+`batch` deletes the empty changes along with the changes that it releases. Empty changes alone are nothing to release, so they wait for the next release with a notable change. `offboard` deletes them without asking for `--force`, because they hold no recorded work.
 
 ## Change files instead of commit messages
 

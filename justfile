@@ -1,3 +1,7 @@
+# frz_version is the freigabezeug that releases wandelzeug, which CI
+# installs for the rehearsal of a release.
+frz_version := "v0.0.0-20261206210910-78ffe0618e4b"
+
 # List the recipes.
 _default:
     @just --list
@@ -38,9 +42,17 @@ format:
 release-assets tag:
     scripts/release-assets.sh "{{tag}}"
 
+# Release wandelzeug with frz, which runs the wlz of this checkout as its engine.
+release: build
+    PATH={{ quote(justfile_directory() / "dist") }}:"$PATH" frz release
+
 # Rehearse a release in a copy of this checkout, which leaves the repository as it is.
 rehearse-release:
     scripts/rehearse-release.sh
+
+# Install the frz that CI uses into the bin directory of Go.
+install-frz:
+    go install github.com/pkgshed/freigabezeug/cmd/frz@{{ frz_version }}
 
 # Record and render the demo video in a podman container, into demo/out.
 demo:

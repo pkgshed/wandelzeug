@@ -54,16 +54,17 @@ const HISTORY = `# Changelog
 `;
 
 /**
- * The environment of the recorded shell: wlz from .bin, git without the
- * configuration of the machine, fixed authors and dates, and no pager. The
- * wlz function adds the release date to batch and release, which the clips
- * never show.
+ * The environment of the recorded shell: wlz and frz from .bin, git without
+ * the configuration of the machine, fixed authors and dates, and no pager.
+ * The wlz and frz functions add the release date to wlz batch and to frz
+ * release, which the clips never show. frz passes the date on to wlz.
  */
 const environment = (bin: string): string[] => [
   `export PATH="${bin}:$PATH" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_PAGER=cat`,
   `export GIT_AUTHOR_NAME="Ada Lovelace" GIT_AUTHOR_EMAIL=ada@example.com GIT_COMMITTER_NAME="Ada Lovelace" GIT_COMMITTER_EMAIL=ada@example.com`,
   `export GIT_AUTHOR_DATE=${RELEASE_DATE}T09:00:00Z GIT_COMMITTER_DATE=${RELEASE_DATE}T09:00:00Z`,
-  `wlz() { case "$1" in batch|release) command wlz "$@" --date ${RELEASE_DATE} ;; *) command wlz "$@" ;; esac; }`,
+  `wlz() { case "$1" in batch) command wlz "$@" --date ${RELEASE_DATE} ;; *) command wlz "$@" ;; esac; }`,
+  `frz() { case "$1" in release) command frz "$@" --date ${RELEASE_DATE} ;; *) command frz "$@" ;; esac; }`,
 ];
 
 /** The branch symbol of Powerline, which Nerd Fonts and JetBrains Mono draw. */
@@ -109,6 +110,16 @@ export const SET_UP = [
   "wlz init >/dev/null",
   "git add --all",
   `git commit --quiet --message "set up wandelzeug"`,
+];
+
+/**
+ * The commands that set up freigabezeug in aurora, which releases with
+ * wandelzeug as its engine, and commit it.
+ */
+export const SET_UP_RELEASES = [
+  "frz setup >/dev/null 2>&1",
+  "git add --all",
+  `git commit --quiet --message "set up freigabezeug"`,
 ];
 
 /** The commands that record two changes on main and commit them. */

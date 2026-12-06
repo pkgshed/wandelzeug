@@ -23,7 +23,7 @@ wandelzeug keeps each change in its own Markdown file in `.changes/unreleased/` 
 - Record changes with `wlz new` instead of writing the files yourself, because the file name holds a sequence number and a random ID that `wlz new` picks. You may edit an unreleased change file that you recorded.
 - Commit the change file together with the change, on the same branch.
 - Don't use `wlz new --edit`, which waits for an editor.
-- Run `wlz batch`, `wlz release`, `wlz render`, `wlz import`, or `wlz offboard` only when the user asks. They rewrite the changelog, commit and tag a release, or remove wandelzeug from the project.
+- Run `wlz batch`, `frz release`, `wlz render`, `wlz import`, or `wlz offboard` only when the user asks. They rewrite the changelog, commit and tag a release, or remove wandelzeug from the project.
 
 ## Decide what to record
 
@@ -105,7 +105,7 @@ Readers of the changelog are users who decide whether and how to upgrade. Write 
 ```sh
 wlz next                  # the version that the next release gets
 wlz batch auto --dry-run  # the release as batch would insert it
-wlz release auto          # writes the changelog, commits, and tags
+frz release               # writes the changelog, commits, and tags
 ```
 
-`wlz release` also runs the tag helper of the project. Push only when the user says so.
+freigabezeug, the `frz` command, releases with wandelzeug as its engine, as `.changes/freigabezeug.yaml` sets up. It also runs the tag helper of the project. Push only when the user says so.

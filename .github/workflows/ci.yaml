@@ -39,9 +39,9 @@ jobs:
           if-no-files-found: error
 
   # Rehearses the release of the current commit in a copy of the checkout:
-  # wlz release with the semverkzeug steps of the configuration, then the
-  # release assets and the command that would create the GitHub release.
-  # Nothing gets pushed or published.
+  # frz release with the wlz of the checkout and the semverkzeug steps of
+  # its configuration, then the release assets and the command that would
+  # create the GitHub release. Nothing gets pushed or published.
   release-rehearsal:
     runs-on: ubuntu-latest
 
@@ -73,6 +73,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bin"
           tar --extract --gzip --file "$RUNNER_TEMP/$archive" --directory "$RUNNER_TEMP/bin" semverkzeug
           echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
+
+      # frz releases wandelzeug, with the wlz of the checkout as its engine.
+      - name: Install frz
+        run: just install-frz
 
       - name: Rehearse a release
         run: just rehearse-release

@@ -12,14 +12,11 @@ import (
 
 const engine = "wandelzeug 1.2.3"
 
-const settings = `replacements:
-  - path: package.json
-    find: '"version": "[^"]*"'
-    replace: '"version": "{{version}}"'
-`
+const settings = "tagPrefix: v\n"
 
 // fixture lays out a project with a configuration, a changelog, two change
-// files, a file that is no change file, and the target of a replacement.
+// files, a file that is no change file, and a package.json, whose version
+// freigabezeug may update.
 func fixture(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
@@ -76,7 +73,7 @@ func TestTheTokenPinsItsEncoding(t *testing.T) {
 	// A change to this value changes every stored token, so it must come
 	// with a new TokenPrefix. A script outside Go computed it from the
 	// encoding that Token describes.
-	const want = "wlz1:qtEpVgTE_UirTxJpA7s0pSapYsPXREawyYDdwqIBHH4"
+	const want = "wlz1:2HCvCCpcp-yv3TH8zVyEjd04PCMHdrwTwU_tB_334bc"
 	if got := tokenOf(t, fixture(t)); got != want {
 		t.Errorf("token = %s, want %s", got, want)
 	}
@@ -108,14 +105,6 @@ func TestEveryInputChangesTheToken(t *testing.T) {
 		{"renamed change file", func(t *testing.T, root string) {
 			from := filepath.Join(root, ".changes/unreleased/002-bbbbb-fixed-b.md")
 			if err := os.Rename(from, filepath.Join(root, ".changes/unreleased/002-bbbbb-fixed-c.md")); err != nil {
-				t.Fatal(err)
-			}
-		}},
-		{"replacement target", func(t *testing.T, root string) {
-			write(t, root, "package.json", `{"version": "0.0.1"}`)
-		}},
-		{"missing replacement target", func(t *testing.T, root string) {
-			if err := os.Remove(filepath.Join(root, "package.json")); err != nil {
 				t.Fatal(err)
 			}
 		}},
@@ -166,6 +155,8 @@ func TestTimesAndOtherFilesLeaveTheTokenAlone(t *testing.T) {
 	}
 	write(t, root, ".changes/unreleased/notes.txt", "not a change file")
 	write(t, root, "README.md", "# aurora\n")
+	// Files that repeat the version belong to freigabezeug.
+	write(t, root, "package.json", `{"version": "0.0.1"}`)
 	// Other tools share .changes, and their entries stay out.
 	write(t, root, ".changes/frz.yaml", "::: not even YAML")
 	write(t, root, ".changes/frz/state.json", "{}")

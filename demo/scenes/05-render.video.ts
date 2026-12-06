@@ -2,7 +2,7 @@ import { defineVideo } from "termcut";
 import { clip, look, narrate, RECORD_TWO_CHANGES, runOnTwoLines, SET_UP, stage } from "./stage.ts";
 
 export default defineVideo({ ...look, output: [clip("05-render")] }, async (t) => {
-  await stage(t, "render", [...SET_UP, ...RECORD_TWO_CHANGES, "wlz release auto >/dev/null"]);
+  await stage(t, "render", [...SET_UP, ...RECORD_TWO_CHANGES, "wlz batch auto >/dev/null"]);
   await narrate(t, "Release 1.5.0 lists the fix without its pull request");
   await t.run("wlz show 1.5.0 | grep crash");
   await t.expect(/A crash on an empty config file$/m);

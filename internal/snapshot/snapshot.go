@@ -1,8 +1,9 @@
 // Package snapshot reads every input of a release into memory once: the
-// configuration, the changelog, the unreleased change files, and the files
-// that the replacements change. A release plans from these bytes alone, and
-// the state token hashes exactly them, so a release that matches a token
-// renders from the inputs that the token describes.
+// configuration, the changelog, and the unreleased change files, which the
+// engine contract of freigabezeug calls the change data. A release plans
+// from these bytes alone, and the state token hashes exactly them, so a
+// release that matches a token renders from the inputs that the token
+// describes.
 package snapshot
 
 import (
@@ -32,9 +33,6 @@ type Snapshot struct {
 	// Changes are the change files of the unreleased directory, in the
 	// order of their names.
 	Changes []files.Content
-	// Targets are the files that the replacements change, each once, in
-	// the order of the replacements.
-	Targets []files.Content
 }
 
 // Read reads the inputs of a release of the project. The configuration is
@@ -51,24 +49,7 @@ func Read(p *project.Project) (Snapshot, error) {
 	if snapshot.Changes, err = changes.ReadFragmentFiles(p); err != nil {
 		return Snapshot{}, err
 	}
-	for _, path := range project.TargetPaths(p.Replacements) {
-		target, err := files.ReadContent(path)
-		if err != nil {
-			return Snapshot{}, err
-		}
-		snapshot.Targets = append(snapshot.Targets, target)
-	}
 	return snapshot, nil
-}
-
-// ReadTarget returns a file that the replacements change as the snapshot
-// holds it, as project.PlanReplacements reads it.
-func (s Snapshot) ReadTarget(path string) (string, bool, error) {
-	index := slices.IndexFunc(s.Targets, func(target files.Content) bool { return target.Path == path })
-	if index < 0 {
-		return "", false, nil
-	}
-	return s.Targets[index].Text, s.Targets[index].Found, nil
 }
 
 // relativePath is a path relative to the root with "/" separators, so the
@@ -117,9 +98,9 @@ func (s Snapshot) writeFile(digest hash.Hash, role string, content files.Content
 // Token is the state token of the inputs: TokenPrefix and the SHA-256 of
 // the engine and every input, in URL-safe base64 without padding. The
 // engine names the program and its version, so a token from another
-// version never matches. Change files and targets count in the order of
-// their paths. Times, git and the environment stay out, because they do
-// not change what a release writes.
+// version never matches. Change files count in the order of their paths.
+// Times, git and the environment stay out, because they do not change what
+// a release writes.
 func (s Snapshot) Token(engine string) string {
 	digest := sha256.New()
 	writeField(digest, "engine")
@@ -128,9 +109,6 @@ func (s Snapshot) Token(engine string) string {
 	s.writeFile(digest, "changelog", s.Changelog)
 	for _, change := range s.byPath(s.Changes) {
 		s.writeFile(digest, "change", change)
-	}
-	for _, target := range s.byPath(s.Targets) {
-		s.writeFile(digest, "target", target)
 	}
 	return TokenPrefix + base64.RawURLEncoding.EncodeToString(digest.Sum(nil))
 }

@@ -225,7 +225,7 @@ func RefusePendingWork(plan Plan) error {
 	}
 	var ways []string
 	if len(plan.Pending.Changes) > 0 {
-		ways = append(ways, `release the changes with "wlz batch" or "wlz release"`)
+		ways = append(ways, `release the changes with "frz release" or "wlz batch"`)
 	}
 	if plan.Pending.Draft != "" {
 		ways = append(ways, `record the draft with "wlz new --resume"`)

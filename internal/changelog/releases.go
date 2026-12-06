@@ -416,16 +416,8 @@ type ReleasePlan struct {
 	// Links are the link definitions that batch inserts below the BEGIN
 	// wlz:links marker.
 	Links []string
-	// References are the references in the notes, which a tag message
-	// needs to define.
-	References []project.Reference
-	// TagMessage is the message of the tag that "wlz release" creates.
-	TagMessage string
 	// Content is the whole changelog after the insertion.
-	Content string
-	// Updates are the files besides the changelog that the replacements
-	// rewrite.
-	Updates   []project.FileUpdate
+	Content   string
 	Fragments []changes.Fragment
 	// EmptyChanges are deleted by the release without a trace in the
 	// changelog.
@@ -662,36 +654,20 @@ func (plan *ReleasePlan) render(p *project.Project, inputs snapshot.Snapshot, do
 		data = &released
 	}
 	plan.Section = FormatReleaseSection(plan.Values.Version, data, plan.Notes)
-	plan.References = p.FindReferences(plan.Notes)
-	plan.Links = newLinks(p, document, plan.Values, plan.References)
+	plan.Links = newLinks(p, document, plan.Values, p.FindReferences(plan.Notes))
 	if len(plan.Links) > 0 && document.Links == nil {
 		return fmt.Errorf(
 			"%s: no %s marker for the link definitions of %s, add the BEGIN and END wlz:links markers where the link definitions go",
 			files.Display(p.ChangelogPath()), LinksBegin, plan.Values.Version,
 		)
 	}
-	if plan.TagMessage, err = RenderTagMessage(p, plan.Values, all, plan.References); err != nil {
-		return err
-	}
-	if plan.Content, err = document.InsertRelease(plan.Section, plan.Links); err != nil {
-		return err
-	}
-	plan.Updates, err = project.PlanReplacements(p.Replacements, plan.Values.View(), inputs.ReadTarget)
+	plan.Content, err = document.InsertRelease(plan.Section, plan.Links)
 	return err
 }
 
-// WriteRelease writes the changelog of a plan and the files that its
-// replacements rewrite.
+// WriteRelease writes the changelog of a plan.
 func WriteRelease(plan ReleasePlan) error {
-	if err := files.Write(plan.Path, plan.Content); err != nil {
-		return err
-	}
-	for _, update := range plan.Updates {
-		if err := files.Write(update.Path, update.Content); err != nil {
-			return err
-		}
-	}
-	return nil
+	return files.Write(plan.Path, plan.Content)
 }
 
 // RemoveChangeFiles deletes the change files that a release consumed,

@@ -1,5 +1,5 @@
 // Package project finds project roots and loads their configuration with
-// its compiled templates, replacements and link fields.
+// its compiled templates and link fields.
 package project
 
 import (
@@ -25,22 +25,6 @@ type Templates struct {
 	Release      *templates.Template
 	Link         *templates.Template
 	Tag          *templates.Template
-	TagHelper    TagHelperTemplates
-}
-
-// EnvTemplate is an environment variable of the tag helper whose value is
-// a template.
-type EnvTemplate struct {
-	Name  string
-	Value *templates.Template
-}
-
-// TagHelperTemplates holds the commands of the tag helper, each argument
-// and each variable value a template. Check is nil without a check.
-type TagHelperTemplates struct {
-	Check  []*templates.Template
-	Create []*templates.Template
-	Env    []EnvTemplate
 }
 
 // Project is a project root with its configuration.
@@ -52,7 +36,6 @@ type Project struct {
 	ConfigSource string
 	Config       config.Config
 	Templates    Templates
-	Replacements []Replacement
 	// LinkFields are the extra fields with a url, whose references in the
 	// notes become links.
 	LinkFields []LinkField
@@ -61,15 +44,6 @@ type Project struct {
 // ReleaseValues are the values that describe a release: its name, date,
 // tag and predecessor.
 var ReleaseValues = []string{"version", "date", "tag", "previousVersion", "previousTag"}
-
-// TagCheckValues are the values of the tag helper's check: those of a
-// release, the bump, the project root, and the tag message as text and as
-// a file.
-var TagCheckValues = append(slices.Clone(ReleaseValues), "bump", "root", "message", "messageFile")
-
-// TagCreateValues add the release commit, which exists only once the
-// check has passed.
-var TagCreateValues = append(slices.Clone(TagCheckValues), "commit")
 
 // releasePartials are the partials that releaseTemplate can place, filled
 // by the formats of the same name.
@@ -134,40 +108,6 @@ func parseLayoutTemplate(setting, source string) (*templates.Template, error) {
 	return template, nil
 }
 
-// parseCommand parses the arguments of a command of the tag helper.
-func parseCommand(setting string, args []string, allowed []string) ([]*templates.Template, error) {
-	command := make([]*templates.Template, 0, len(args))
-	for index, arg := range args {
-		template, err := parseTemplateWithNames(fmt.Sprintf("%s[%d]", setting, index), arg, allowed)
-		if err != nil {
-			return nil, err
-		}
-		command = append(command, template)
-	}
-	return command, nil
-}
-
-func compileTagHelper(helper config.TagHelper) (TagHelperTemplates, error) {
-	var compiled TagHelperTemplates
-	var err error
-	if helper.Check != nil {
-		if compiled.Check, err = parseCommand("tagHelper.check", helper.Check, TagCheckValues); err != nil {
-			return TagHelperTemplates{}, err
-		}
-	}
-	if compiled.Create, err = parseCommand("tagHelper.create", helper.Create, TagCreateValues); err != nil {
-		return TagHelperTemplates{}, err
-	}
-	for _, variable := range helper.Env {
-		value, err := parseTemplateWithNames("tagHelper.env."+variable.Name, variable.Value, TagCheckValues)
-		if err != nil {
-			return TagHelperTemplates{}, err
-		}
-		compiled.Env = append(compiled.Env, EnvTemplate{Name: variable.Name, Value: value})
-	}
-	return compiled, nil
-}
-
 func compileTemplates(settings config.Config) (Templates, error) {
 	var compiled Templates
 	var err error
@@ -189,9 +129,6 @@ func compileTemplates(settings config.Config) (Templates, error) {
 	if compiled.Tag, err = parseLayoutTemplate("tagTemplate", settings.TagTemplate); err != nil {
 		return Templates{}, err
 	}
-	if compiled.TagHelper, err = compileTagHelper(settings.TagHelper); err != nil {
-		return Templates{}, err
-	}
 	linkValues := append(slices.Clone(ReleaseValues), "repositoryUrl")
 	if compiled.Link, err = parseTemplateWithNames("linkFormat", settings.LinkFormat, linkValues); err != nil {
 		return Templates{}, err
@@ -210,20 +147,15 @@ func New(root string, rawConfig any) (*Project, error) {
 	if err != nil {
 		return nil, err
 	}
-	replacements, err := compileReplacements(root, settings)
-	if err != nil {
-		return nil, err
-	}
 	linkFields, err := compileLinkFields(settings.ExtraFields)
 	if err != nil {
 		return nil, err
 	}
 	return &Project{
-		Root:         root,
-		Config:       settings,
-		Templates:    compiled,
-		Replacements: replacements,
-		LinkFields:   linkFields,
+		Root:       root,
+		Config:     settings,
+		Templates:  compiled,
+		LinkFields: linkFields,
 	}, nil
 }
 

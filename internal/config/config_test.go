@@ -149,11 +149,32 @@ func TestExtraFieldsTakeTheirKeyAsPromptAndKeepTheirSettings(t *testing.T) {
 	}
 }
 
-func TestTheTagHelperKeepsTheOrderOfItsVariables(t *testing.T) {
-	config := mustParseYAML(t, "tagHelper:\n  create: [x, '{{tag}}']\n  env:\n    B: one\n    A: two\n")
-	want := TagHelper{Create: []string{"x", "{{tag}}"}, Env: []EnvVar{{"B", "one"}, {"A", "two"}}}
-	if !reflect.DeepEqual(config.TagHelper, want) {
-		t.Errorf("tag helper = %+v, want %+v", config.TagHelper, want)
+func TestTheRemovedSettingsOfReleasingFailWithHelp(t *testing.T) {
+	tests := []struct {
+		yaml        string
+		wantProblem string
+		wantHelp    string
+	}{
+		{
+			yaml:        "tagHelper:\n  create: [git, tag, '{{tag}}']\n",
+			wantProblem: "tagHelper: removed, freigabezeug tags releases now",
+			wantHelp:    "delete the tagHelper setting, or move it to .changes/freigabezeug.yaml when it does more than create an annotated git tag",
+		},
+		{
+			yaml:        "replacements: []\n",
+			wantProblem: "replacements: removed, freigabezeug updates the version numbers in other files now",
+			wantHelp:    "delete the replacements setting, or move its list to .changes/freigabezeug.yaml when it names files",
+		},
+	}
+	for _, test := range tests {
+		_, err := parseYAML(t, test.yaml)
+		var parseError *ParseError
+		if !errors.As(err, &parseError) {
+			t.Fatalf("Parse(%q) = %v, want a *ParseError", test.yaml, err)
+		}
+		if err.Error() != test.wantProblem || parseError.Help() != test.wantHelp {
+			t.Errorf("Parse(%q) = %q with help %q, want %q with help %q", test.yaml, err, parseError.Help(), test.wantProblem, test.wantHelp)
+		}
 	}
 }
 
@@ -209,14 +230,6 @@ func TestInvalidConfigurationsAreRejected(t *testing.T) {
 		{"extraFields: [{key: issue, url: 'https://x/{{issue}}'}]", "extraFields[0]: url needs a pattern, which finds the references in the notes"},
 		{"extraFields: [{key: notes, type: block, url: 'https://x'}]", `extraFields[0]: unknown setting "url" for type block`},
 		{"releaseData: yes", "releaseData: must be true or false"},
-		{"tagHelper: semverkzeug", "tagHelper: must be a mapping of the steps check and create, which replaced the command string of wandelzeug 0.1"},
-		{"tagHelper: {check: [x]}", "tagHelper.create: is required"},
-		{"tagHelper: {create: []}", "tagHelper.create: must be a non-empty list of arguments"},
-		{"tagHelper: {create: [x], env: {1BAD: x}}", "tagHelper.env.1BAD: must be letters, digits and underscores, not starting with a digit"},
-		{"replacements: {path: package.json}", "replacements: must be a list"},
-		{"replacements: [{path: package.json, find: x}]", "replacements[0].replace: is required"},
-		{"replacements: [{path: package.json, find: '', replace: ''}]", "replacements[0].find: must be a non-empty regular expression"},
-		{"replacements: [{path: p, find: x, replace: '', flags: i}]", `replacements[0]: unknown setting "flags"`},
 		{"- a list", "must be a mapping"},
 	}
 	for _, test := range tests {

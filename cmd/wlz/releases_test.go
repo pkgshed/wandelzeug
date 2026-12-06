@@ -103,27 +103,6 @@ func TestBatchDryRunPrintsTheReleaseAndKeepsTheChanges(t *testing.T) {
 	}
 }
 
-func TestBatchUpdatesTheFilesOfTheReplacements(t *testing.T) {
-	w := newWorkspace(t)
-	w.projectWithPackageVersion()
-	w.mustRun("new", "-k", "Added", "-b", "* Feature")
-	assertResult(t, w.run("batch", "minor"), 0, "updated CHANGELOG.md from 1 change\nupdated package.json\n")
-	if got := w.read("package.json"); got != packageJSON("0.1.0") {
-		t.Errorf("package.json = %q", got)
-	}
-}
-
-func TestBatchChangesNothingWhenAReplacementFindsNoMatch(t *testing.T) {
-	w := newWorkspace(t)
-	w.projectWithPackageVersion()
-	w.write("package.json", "{}\n")
-	w.mustRun("new", "-k", "Added", "-b", "* Feature")
-	assertFails(t, w.run("batch", "minor"), 1, "replace in package.json: replacements[0].find: no match")
-	if strings.Contains(w.read("CHANGELOG.md"), "0.1.0") || len(w.unreleasedFiles()) != 2 {
-		t.Error("batch changed something")
-	}
-}
-
 func TestBatchKeepLeavesTheChangeFiles(t *testing.T) {
 	w := newWorkspace(t)
 	w.mustRun("init")

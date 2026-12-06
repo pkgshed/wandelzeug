@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"math"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/pkgshed/wandelzeug/internal/files"
@@ -102,38 +101,6 @@ const DefaultLinkFormat = "[{{version}}]: {{repositoryUrl}}/{{#previousTag}}comp
 // text give the body back.
 const DefaultChangeFormat = "{{marker}}{{#breaking}}{{^kindBreaks}}**Breaking:** {{/kindBreaks}}{{/breaking}}{{text}}"
 
-// DefaultTagCreate is the command that creates a tag by default: an
-// annotated tag of git with the tag message from a file.
-var DefaultTagCreate = []string{
-	"git", "tag", "--annotate", "--cleanup=whitespace", "--file", "{{messageFile}}", "{{tag}}", "{{commit}}",
-}
-
-// EnvVar is an environment variable of the tag helper.
-type EnvVar struct {
-	Name  string
-	Value string
-}
-
-// TagHelper holds the commands that tag a release, without a shell, each
-// argument a Mustache template: an optional check that runs before
-// anything changes, and the command that creates the tag. The environment
-// variables apply to both.
-type TagHelper struct {
-	// Check is nil when the helper has no check.
-	Check  []string
-	Create []string
-	Env    []EnvVar
-}
-
-// Replacement names a file whose version number "batch" and "release" keep
-// in step with the changelog. Find is a regular expression and Replace a
-// Mustache template that takes the values of versionFormat.
-type Replacement struct {
-	Path    string
-	Find    string
-	Replace string
-}
-
 // Config holds the project settings, with every default filled in. Paths
 // are relative to the project root, the directory that holds .changes.
 type Config struct {
@@ -160,20 +127,15 @@ type Config struct {
 	// ReleaseTemplate is the Mustache template for a whole release, which
 	// places the formats as partials.
 	ReleaseTemplate string
-	// TagTemplate is the Mustache template for the message of the tag that
-	// "release" creates.
+	// TagTemplate is the Mustache template for the message of the tag of a
+	// release, which "notes --format tag" renders.
 	TagTemplate string
 	// LinkFormat is the Mustache template for the link definition of a
 	// release. Empty turns links off.
 	LinkFormat string
-	// TagHelper decides how "release" checks and creates the tag.
-	TagHelper TagHelper
-	// ReleaseData says whether "batch" and "release" write a data block at
-	// the bottom of each release, which "render" needs.
+	// ReleaseData says whether "batch" writes a data block at the bottom
+	// of each release, which "render" needs.
 	ReleaseData bool
-	// Replacements lists the files whose version numbers each release
-	// updates.
-	Replacements []Replacement
 	// BumpStrategy decides how "auto" bumps while the latest release is 0.y.z.
 	BumpStrategy versions.BumpStrategy
 	// Kinds lists the kinds in changelog order.
@@ -199,7 +161,6 @@ func Default() Config {
 		ReleaseTemplate: DefaultReleaseTemplate,
 		TagTemplate:     DefaultTagTemplate,
 		LinkFormat:      DefaultLinkFormat,
-		TagHelper:       TagHelper{Create: DefaultTagCreate},
 		ReleaseData:     true,
 		BumpStrategy:    versions.MinorCapped,
 		Kinds:           defaultKinds(),
@@ -235,6 +196,16 @@ var removedSettings = []removedSetting{
 		name:   "unreleasedDir",
 		reason: "unreleased changes always live in .changes/unreleased",
 		help:   "delete the unreleasedDir line",
+	},
+	{
+		name:   "tagHelper",
+		reason: "freigabezeug tags releases now",
+		help:   "delete the tagHelper setting, or move it to .changes/freigabezeug.yaml when it does more than create an annotated git tag",
+	},
+	{
+		name:   "replacements",
+		reason: "freigabezeug updates the version numbers in other files now",
+		help:   "delete the replacements setting, or move its list to .changes/freigabezeug.yaml when it names files",
 	},
 }
 
@@ -295,14 +266,8 @@ func (d *decoder) config(raw any) Config {
 
 // readRest reads the settings after the templates.
 func (d *decoder) readRest(reader *mappingReader, config *Config) {
-	if value, present := reader.optional("tagHelper"); present {
-		config.TagHelper = d.tagHelper(value, "tagHelper")
-	}
 	if value, present := reader.optional("releaseData"); present {
 		config.ReleaseData, _ = d.boolean(value, "releaseData")
-	}
-	if value, present := reader.optional("replacements"); present {
-		config.Replacements = d.replacements(value, "replacements")
 	}
 	if value, present := reader.optional("bumpStrategy"); present {
 		config.BumpStrategy = d.bumpStrategy(value)
@@ -331,108 +296,4 @@ func (d *decoder) bumpStrategy(value any) versions.BumpStrategy {
 	names := stringsOf(versions.BumpStrategies, func(strategy versions.BumpStrategy) string { return string(strategy) })
 	name, _ := d.choice(value, "bumpStrategy", names)
 	return versions.BumpStrategy(name)
-}
-
-// commandLine reads a command as a list of arguments, the program first.
-func (d *decoder) commandLine(value any, path settingPath) []string {
-	items, ok := d.list(value, path, "must be a list of arguments")
-	if !ok {
-		return nil
-	}
-	if len(items) == 0 {
-		d.report(path, "must be a non-empty list of arguments")
-		return nil
-	}
-	args := make([]string, 0, len(items))
-	for index, item := range items {
-		if arg, ok := d.text(item, path.index(index), "must be a string"); ok {
-			args = append(args, arg)
-		}
-	}
-	return args
-}
-
-var environmentName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-
-func (d *decoder) environment(value any, path settingPath) []EnvVar {
-	reader, ok := d.openMapping(value, path, "must map variable names to values")
-	if !ok {
-		return nil
-	}
-	var env []EnvVar
-	for _, name := range reader.mapping.Keys() {
-		reader.known = append(reader.known, name)
-		if !environmentName.MatchString(name) {
-			d.report(path.key(name), "must be letters, digits and underscores, not starting with a digit")
-			continue
-		}
-		item, _ := reader.mapping.Get(name)
-		if text, ok := d.text(item, path.key(name), "must be a string"); ok {
-			env = append(env, EnvVar{Name: name, Value: text})
-		}
-	}
-	return env
-}
-
-func (d *decoder) tagHelper(value any, path settingPath) TagHelper {
-	const notMapping = "must be a mapping of the steps check and create, which replaced the command string of wandelzeug 0.1"
-	reader, ok := d.openMapping(value, path, notMapping)
-	if !ok {
-		return TagHelper{}
-	}
-
-	var helper TagHelper
-	if check, present := reader.optional("check"); present {
-		helper.Check = d.commandLine(check, path.key("check"))
-	}
-	if create, present := reader.required("create"); present {
-		helper.Create = d.commandLine(create, path.key("create"))
-	}
-	if env, present := reader.optional("env"); present {
-		helper.Env = d.environment(env, path.key("env"))
-	}
-	reader.finish()
-	return helper
-}
-
-func (d *decoder) replacement(value any, path settingPath) Replacement {
-	reader, ok := d.openMapping(value, path, "must be a mapping")
-	if !ok {
-		return Replacement{}
-	}
-
-	var replacement Replacement
-	if target, present := reader.required("path"); present {
-		replacement.Path, _ = d.nonEmptyText(target, path.key("path"))
-	}
-	if find, present := reader.required("find"); present {
-		replacement.Find = d.findPattern(find, path.key("find"))
-	}
-	if replace, present := reader.required("replace"); present {
-		replacement.Replace, _ = d.text(replace, path.key("replace"), "must be a string")
-	}
-	reader.finish()
-	return replacement
-}
-
-// findPattern reads the find setting of a replacement. Whether it
-// compiles, the project decides, which knows the flags that apply.
-func (d *decoder) findPattern(value any, path settingPath) string {
-	find, ok := d.text(value, path, "must be a regular expression")
-	if ok && find == "" {
-		d.report(path, "must be a non-empty regular expression")
-	}
-	return find
-}
-
-func (d *decoder) replacements(value any, path settingPath) []Replacement {
-	items, ok := d.list(value, path, "must be a list")
-	if !ok {
-		return nil
-	}
-	var replacements []Replacement
-	for index, item := range items {
-		replacements = append(replacements, d.replacement(item, path.index(index)))
-	}
-	return replacements
 }

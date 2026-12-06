@@ -28,7 +28,7 @@ func TestOffboardRefusesToDeleteUnreleasedChangesAndAKeptDraft(t *testing.T) {
 	w.mustRun("init")
 	w.mustRun("new", "-k", "Added", "-b", "* Feature")
 	w.write(".changes/.draft.md", "---\nkind:\n---\n* \n")
-	assertFails(t, w.run("offboard"), 1, `offboard: .changes holds 1 unreleased change and a draft. To keep that work, release the changes with "wlz batch" or "wlz release" and record the draft with "wlz new --resume" first. To delete it, pass --force`)
+	assertFails(t, w.run("offboard"), 1, `offboard: .changes holds 1 unreleased change and a draft. To keep that work, release the changes with "frz release" or "wlz batch" and record the draft with "wlz new --resume" first. To delete it, pass --force`)
 	if !w.exists(".changes/wandelzeug.yaml") {
 		t.Error("the refused offboard removed .changes")
 	}

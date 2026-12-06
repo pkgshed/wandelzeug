@@ -65,7 +65,7 @@ Releases without a data block keep their notes, and [`wlz import`](#import-exist
 
 The change files of a release are in the git history too, in the commit that deleted them, so `wlz render` could read them from there and leave the changelog without data blocks. wandelzeug keeps the data blocks instead, for the following reasons:
 
-- **The history doesn't say which files belong to a release.** `wlz release` deletes the change files of a release in one commit, but `wlz batch` commits nothing, so the deletion can land in any commit: together with other work, in a squashed merge, or ahead of the tag. Finding it means searching between tags, which fails for a hotfix such as 1.4.3 after 1.5.0, for projects without tags, and for monorepos with tag prefixes.
+- **The history doesn't say which files belong to a release.** The release commit of freigabezeug deletes the change files of a release in one commit, but `wlz batch` commits nothing, so the deletion can land in any commit: together with other work, in a squashed merge, or ahead of the tag. Finding it means searching between tags, which fails for a hotfix such as 1.4.3 after 1.5.0, for projects without tags, and for monorepos with tag prefixes.
 - **The history isn't always there.** CI often clones with a depth of 1, and source archives and vendored copies have no history at all. Rewriting the history, importing the repository into another one, or squashing its commits breaks the link between a release and its files.
 - **Edits by hand would go unnoticed.** The hash in the data block records the notes as wandelzeug rendered them last. Without it, `wlz render` can't tell an edit by hand from a changed template, so the markers would need the hash anyway.
 - **Imported releases have no change files.** `wlz import` gives data blocks to releases from before wandelzeug, which never had change files in the history.
@@ -189,7 +189,7 @@ wlz offboard
 
 The command deletes the entries of wandelzeug in `.changes`: the configuration, the unreleased directory, the draft, and the `.gitignore` that keeps drafts out of version control, as `wlz init` wrote it. The entries of other tools stay, and so does the directory while it holds them, see [The `.changes` directory](changes.md#the-changes-directory). It commits nothing, so review the result with `git status` and commit it yourself.
 
-- Unreleased changes and a kept draft stop the command, so nothing recorded gets lost. Release the changes with `wlz batch` or `wlz release`, and record the draft with `wlz new --resume`, or pass `--force` to delete them.
+- Unreleased changes and a kept draft stop the command, so nothing recorded gets lost. Release the changes with `frz release` or `wlz batch`, and record the draft with `wlz new --resume`, or pass `--force` to delete them.
 - The changelog keeps its notes and link definitions. Its markers and data blocks are HTML comments, which Markdown viewers hide, so they can stay. With them in place, `wlz init` adopts the changelog again later, and `wlz render` still works.
 - To remove the markers and data blocks too, pass `--strip-markers`. Where a marker leaves two blank lines in a row, one of them goes, so the notes keep their spacing. Markers that don't pair up go as well.
 - To see what the command would do, pass `--dry-run`.
