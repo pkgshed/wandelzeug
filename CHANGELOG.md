@@ -6,6 +6,88 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 <!-- wlz:releases -->
 
+<!-- BEGIN wlz:release 0.5.0 -->
+## [0.5.0] (2026-12-06)
+
+### Added
+
+* `just install` builds `wlz` from a checkout and installs it into `~/.local/bin`. `--prefix` sets another installation prefix, and `--destdir` stages the installation for a distribution package.
+* `wlz latest --json` prints the newest release as one JSON object: its version and tag, the bump that yielded it, and the release that it follows, so after a release it repeats what `batch --json` printed, without the state. Before the first release, every value is `null`, and the exit status is 0.
+* `wlz batch` takes the bump as an optional override, as `next` does. `--expect-state` and `--expect-version` make it write the release only when the change data and the version are still those of a plan from `wlz next --json`, and fail with exit status 4 or 5 otherwise, before anything changes. With `--json`, it prints the release as `next --json` does. With nothing to release, it fails with exit status 3 instead of 1.
+* `wlz notes VERSION` renders the notes of a release from its data block with the current templates, so it works after `batch` deleted the change files. `--format markdown`, the default, renders through `releaseTemplate` with the link definitions that the notes use, and `--format tag` renders through `tagTemplate`.
+* `wlz check --since` accepts a release diff: a range that deletes change files and adds releases whose data blocks hold exactly their entries, as the release branch of a bot does. A release that drops or alters an entry fails and names it. A revision that does not resolve, or shares no history with `HEAD`, fails with an error of its own.
+* `wlz next --json`, `wlz batch --json`, and `wlz latest --json` print the date of the release, as the engine contract of freigabezeug defines it. `next` gives the date that a release would get today in UTC, `batch` the date that the release got, and `latest` the date from the data block or the heading of the release.
+* `wlz capabilities --json` names the inputs of the engine contract of freigabezeug that `wlz next` and `wlz batch` take. `wlz next` takes `--date` as `wlz batch` does, and both take `--force`, which applies an explicit bump below the bump that the changes need.
+
+### Changed
+
+* **Breaking:** The `pattern` of extra fields takes a regular expression in the syntax of Go, which has no lookaround and no backreferences. Rewrite a pattern that uses them, for example with a capture group.
+* **Breaking:** The configuration lives in `.changes/wandelzeug.yaml` now, so its name says which tool it belongs to. wlz no longer reads `.changes/config.yaml`, and stops with the command that renames it: `git mv .changes/config.yaml .changes/wandelzeug.yaml`.
+* **Breaking:** An explicit bump below the bump that the unreleased changes need, such as `patch` for an added feature, fails with exit status 6 and names the change file that needs more. `--force` applies such a bump anyway.
+* **Breaking:** `wlz next` takes the bump as an optional override, so without one it prints the version that the unreleased changes decide. With `--json`, it prints the next release and a state token as one JSON object, see the engine contract in the guide to releases. With nothing to release, it prints nothing, or `null` values with `--json`, and exits with status 0 instead of failing.
+* `wlz` is a single executable without dependencies, so Bun is no longer needed. Install it with `go install github.com/pkgshed/wandelzeug/cmd/wlz@latest`, or download the archive for your system from the release, and install the completion script of your shell again.
+* On a terminal, the commands colour their reports: the verb shows what happened, paths and commits are cyan, and numbers, versions, and web addresses stand out. Set `NO_COLOR` to turn colours off. `wlz init` also lists what it found below each file, one fact per line.
+* Errors list the problems behind them below, and end with help on how to fix them, such as how to record the change that `wlz check --since` asks for. On a terminal, they are in colour.
+* The default release headings and link definitions show the version without backticks, such as `## [1.5.0] (2026-11-22)`, so it appears in the font of the text. Existing projects keep the formats in their `.changes/wandelzeug.yaml`. To switch, remove the backticks from `versionFormat` and `linkFormat` there and run `wlz render`.
+* A release without `--date` is dated today in UTC instead of the local time zone, so the date is the same on every machine.
+* `wlz notes` fails with exit status 7 for a version that the changelog lacks or a release without a data block, instead of 1.
+* `.changes` can hold the entries of other tools: wlz never reads, checks, creates, or deletes them, and they stay out of the state token. `wlz offboard` deletes only the entries of wandelzeug, and keeps the directory while others remain.
+* Messages of wlz on stderr start with `wlz: `, then `error:` or `note:`, then the command that reports them, as in `wlz: error: batch: no unreleased changes in .changes/unreleased`. They stand out from the output of git and the editor, and from that of freigabezeug when it runs wlz. A stale state for `wlz batch` reads "the change data changed since the plan".
+* Each line that wlz writes to stderr starts with `wlz: ` or is indented below such a line. The problems of the changelog and of a draft are listed below a count, as `wlz check` lists its problems, and the ways out after a failure, such as `wlz new --resume` for a kept draft, follow on a `help:` line. `wlz new --edit` shows the problems of a draft below a note when it asks whether to edit the draft again.
+* The questions of `wlz new` draw on stderr, so its stdout keeps only what it prints, as with freigabezeug. `wlz new` asks only when both stdin and stderr are a terminal, and without one, its error says that there is no terminal to ask on.
+* Installing wlz with `go install` needs Go 1.27 or later. With an older Go, the go command downloads Go 1.27 by itself, unless `GOTOOLCHAIN` forbids it.
+
+### Removed
+
+* The `unreleasedDir` setting. Unreleased changes always live in `.changes/unreleased`, and wlz stops on a configuration that still sets it, with a hint to delete the line.
+* `wlz release` and the `tagHelper` setting, because freigabezeug commits and tags the releases now, with wlz as its engine. wlz stops at a configuration that still has `tagHelper`. Delete the setting, or move it to `.changes/freigabezeug.yaml` when it does more than create an annotated git tag.
+* The `replacements` setting, because freigabezeug updates the version numbers in other files now, after wlz wrote the release. wlz stops at a configuration that still has `replacements`. Move the list to `.changes/freigabezeug.yaml`, which takes the same settings, or delete an empty one. The state token no longer covers those files.
+
+### Fixed
+
+* A termination signal during a question of `wlz new` cancels the change, so nothing gets recorded. Before, the question ended as if answered, and `new` recorded the change with the preselected answer. An interrupt or a termination signal now lets wlz stop on its own terms, and a second one ends it at once.
+
+<!-- wlz:data date=2026-12-06 hash=h1:ywHSZHuainstQu6J3aJfsQ
+Added:
+  - body: "* `just install` builds `wlz` from a checkout and installs it into `~/.local/bin`. `--prefix` sets another installation prefix, and `--destdir` stages the installation for a distribution package."
+  - body: "* `wlz latest --json` prints the newest release as one JSON object: its version and tag, the bump that yielded it, and the release that it follows, so after a release it repeats what `batch --json` printed, without the state. Before the first release, every value is `null`, and the exit status is 0."
+  - body: "* `wlz batch` takes the bump as an optional override, as `next` does. `--expect-state` and `--expect-version` make it write the release only when the change data and the version are still those of a plan from `wlz next --json`, and fail with exit status 4 or 5 otherwise, before anything changes. With `--json`, it prints the release as `next --json` does. With nothing to release, it fails with exit status 3 instead of 1."
+  - body: "* `wlz notes VERSION` renders the notes of a release from its data block with the current templates, so it works after `batch` deleted the change files. `--format markdown`, the default, renders through `releaseTemplate` with the link definitions that the notes use, and `--format tag` renders through `tagTemplate`."
+  - body: "* `wlz check --since` accepts a release diff: a range that deletes change files and adds releases whose data blocks hold exactly their entries, as the release branch of a bot does. A release that drops or alters an entry fails and names it. A revision that does not resolve, or shares no history with `HEAD`, fails with an error of its own."
+  - body: "* `wlz next --json`, `wlz batch --json`, and `wlz latest --json` print the date of the release, as the engine contract of freigabezeug defines it. `next` gives the date that a release would get today in UTC, `batch` the date that the release got, and `latest` the date from the data block or the heading of the release."
+  - body: "* `wlz capabilities --json` names the inputs of the engine contract of freigabezeug that `wlz next` and `wlz batch` take. `wlz next` takes `--date` as `wlz batch` does, and both take `--force`, which applies an explicit bump below the bump that the changes need."
+Changed:
+  - body: "* `wlz` is a single executable without dependencies, so Bun is no longer needed. Install it with `go install github.com/pkgshed/wandelzeug/cmd/wlz@latest`, or download the archive for your system from the release, and install the completion script of your shell again."
+  - breaking: true
+    body: "* The `pattern` of extra fields takes a regular expression in the syntax of Go, which has no lookaround and no backreferences. Rewrite a pattern that uses them, for example with a capture group."
+  - body: "* On a terminal, the commands colour their reports: the verb shows what happened, paths and commits are cyan, and numbers, versions, and web addresses stand out. Set `NO_COLOR` to turn colours off. `wlz init` also lists what it found below each file, one fact per line."
+  - body: "* Errors list the problems behind them below, and end with help on how to fix them, such as how to record the change that `wlz check --since` asks for. On a terminal, they are in colour."
+  - body: "* The default release headings and link definitions show the version without backticks, such as `## [1.5.0] (2026-11-22)`, so it appears in the font of the text. Existing projects keep the formats in their `.changes/wandelzeug.yaml`. To switch, remove the backticks from `versionFormat` and `linkFormat` there and run `wlz render`."
+  - breaking: true
+    body: "* The configuration lives in `.changes/wandelzeug.yaml` now, so its name says which tool it belongs to. wlz no longer reads `.changes/config.yaml`, and stops with the command that renames it: `git mv .changes/config.yaml .changes/wandelzeug.yaml`."
+  - body: "* A release without `--date` is dated today in UTC instead of the local time zone, so the date is the same on every machine."
+  - breaking: true
+    body: "* An explicit bump below the bump that the unreleased changes need, such as `patch` for an added feature, fails with exit status 6 and names the change file that needs more. `--force` applies such a bump anyway."
+  - breaking: true
+    body: "* `wlz next` takes the bump as an optional override, so without one it prints the version that the unreleased changes decide. With `--json`, it prints the next release and a state token as one JSON object, see the engine contract in the guide to releases. With nothing to release, it prints nothing, or `null` values with `--json`, and exits with status 0 instead of failing."
+  - body: "* `wlz notes` fails with exit status 7 for a version that the changelog lacks or a release without a data block, instead of 1."
+  - body: "* `.changes` can hold the entries of other tools: wlz never reads, checks, creates, or deletes them, and they stay out of the state token. `wlz offboard` deletes only the entries of wandelzeug, and keeps the directory while others remain."
+  - body: "* Messages of wlz on stderr start with `wlz: `, then `error:` or `note:`, then the command that reports them, as in `wlz: error: batch: no unreleased changes in .changes/unreleased`. They stand out from the output of git and the editor, and from that of freigabezeug when it runs wlz. A stale state for `wlz batch` reads \"the change data changed since the plan\"."
+  - body: "* Each line that wlz writes to stderr starts with `wlz: ` or is indented below such a line. The problems of the changelog and of a draft are listed below a count, as `wlz check` lists its problems, and the ways out after a failure, such as `wlz new --resume` for a kept draft, follow on a `help:` line. `wlz new --edit` shows the problems of a draft below a note when it asks whether to edit the draft again."
+  - body: "* The questions of `wlz new` draw on stderr, so its stdout keeps only what it prints, as with freigabezeug. `wlz new` asks only when both stdin and stderr are a terminal, and without one, its error says that there is no terminal to ask on."
+  - body: "* Installing wlz with `go install` needs Go 1.27 or later. With an older Go, the go command downloads Go 1.27 by itself, unless `GOTOOLCHAIN` forbids it."
+Removed:
+  - breaking: true
+    body: "* The `unreleasedDir` setting. Unreleased changes always live in `.changes/unreleased`, and wlz stops on a configuration that still sets it, with a hint to delete the line."
+  - breaking: true
+    body: "* `wlz release` and the `tagHelper` setting, because freigabezeug commits and tags the releases now, with wlz as its engine. wlz stops at a configuration that still has `tagHelper`. Delete the setting, or move it to `.changes/freigabezeug.yaml` when it does more than create an annotated git tag."
+  - breaking: true
+    body: "* The `replacements` setting, because freigabezeug updates the version numbers in other files now, after wlz wrote the release. wlz stops at a configuration that still has `replacements`. Move the list to `.changes/freigabezeug.yaml`, which takes the same settings, or delete an empty one. The state token no longer covers those files."
+Fixed:
+  - body: "* A termination signal during a question of `wlz new` cancels the change, so nothing gets recorded. Before, the question ended as if answered, and `new` recorded the change with the preselected answer. An interrupt or a termination signal now lets wlz stop on its own terms, and a second one ends it at once."
+-->
+<!-- END wlz:release 0.5.0 -->
+
 <!-- BEGIN wlz:release 0.4.0 -->
 ## [0.4.0] (2026-11-19)
 
@@ -137,6 +219,7 @@ Added:
 <!-- END wlz:release 0.1.0 -->
 
 <!-- BEGIN wlz:links -->
+[0.5.0]: https://github.com/pkgshed/wandelzeug/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/pkgshed/wandelzeug/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/pkgshed/wandelzeug/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/pkgshed/wandelzeug/compare/v0.2.0...v0.2.1
