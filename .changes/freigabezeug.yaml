@@ -16,3 +16,11 @@ engine:
 tagHelper:
   check: ["semverkzeug", "-C", "{{root}}", "bump", "{{bump}}", "--expect", "{{version}}", "--dry-run"]
   create: ["semverkzeug", "-C", "{{root}}", "bump", "{{bump}}", "--expect", "{{version}}", "--message-file", "{{messageFile}}"]
+
+# The Claude Code plugin carries the version of each release, which a test
+# of wandelzeug checks. For the settings, see docs/configuration.md in the
+# freigabezeug repository.
+replacements:
+  - path: plugins/wandelzeug/.claude-plugin/plugin.json
+    find: '^  "version": "[^"]*",$'
+    replace: '  "version": "{{version}}",'

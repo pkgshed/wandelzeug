@@ -46,7 +46,7 @@ type batchCmd struct {
 }
 
 func (batchCmd) Help() string {
-	return "Inserts the release right below the <!-- wlz:releases --> anchor, between BEGIN and END wlz:release markers, and leaves every other line alone. It also updates the version numbers that the replacements in the configuration name, such as the one in package.json. With nothing to release, it fails with exit status 3. " + bumpExplanation
+	return "Inserts the release right below the <!-- wlz:releases --> anchor, between BEGIN and END wlz:release markers, and leaves every other line alone. With nothing to release, it fails with exit status 3. " + bumpExplanation
 }
 
 // printPlannedRelease prints the release as batch would insert it, and the
@@ -115,9 +115,6 @@ func (c *batchCmd) Run(rt *runtime) error {
 	rt.Println(fmt.Sprintf("%s %s from %s", paint.Change("updated"), paint.path(plan.Path), paint.count(len(plan.Fragments), "change")))
 	if !c.Keep && len(plan.EmptyChanges) > 0 {
 		rt.Println(paint.Removal("removed") + " " + paint.count(len(plan.EmptyChanges), "empty change"))
-	}
-	for _, update := range plan.Updates {
-		rt.Println(paint.Change("updated") + " " + paint.path(update.Path))
 	}
 	return nil
 }

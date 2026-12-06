@@ -82,8 +82,8 @@ func TestTheMarketplaceListsThePluginByTheNameOfItsManifest(t *testing.T) {
 }
 
 // TestThePluginCarriesTheVersionOfTheLatestRelease checks the replacement
-// in the configuration of wandelzeug, which updates the plugin with each
-// release.
+// in the configuration of freigabezeug, which updates the plugin with each
+// release of wandelzeug.
 func TestThePluginCarriesTheVersionOfTheLatestRelease(t *testing.T) {
 	var plugin pluginManifest
 	readJSON(t, pluginDirectory+"/.claude-plugin/plugin.json", &plugin)

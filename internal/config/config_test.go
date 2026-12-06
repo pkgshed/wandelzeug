@@ -149,16 +149,32 @@ func TestExtraFieldsTakeTheirKeyAsPromptAndKeepTheirSettings(t *testing.T) {
 	}
 }
 
-func TestTheRemovedTagHelperSettingFailsWithHelp(t *testing.T) {
-	_, err := parseYAML(t, "tagHelper:\n  create: [git, tag, '{{tag}}']\n")
-	var parseError *ParseError
-	if !errors.As(err, &parseError) {
-		t.Fatalf("Parse = %v, want a *ParseError", err)
+func TestTheRemovedSettingsOfReleasingFailWithHelp(t *testing.T) {
+	tests := []struct {
+		yaml        string
+		wantProblem string
+		wantHelp    string
+	}{
+		{
+			yaml:        "tagHelper:\n  create: [git, tag, '{{tag}}']\n",
+			wantProblem: "tagHelper: removed, freigabezeug tags releases now",
+			wantHelp:    "delete the tagHelper setting, or move it to .changes/freigabezeug.yaml when it does more than create an annotated git tag",
+		},
+		{
+			yaml:        "replacements: []\n",
+			wantProblem: "replacements: removed, freigabezeug updates the version numbers in other files now",
+			wantHelp:    "delete the replacements setting, or move its list to .changes/freigabezeug.yaml when it names files",
+		},
 	}
-	wantProblem := "tagHelper: removed, freigabezeug tags releases now"
-	wantHelp := "delete the tagHelper setting, or move it to .changes/freigabezeug.yaml when it does more than create an annotated git tag"
-	if !strings.Contains(err.Error(), wantProblem) || parseError.Help() != wantHelp {
-		t.Errorf("Parse = %v with help %q, want %q with help %q", err, parseError.Help(), wantProblem, wantHelp)
+	for _, test := range tests {
+		_, err := parseYAML(t, test.yaml)
+		var parseError *ParseError
+		if !errors.As(err, &parseError) {
+			t.Fatalf("Parse(%q) = %v, want a *ParseError", test.yaml, err)
+		}
+		if err.Error() != test.wantProblem || parseError.Help() != test.wantHelp {
+			t.Errorf("Parse(%q) = %q with help %q, want %q with help %q", test.yaml, err, parseError.Help(), test.wantProblem, test.wantHelp)
+		}
 	}
 }
 
@@ -214,10 +230,6 @@ func TestInvalidConfigurationsAreRejected(t *testing.T) {
 		{"extraFields: [{key: issue, url: 'https://x/{{issue}}'}]", "extraFields[0]: url needs a pattern, which finds the references in the notes"},
 		{"extraFields: [{key: notes, type: block, url: 'https://x'}]", `extraFields[0]: unknown setting "url" for type block`},
 		{"releaseData: yes", "releaseData: must be true or false"},
-		{"replacements: {path: package.json}", "replacements: must be a list"},
-		{"replacements: [{path: package.json, find: x}]", "replacements[0].replace: is required"},
-		{"replacements: [{path: package.json, find: '', replace: ''}]", "replacements[0].find: must be a non-empty regular expression"},
-		{"replacements: [{path: p, find: x, replace: '', flags: i}]", `replacements[0]: unknown setting "flags"`},
 		{"- a list", "must be a mapping"},
 	}
 	for _, test := range tests {

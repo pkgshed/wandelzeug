@@ -72,22 +72,9 @@ tagTemplate: |
 
 ## Update version numbers in other files
 
-Some files repeat the version of a release, such as the `version` field in `package.json`. To have `batch` update them, list them under `replacements` in `.changes/wandelzeug.yaml`:
+Some files repeat the version of a release, such as the `version` field in `package.json`. freigabezeug updates them with each release, after wlz wrote the release into the changelog: list them under `replacements` in `.changes/freigabezeug.yaml`, as its documentation describes.
 
-```yaml
-replacements:
-  - path: package.json
-    find: '"version": "[^"]*"'
-    replace: '"version": "{{version}}"'
-```
-
-Each replacement has these settings:
-
-- `path`: the file, relative to the project root.
-- `find`: a regular expression in the [syntax of Go](https://pkg.go.dev/regexp/syntax), which has no lookaround and no backreferences. `^` and `$` match at line breaks, so a pattern can anchor to a line.
-- `replace`: a Mustache template with the values of `versionFormat`, such as `version` and `tag`. The `version` value carries the `versionPrefix`. The rendered text replaces every match as it is, so a `$` in it stays a `$`.
-
-When a pattern matches nothing, `batch` stops before it changes anything, so no file keeps an old version unnoticed.
+wlz used to update them itself, with the `replacements` setting in `.changes/wandelzeug.yaml`. It now stops at a configuration that still has that setting. Move the list to `.changes/freigabezeug.yaml`, where it takes the same settings, or delete an empty list.
 
 ## Projects in a monorepo
 
@@ -117,7 +104,7 @@ The following notes concern only wlz:
 - `version` and `previousVersion` carry the `versionPrefix`, `tag` and `previousTag` carry the `tagPrefix`, and `bump` is the bump after the `bumpStrategy`.
 - `latest --json` takes the date of a release from its data block, or else from the heading that starts its notes. A baseline has no date.
 - `wlz batch VERSION` with a semantic version still works, but it isn't part of the contract. `--force` has no effect on it, because a version names the release itself. Without `--expect-state` or `--expect-version`, `batch` skips that check.
-- The state token covers the change data: the configuration, the changelog, the unreleased change files, and the files of the replacements. It leaves out the entries of other tools, see [The `.changes` directory](changes.md#the-changes-directory).
+- The state token covers the change data: the configuration, the changelog, and the unreleased change files. It leaves out the entries of other tools, see [The `.changes` directory](changes.md#the-changes-directory).
 - `notes` renders the notes from the data block of a release, with `--format markdown` as the default, see [Show the notes of a release](changelog.md#show-the-notes-of-a-release).
 - `check --since REF` accepts a branch whose commits delete change files and add releases that hold exactly their entries, see [Release diffs](changes.md#release-diffs).
 - On a terminal, the JSON is indented, and coloured unless `NO_COLOR` is set.

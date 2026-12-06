@@ -1,5 +1,5 @@
 // Package project finds project roots and loads their configuration with
-// its compiled templates, replacements and link fields.
+// its compiled templates and link fields.
 package project
 
 import (
@@ -36,7 +36,6 @@ type Project struct {
 	ConfigSource string
 	Config       config.Config
 	Templates    Templates
-	Replacements []Replacement
 	// LinkFields are the extra fields with a url, whose references in the
 	// notes become links.
 	LinkFields []LinkField
@@ -148,20 +147,15 @@ func New(root string, rawConfig any) (*Project, error) {
 	if err != nil {
 		return nil, err
 	}
-	replacements, err := compileReplacements(root, settings)
-	if err != nil {
-		return nil, err
-	}
 	linkFields, err := compileLinkFields(settings.ExtraFields)
 	if err != nil {
 		return nil, err
 	}
 	return &Project{
-		Root:         root,
-		Config:       settings,
-		Templates:    compiled,
-		Replacements: replacements,
-		LinkFields:   linkFields,
+		Root:       root,
+		Config:     settings,
+		Templates:  compiled,
+		LinkFields: linkFields,
 	}, nil
 }
 

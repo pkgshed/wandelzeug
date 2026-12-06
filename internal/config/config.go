@@ -101,15 +101,6 @@ const DefaultLinkFormat = "[{{version}}]: {{repositoryUrl}}/{{#previousTag}}comp
 // text give the body back.
 const DefaultChangeFormat = "{{marker}}{{#breaking}}{{^kindBreaks}}**Breaking:** {{/kindBreaks}}{{/breaking}}{{text}}"
 
-// Replacement names a file whose version number "batch" and "release" keep
-// in step with the changelog. Find is a regular expression and Replace a
-// Mustache template that takes the values of versionFormat.
-type Replacement struct {
-	Path    string
-	Find    string
-	Replace string
-}
-
 // Config holds the project settings, with every default filled in. Paths
 // are relative to the project root, the directory that holds .changes.
 type Config struct {
@@ -145,9 +136,6 @@ type Config struct {
 	// ReleaseData says whether "batch" writes a data block at the bottom
 	// of each release, which "render" needs.
 	ReleaseData bool
-	// Replacements lists the files whose version numbers each release
-	// updates.
-	Replacements []Replacement
 	// BumpStrategy decides how "auto" bumps while the latest release is 0.y.z.
 	BumpStrategy versions.BumpStrategy
 	// Kinds lists the kinds in changelog order.
@@ -214,6 +202,11 @@ var removedSettings = []removedSetting{
 		reason: "freigabezeug tags releases now",
 		help:   "delete the tagHelper setting, or move it to .changes/freigabezeug.yaml when it does more than create an annotated git tag",
 	},
+	{
+		name:   "replacements",
+		reason: "freigabezeug updates the version numbers in other files now",
+		help:   "delete the replacements setting, or move its list to .changes/freigabezeug.yaml when it names files",
+	},
 }
 
 // Parse reads the YAML value of a configuration file, which yamlvalue
@@ -276,9 +269,6 @@ func (d *decoder) readRest(reader *mappingReader, config *Config) {
 	if value, present := reader.optional("releaseData"); present {
 		config.ReleaseData, _ = d.boolean(value, "releaseData")
 	}
-	if value, present := reader.optional("replacements"); present {
-		config.Replacements = d.replacements(value, "replacements")
-	}
 	if value, present := reader.optional("bumpStrategy"); present {
 		config.BumpStrategy = d.bumpStrategy(value)
 	}
@@ -306,46 +296,4 @@ func (d *decoder) bumpStrategy(value any) versions.BumpStrategy {
 	names := stringsOf(versions.BumpStrategies, func(strategy versions.BumpStrategy) string { return string(strategy) })
 	name, _ := d.choice(value, "bumpStrategy", names)
 	return versions.BumpStrategy(name)
-}
-
-func (d *decoder) replacement(value any, path settingPath) Replacement {
-	reader, ok := d.openMapping(value, path, "must be a mapping")
-	if !ok {
-		return Replacement{}
-	}
-
-	var replacement Replacement
-	if target, present := reader.required("path"); present {
-		replacement.Path, _ = d.nonEmptyText(target, path.key("path"))
-	}
-	if find, present := reader.required("find"); present {
-		replacement.Find = d.findPattern(find, path.key("find"))
-	}
-	if replace, present := reader.required("replace"); present {
-		replacement.Replace, _ = d.text(replace, path.key("replace"), "must be a string")
-	}
-	reader.finish()
-	return replacement
-}
-
-// findPattern reads the find setting of a replacement. Whether it
-// compiles, the project decides, which knows the flags that apply.
-func (d *decoder) findPattern(value any, path settingPath) string {
-	find, ok := d.text(value, path, "must be a regular expression")
-	if ok && find == "" {
-		d.report(path, "must be a non-empty regular expression")
-	}
-	return find
-}
-
-func (d *decoder) replacements(value any, path settingPath) []Replacement {
-	items, ok := d.list(value, path, "must be a list")
-	if !ok {
-		return nil
-	}
-	var replacements []Replacement
-	for index, item := range items {
-		replacements = append(replacements, d.replacement(item, path.index(index)))
-	}
-	return replacements
 }

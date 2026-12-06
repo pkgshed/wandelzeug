@@ -110,6 +110,11 @@ func TestARemovedSettingStopsCommandsWithHelp(t *testing.T) {
 			want: "wlz: error: latest: load .changes/wandelzeug.yaml: tagHelper: removed, freigabezeug tags releases now\n" +
 				"  help: delete the tagHelper setting, or move it to .changes/freigabezeug.yaml when it does more than create an annotated git tag\n",
 		},
+		{
+			setting: "replacements: []\n",
+			want: "wlz: error: latest: load .changes/wandelzeug.yaml: replacements: removed, freigabezeug updates the version numbers in other files now\n" +
+				"  help: delete the replacements setting, or move its list to .changes/freigabezeug.yaml when it names files\n",
+		},
 	}
 	for _, test := range tests {
 		w := newWorkspace(t)

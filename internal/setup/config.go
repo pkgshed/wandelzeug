@@ -97,19 +97,6 @@ linkFormat: ` + jsontext.Quote(defaults.LinkFormat) + `
 # "wlz import" writes it for existing releases.
 releaseData: ` + strconv.FormatBool(defaults.ReleaseData) + `
 
-# Files whose version numbers "batch" updates with each release, such as
-# package.json. find is a regular expression in the syntax of Go
-# (https://pkg.go.dev/regexp/syntax), where ^ and $ match at line breaks.
-# Every match gives way to the Mustache template replace, which takes the
-# values of versionFormat. A pattern that matches nothing stops the
-# release. For example:
-#
-# replacements:
-#   - path: package.json
-#     find: '"version": "[^"]*"'
-#     replace: '"version": "{{version}}"'
-replacements: []
-
 # How "auto" bumps while the latest release is 0.y.z, which Semantic
 # Versioning reserves for initial development. From 1.0.0 on, a breaking
 # change bumps the major version, and any other change bumps as its kind

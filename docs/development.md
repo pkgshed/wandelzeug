@@ -24,7 +24,7 @@ The entry point lives in `cmd/wlz`, and the packages below `internal/` hold the 
 
 - `cmd/wlz` holds the command line grammar with [kong](https://github.com/alecthomas/kong), and one file for each group of commands. Its tests run the commands in temporary projects, and the questions of `new` in a pseudo-terminal.
 - `internal/config` reads the configuration and reports every problem with the path of its setting.
-- `internal/project` finds the project root and compiles the templates, the replacements, and the link fields.
+- `internal/project` finds the project root and compiles the templates and the link fields.
 - `internal/changes` reads, writes, and records change files, checks extra fields, and holds the questions and drafts of `new`.
 - `internal/changelog` holds the changelog markers, data blocks, releases, `render`, and `import`.
 - `internal/snapshot` reads the inputs of a release into memory once, so a release plans from exactly those bytes, and computes the state token over them.
@@ -54,7 +54,7 @@ git push --follow-tags
 
 `just release` builds `wlz` into `dist/wlz` and runs `frz release` with that build first on `PATH`. To see the next release without changing anything, run `just build`, then `PATH="$PWD/dist:$PATH" frz plan`. `just install-frz` installs the frz that CI uses.
 
-The release also sets the version of the Claude Code plugin in `plugins/wandelzeug/.claude-plugin/plugin.json`, through the replacements in `.changes/wandelzeug.yaml`. A test checks that the plugin carries the version of the latest release. aska resolves the versions of the skill from the release tags, so don't tag the skill on its own, as in `plugins/wandelzeug/skills/wandelzeug/v1.0.0`, which would hide the release tags from aska.
+The release also sets the version of the Claude Code plugin in `plugins/wandelzeug/.claude-plugin/plugin.json`, through the replacements in `.changes/freigabezeug.yaml`. A test checks that the plugin carries the version of the latest release. aska resolves the versions of the skill from the release tags, so don't tag the skill on its own, as in `plugins/wandelzeug/skills/wandelzeug/v1.0.0`, which would hide the release tags from aska.
 
 Pushing the tag starts the release workflow in `.github/workflows/release.yaml`. It runs every check, builds an archive of `wlz` for Linux, macOS, and Windows on amd64 and arm64, and creates the GitHub release with the notes of the release from the changelog. The release carries the archives, their checksums in `SHA256SUMS`, and attestations of their build provenance. A version such as `1.0.0-rc.1` becomes a prerelease.
 

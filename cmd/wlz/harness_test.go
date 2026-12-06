@@ -246,23 +246,6 @@ const prFieldConfig = `extraFields:
     required: true
 `
 
-func packageJSON(version string) string {
-	return "{\n  \"name\": \"demo\",\n  \"version\": \"" + version + "\"\n}\n"
-}
-
-// projectWithPackageVersion has init set up a project whose package.json
-// version follows each release.
-func (w *workspace) projectWithPackageVersion() {
-	w.mustRun("init")
-	w.write("package.json", packageJSON("0.0.0"))
-	w.editConfig("replacements: []", strings.Join([]string{
-		"replacements:",
-		"  - path: package.json",
-		`    find: '"version": "[^"]*"'`,
-		`    replace: '"version": "{{version}}"'`,
-	}, "\n"))
-}
-
 func assertResult(t *testing.T, got result, status int, stdout string) {
 	t.Helper()
 	if got.status != status || got.stdout != stdout {
