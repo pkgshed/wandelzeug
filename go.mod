@@ -1,6 +1,8 @@
 module github.com/pkgshed/wandelzeug
 
-go 1.26.0
+go 1.27
+
+toolchain go1.27.4
 
 require (
 	github.com/alecthomas/kong v1.17.0

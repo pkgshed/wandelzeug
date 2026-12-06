@@ -69,10 +69,9 @@ async function pinnedFrzVersion(): Promise<string> {
 
 const bin = join(demoDirectory, ".bin");
 await $`scripts/build.sh ${join(bin, "wlz")}`.cwd(repository);
-// frz needs a newer Go than wlz, which GOTOOLCHAIN=auto downloads.
 await $`go install github.com/pkgshed/freigabezeug/cmd/frz@${await pinnedFrzVersion()}`
   .cwd(repository)
-  .env({ ...process.env, GOBIN: bin, GOTOOLCHAIN: "auto" });
+  .env({ ...process.env, GOBIN: bin });
 const chrome = process.env.BUN_CHROME_PATH ?? (await headlessChrome());
 const only = process.argv.slice(2);
 
